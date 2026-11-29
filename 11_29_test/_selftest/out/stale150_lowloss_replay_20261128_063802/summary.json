@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "label": "stale150_lowloss_replay",
+    "site": "sim",
+    "dist_m": 0,
+    "note": "p=0.005 L=2 stale=150 flush=None"
+  },
+  "start_time": 1800000000.0702667,
+  "end_time": 1800000025.2445302,
+  "bytes": 757307,
+  "segments": [
+    {
+      "run": 1,
+      "run_id": 160,
+      "seg_id": 0,
+      "rate_pps": 100,
+      "planned": 3000,
+      "received": 2980,
+      "psr_percent": 99.333,
+      "lost": 20,
+      "loss_events": 10,
+      "mean_burst_L": 2.0,
+      "burst_max": 4,
+      "mean_good_run": 270.9,
+      "rssi_mean": -74.9,
+      "rssi_median": -75.0,
+      "rssi_min": -90,
+      "rssi_max": -60,
+      "rssi_std": 8.97,
+      "psr_per_sec_min": 96.0,
+      "psr_per_sec_max": 100.0,
+      "psr_per_sec_std": 1.16
+    }
+  ],
+  "unidentified": 20,
+  "short": 0,
+  "resyncs": 0,
+  "skipped_bytes": 57,
+  "final": true
+}

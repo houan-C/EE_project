@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "label": "stale13_gilbert_replay",
+    "site": "sim",
+    "dist_m": 0,
+    "note": "p=0.05 L=4 stale=13 flush=None"
+  },
+  "start_time": 1800000000.0747333,
+  "end_time": 1800000043.5703332,
+  "bytes": 1305789,
+  "segments": [
+    {
+      "run": 1,
+      "run_id": 245,
+      "seg_id": 0,
+      "rate_pps": 113,
+      "planned": 5650,
+      "received": 5304,
+      "psr_percent": 93.876,
+      "lost": 346,
+      "loss_events": 76,
+      "mean_burst_L": 4.553,
+      "burst_max": 22,
+      "mean_good_run": 68.9,
+      "rssi_mean": -74.7,
+      "rssi_median": -75.0,
+      "rssi_min": -90,
+      "rssi_max": -60,
+      "rssi_std": 8.88,
+      "psr_per_sec_min": 80.5,
+      "psr_per_sec_max": 100.0,
+      "psr_per_sec_std": 5.68
+    }
+  ],
+  "unidentified": 20,
+  "short": 0,
+  "resyncs": 0,
+  "skipped_bytes": 57,
+  "final": true
+}

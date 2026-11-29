@@ -1,0 +1,6 @@
+{
+  "label": "heavy_loss_replay",
+  "site": "sim",
+  "dist_m": 0,
+  "note": "p=0.6 L=6 stale=7 flush=None"
+}

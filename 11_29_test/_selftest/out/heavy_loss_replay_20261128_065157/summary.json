@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "label": "heavy_loss_replay",
+    "site": "sim",
+    "dist_m": 0,
+    "note": "p=0.6 L=6 stale=7 flush=None"
+  },
+  "start_time": 1800000000.1085,
+  "end_time": 1800000011.3919325,
+  "bytes": 340004,
+  "segments": [
+    {
+      "run": 1,
+      "run_id": 61,
+      "seg_id": 0,
+      "rate_pps": 113,
+      "planned": 3390,
+      "received": 1350,
+      "psr_percent": 39.823,
+      "lost": 2040,
+      "loss_events": 333,
+      "mean_burst_L": 6.126,
+      "burst_max": 44,
+      "mean_good_run": 4.1,
+      "rssi_mean": -75.2,
+      "rssi_median": -75.0,
+      "rssi_min": -90,
+      "rssi_max": -60,
+      "rssi_std": 9.03,
+      "psr_per_sec_min": 24.8,
+      "psr_per_sec_max": 62.8,
+      "psr_per_sec_std": 9.3
+    }
+  ],
+  "unidentified": 20,
+  "short": 0,
+  "resyncs": 0,
+  "skipped_bytes": 57,
+  "final": true
+}

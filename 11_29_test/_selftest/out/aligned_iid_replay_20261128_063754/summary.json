@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "label": "aligned_iid_replay",
+    "site": "sim",
+    "dist_m": 0,
+    "note": "p=0.02 L=1 stale=0 flush=None"
+  },
+  "start_time": 1800000000.0581334,
+  "end_time": 1800000025.1735663,
+  "bytes": 751482,
+  "segments": [
+    {
+      "run": 1,
+      "run_id": 35,
+      "seg_id": 0,
+      "rate_pps": 100,
+      "planned": 3000,
+      "received": 2959,
+      "psr_percent": 98.633,
+      "lost": 41,
+      "loss_events": 40,
+      "mean_burst_L": 1.025,
+      "burst_max": 2,
+      "mean_good_run": 72.2,
+      "rssi_mean": -75.0,
+      "rssi_median": -75,
+      "rssi_min": -90,
+      "rssi_max": -60,
+      "rssi_std": 9.1,
+      "psr_per_sec_min": 96.0,
+      "psr_per_sec_max": 100.0,
+      "psr_per_sec_std": 1.11
+    }
+  ],
+  "unidentified": 20,
+  "short": 0,
+  "resyncs": 0,
+  "skipped_bytes": 57,
+  "final": true
+}

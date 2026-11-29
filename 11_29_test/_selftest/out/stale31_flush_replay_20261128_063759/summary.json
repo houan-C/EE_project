@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "label": "stale31_flush_replay",
+    "site": "sim",
+    "dist_m": 0,
+    "note": "p=0.1 L=8 stale=31 flush=345077"
+  },
+  "start_time": 1800000000.1349666,
+  "end_time": 1800000028.659367,
+  "bytes": 859441,
+  "segments": [
+    {
+      "run": 1,
+      "run_id": 61,
+      "seg_id": 0,
+      "rate_pps": 100,
+      "planned": 4000,
+      "received": 3443,
+      "psr_percent": 86.075,
+      "lost": 557,
+      "loss_events": 64,
+      "mean_burst_L": 8.703,
+      "burst_max": 50,
+      "mean_good_run": 53.8,
+      "rssi_mean": -74.8,
+      "rssi_median": -75,
+      "rssi_min": -90,
+      "rssi_max": -60,
+      "rssi_std": 8.9,
+      "psr_per_sec_min": 54.0,
+      "psr_per_sec_max": 100.0,
+      "psr_per_sec_std": 13.23
+    }
+  ],
+  "unidentified": 20,
+  "short": 1,
+  "resyncs": 0,
+  "skipped_bytes": 57,
+  "final": true
+}

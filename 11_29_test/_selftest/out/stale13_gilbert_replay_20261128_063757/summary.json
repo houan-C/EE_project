@@ -1,0 +1,62 @@
+{
+  "meta": {
+    "label": "stale13_gilbert_replay",
+    "site": "sim",
+    "dist_m": 0,
+    "note": "p=0.05 L=4 stale=13 flush=None"
+  },
+  "start_time": 1800000000.0409,
+  "end_time": 1800000045.9641993,
+  "bytes": 1375223,
+  "segments": [
+    {
+      "run": 1,
+      "run_id": 245,
+      "seg_id": 0,
+      "rate_pps": 100,
+      "planned": 3000,
+      "received": 2801,
+      "psr_percent": 93.367,
+      "lost": 199,
+      "loss_events": 41,
+      "mean_burst_L": 4.854,
+      "burst_max": 22,
+      "mean_good_run": 66.7,
+      "rssi_mean": -74.8,
+      "rssi_median": -75,
+      "rssi_min": -90,
+      "rssi_max": -60,
+      "rssi_std": 8.92,
+      "psr_per_sec_min": 71.0,
+      "psr_per_sec_max": 100.0,
+      "psr_per_sec_std": 6.89
+    },
+    {
+      "run": 1,
+      "run_id": 245,
+      "seg_id": 1,
+      "rate_pps": 150,
+      "planned": 3000,
+      "received": 2818,
+      "psr_percent": 93.933,
+      "lost": 182,
+      "loss_events": 43,
+      "mean_burst_L": 4.233,
+      "burst_max": 19,
+      "mean_good_run": 65.5,
+      "rssi_mean": -74.8,
+      "rssi_median": -75.0,
+      "rssi_min": -90,
+      "rssi_max": -60,
+      "rssi_std": 8.81,
+      "psr_per_sec_min": 84.7,
+      "psr_per_sec_max": 100.0,
+      "psr_per_sec_std": 4.75
+    }
+  ],
+  "unidentified": 20,
+  "short": 0,
+  "resyncs": 0,
+  "skipped_bytes": 57,
+  "final": true
+}

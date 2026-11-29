@@ -1,0 +1,6 @@
+{
+  "label": "stale31_flush_replay",
+  "site": "sim",
+  "dist_m": 0,
+  "note": "p=0.1 L=8 stale=31 flush=345077"
+}
