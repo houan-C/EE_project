@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "label": "test",
+    "site": "",
+    "dist_m": null,
+    "note": "",
+    "port": "COM8",
+    "baud": 921600,
+    "start_local": "2026-11-29T07:58:58",
+    "continuous": false
+  },
+  "start_time": 1795910338.9008734,
+  "end_time": 1795910800.287284,
+  "bytes": 862,
+  "segments": [],
+  "unidentified": 0,
+  "short": 0,
+  "resyncs": 0,
+  "skipped_bytes": 619,
+  "final": true
+}

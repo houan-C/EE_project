@@ -1,0 +1,44 @@
+{
+  "meta": {
+    "label": "test",
+    "site": "",
+    "dist_m": null,
+    "note": "",
+    "port": "COM8",
+    "baud": 921600,
+    "start_local": "2026-11-29T09:08:02",
+    "continuous": false
+  },
+  "start_time": 1795914482.4709883,
+  "end_time": 1795914687.0126271,
+  "bytes": 2352837,
+  "segments": [
+    {
+      "run": 1,
+      "run_id": 50,
+      "seg_id": 0,
+      "rate_pps": 113,
+      "planned": 16950,
+      "received": 9832,
+      "psr_percent": 58.006,
+      "lost": 7118,
+      "loss_events": 1692,
+      "mean_burst_L": 4.207,
+      "burst_max": 299,
+      "mean_good_run": 5.8,
+      "rssi_mean": -74.8,
+      "rssi_median": -74.0,
+      "rssi_min": -85,
+      "rssi_max": -64,
+      "rssi_std": 3.46,
+      "psr_per_sec_min": 0.0,
+      "psr_per_sec_max": 100.0,
+      "psr_per_sec_std": 31.28
+    }
+  ],
+  "unidentified": 0,
+  "short": 1,
+  "resyncs": 0,
+  "skipped_bytes": 0,
+  "final": true
+}

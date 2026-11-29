@@ -112,7 +112,7 @@ def collect_rssi_samples(ser=None, duration=MEASUREMENT_DURATION_SEC, simulate=F
     if simulate or ser is None:
         # Simulation mode: generate realistic synthetic RSSI based on directional pattern & path loss
         r = max(distance, 0.1)
-        path_loss = 20 * math.log10(r) + 30.0  # Approx path loss
+        path_loss = 20 * math.log10(r) + 11.0  # Approx path loss
         az_rad = math.radians(azimuth_cw)
         directivity_loss = 15 * (math.sin(az_rad / 2) ** 2)
         base_rssi = -28.0 - path_loss - directivity_loss
