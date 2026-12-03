@@ -20,4 +20,6 @@ RS/drone/
 venv/
 
 *.mp4
+*.MP4
+QFD/test_footage.MP4
 *.avi
