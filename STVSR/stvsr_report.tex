@@ -1,0 +1,255 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\geometry{margin=2.2cm}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{float}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue
+}
+
+\title{\textbf{Space-Time Video Super-Resolution (STVSR) with TensorRT FP16 Acceleration on RTX 2060}\\[4pt]
+\large Pipeline Ordering (\texttt{SR $\rightarrow$ RIFE} vs.\ \texttt{RIFE $\rightarrow$ SR}) and Multi-Intraframe Temporal Scaling}
+\author{EE Project Wireless Video Reconstruction Benchmarks}
+\date{December 3, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This report documents the TensorRT FP16 deployment and empirical performance--quality evaluation of Space-Time Video Super-Resolution (STVSR) pipelines combining Real-ESRGAN (\texttt{realesr-general-x4v3}, $4\times$ spatial upscaling from $320\times 180$ to $1280\times 720$) and RIFE (\texttt{flownet}, optical-flow frame interpolation) on an NVIDIA GeForce RTX 2060 (6\,GB). Evaluated on a 300-frame $320\times 180$ H.265 stream (\texttt{CRF=34}, \texttt{GOP=2}) derived from \texttt{QFD/test\_footage.MP4}, we establish three main results: (1) executing \texttt{RIFE $\rightarrow$ SR} is $1.43\times$--$1.47\times$ faster at $2\times$ FPS and yields higher fidelity (+0.99\,dB PSNR, +0.0266 SSIM) than \texttt{SR $\rightarrow$ RIFE}; (2) inserting $K$ intraframes scales RIFE alone linearly ($\approx K\times$), whereas \texttt{RIFE $\rightarrow$ SR} scales sub-proportionally ($1.546\times$ for $K=2$) and comfortably meets a 6\,fps $\rightarrow$ 30\,fps ($K=4$) real-time budget; and (3) a \textbf{Hybrid Keyframe-SR + LR-Flow $\rightarrow$ HR-Warp} architecture---running SR once per keyframe, estimating optical flow/mask at $320\times 180$, and bilinearly upscaling flow ($4\times$) to warp the $1280\times 720$ SR keyframes---achieves \textbf{265.09\,out-FPS} ($18.81$\,ms AI / $29.33$\,ms full E2E per input frame at $K=4$), delivering a \textbf{$2.48\times$ speedup over \texttt{RIFE $\rightarrow$ SR}} and \textbf{$4.22\times$ over \texttt{SR $\rightarrow$ RIFE}} while improving PSNR/SSIM over \texttt{SR $\rightarrow$ RIFE} and sharpness over \texttt{RIFE $\rightarrow$ SR}.
+\end{abstract}
+
+\section{System Configuration and TensorRT FP16 Setup}
+
+\subsection{Hardware, Software, and Test Stream}
+\begin{itemize}
+    \item \textbf{GPU}: NVIDIA GeForce RTX 2060 (Turing architecture, 6\,GB GDDR6), Driver 615.78.08 (CUDA 13.4 UMD).
+    \item \textbf{Runtime}: Python 3.11.9, PyTorch 2.7.1+cu118, TensorRT 11.5.0.63, ONNX 1.23.2, \texttt{onnxconverter-common} 1.16.0.
+    \item \textbf{Test Video}: First $N=300$ frames of \texttt{QFD/test\_footage.MP4} ($1920\times 1080$, $29.97$\,fps), bicubic-resized to $320\times 180$ (\texttt{yuv420p}) and encoded with \texttt{libx265} (\texttt{-preset ultrafast -tune zerolatency -crf 34 -g 2}, \texttt{bframes=0}, \texttt{scenecut=0}: 150 I-frames, 150 P-frames). A $1280\times 720$ clip from the source serves as ground-truth reference.
+\end{itemize}
+
+\subsection{ONNX Graph Adaptation and Compiled Engines}
+Because TensorRT 11.5 enforces strongly typed network definitions (removing the legacy \texttt{BuilderFlag.FP16}), FP16 Tensor Core acceleration on the Turing RTX 2060 was enabled at the ONNX level via \texttt{onnxconverter\_common.float16.convert\_float\_to\_float16} with \texttt{keep\_io\_types=True}:
+\begin{enumerate}
+    \item \textbf{Real-ESRGAN (\texttt{realesr-general-x4v3\_320x180\_fp16.engine})}: Reshaped static input from $(1, 3, 240, 320)$ to $(1, 3, 180, 320)$, producing $(1, 3, 720, 1280)$ ($4\times$ spatial scaling). \texttt{Resize} nodes were retained in FP32 while all \texttt{Conv}/\texttt{PRelu}/\texttt{DepthToSpace} layers execute in FP16.
+    \item \textbf{RIFE (\texttt{flownet\_320x192\_fp16.engine} \& \texttt{flownet\_1280x768\_fp16.engine})}: Pruned 14 unused intermediate debug outputs from \texttt{flownet.onnx} (retaining only final frame output \texttt{2787}) and updated internal \texttt{Cast(to=FLOAT)} nodes to \texttt{FLOAT16} to preserve consistent typing across pyramid arithmetic. Because RIFE's 5-block pyramid downsamples up to $1/16$ followed by internal $4\times$ UNet spatial alignment, height must be padded to a multiple of \textbf{64}: $180 \rightarrow 192$ ($320\times 192$) and $720 \rightarrow 768$ ($1280\times 768$).
+\end{enumerate}
+
+\subsection{Discovery: RIFE Pyramid Scale Binding Bug (\texttt{onnx::Cast\_2..6})}
+Inspection of \texttt{models/flownet.onnx} revealed five auxiliary \texttt{int64} inputs (\texttt{onnx::Cast\_2} through \texttt{onnx::Cast\_6}) corresponding to the multi-scale pyramid factors in \texttt{IFNet}:
+\[
+\text{scale\_list} = [16,\; 8,\; 4,\; 2,\; 1].
+\]
+Prior scripts in this repository (\texttt{Realtime\_Simulator.py}, \texttt{rx\_bridge\_h265.py}) passed all-ones $[1,1,1,1,1]$ to these inputs, distorting flow-magnitude scaling between pyramid levels by $2\times$ per stage. Verified on consecutive decoded $320\times 180$ frames ($0$ and $2$ predicting frame $1$):
+\begin{table}[H]
+\centering
+\caption{Effect of RIFE \texttt{onnx::Cast\_2..6} pyramid scale binding on $320\times 180$ midpoint interpolation.}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Scale Binding & Output NaNs & PSNR (dB) & SSIM \\ \midrule
+Legacy \texttt{[1, 1, 1, 1, 1]} & 0 & 31.545 & 0.8894 \\
+Correct \texttt{[16, 8, 4, 2, 1]} & 0 & \textbf{32.717} (+1.172) & \textbf{0.9222} (+0.0328) \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Pipeline Ordering: \texorpdfstring{\texttt{SR $\rightarrow$ RIFE} vs.\ \texttt{RIFE $\rightarrow$ SR} ($2\times$ FPS)}{SR -> RIFE vs. RIFE -> SR (2x FPS)}}
+
+\subsection{Analytical Complexity Tradeoff}
+Given $N$ input frames at resolution $W\times H = 320\times 180$, spatial upscaling factor $s = 4$ ($1280\times 720$, i.e., $s^2 = 16\times$ pixels), and $K=1$ interpolated frame per adjacent pair ($2N - 1$ total output frames):
+\begin{align}
+T_{\text{SR}\rightarrow\text{RIFE}}(N, 1) &\approx N\, t_{\text{SR}}(W\times H) + (N-1)\, t_{\text{RIFE}}(sW\times sH), \\
+T_{\text{RIFE}\rightarrow\text{SR}}(N, 1) &\approx (N-1)\, t_{\text{RIFE}}(W\times H) + (2N-1)\, t_{\text{SR}}(W\times H).
+\end{align}
+Thus, \texttt{RIFE $\rightarrow$ SR} is faster whenever the marginal cost of running RIFE on $16\times$ more pixels exceeds running SR on one extra low-resolution frame:
+\begin{equation}
+t_{\text{RIFE}}(1280\times 768) - t_{\text{RIFE}}(320\times 192) > t_{\text{SR}}(320\times 180).
+\end{equation}
+
+\subsection{Empirical Speed and Quality Results ($N=300 \rightarrow 599$ Frames)}
+All tensors were kept GPU-resident between stages (no intermediate CPU round-trips). In Table~\ref{tab:order_speed}, \texttt{RIFE $\rightarrow$ SR} achieves \textbf{$1.43\times$ faster} GPU AI execution ($4,879.03$\,ms vs.\ $6,961.34$\,ms). Running RIFE at $1280\times 768$ ($16.09$\,ms/call) is more than twice as expensive as running Real-ESRGAN at $320\times 180$ ($7.17$--$7.28$\,ms/call), whereas RIFE at $320\times 192$ takes only $1.73$\,ms/call.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Pipeline timing comparison on RTX 2060 ($300$ input frames $\rightarrow 599$ output frames at $1280\times 720$).}
+\label{tab:order_speed}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Pipeline & SR Total (ms) & RIFE Total (ms) & Total AI (ms) & AI / In-Frame & Incl.\ H2D (ms) & Out FPS (AI) \\ \midrule
+\texttt{SR $\rightarrow$ RIFE} & 2,151.18 (7.17/call) & 4,810.16 (16.09/call) & 6,961.34 & 23.20\,ms & 7,191.93 & 86.05 \\
+\texttt{RIFE $\rightarrow$ SR} & 4,362.36 (7.28/call) & \textbf{516.67} (1.73/call) & \textbf{4,879.03} & \textbf{16.26\,ms} & \textbf{5,107.93} & \textbf{122.77} \\ \bottomrule
+\end{tabular}%
+}
+\end{table}
+
+To evaluate visual quality fairly on interpolated frames, we performed an odd-frame holdout test (inputting even $320\times 180$ frames $0, 2, \dots, 298$ to predict odd frames $1, 3, \dots, 297$ against the $1280\times 720$ reference):
+
+\begin{table}[H]
+\centering
+\caption{Interpolated frame quality (odd-frame holdout vs.\ $1280\times 720$ reference).}
+\label{tab:order_quality}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Pipeline & PSNR (dB) & SSIM & Sharpness ($\text{Var}(\nabla^2 I)$) \\ \midrule
+\texttt{SR $\rightarrow$ RIFE} & 22.738 & 0.6523 & \textbf{71.3} \\
+\texttt{RIFE $\rightarrow$ SR} & \textbf{23.731} (+0.993) & \textbf{0.6789} (+0.0266) & 54.9 \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Conclusion on Ordering}: \texttt{RIFE $\rightarrow$ SR} is superior in both speed ($1.43\times$--$1.47\times$ faster) and distortion metrics ($+0.99$\,dB PSNR, $+0.0266$ SSIM). Performing RIFE first avoids optical-flow errors induced by Real-ESRGAN's high-frequency synthesized textures, while Real-ESRGAN subsequently restores crisp spatial details uniformly across both original and interpolated frames.
+
+\section{Multi-Intraframe Temporal Scaling (\texorpdfstring{$K = 1, 2, 3, 4$}{K = 1, 2, 3, 4} Inserted Frames)}
+
+We next examine whether inserting $K=2$ intraframes per pair ($t \in \{1/3, 2/3\}$, $3\times$ FPS) takes twice as long as inserting $K=1$ intraframe ($t = 0.5$, $2\times$ FPS), and generalize the benchmark up to $K=4$ ($5\times$ FPS).
+
+\subsection{Architectural Constraint in \texttt{flownet.onnx}}
+In \texttt{models/flownet.onnx}, the \texttt{timestep} tensor has shape \texttt{[1]} and is expanded/tiled into \texttt{block0} alongside the encoded features. Because both the image encoder (\texttt{cnn0..cnn3}) and the 5-block pyramid are fused into a single graph with scalar \texttt{timestep}, generating $K$ distinct timestamps $t_j = j / (K+1)$ ($j=1,\dots,K$) requires $K$ TensorRT kernel launches per frame pair (while host/device frame-pair staging and border padding are amortized once per pair).
+
+\subsection{RIFE-Only Scaling Across \texorpdfstring{$320\times 192$ and $1280\times 768$}{320x192 and 1280x768}}
+
+\begin{table}[H]
+\centering
+\caption{RIFE-only GPU execution time for $K=1..4$ intraframes across 299 frame pairs.}
+\label{tab:rife_scaling}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Resolution & $K$ (FPS Mult.) & Total Time (ms) & Per Pair (ms) & Ratio vs.\ $K=1$ \\ \midrule
+$320\times 180$ (pad $320\times 192$) & $K=1$ ($2\times$) & 505.97 & 1.692 & $1.000\times$ \\
+$320\times 180$ (pad $320\times 192$) & $K=2$ ($3\times$) & 985.79 & 3.297 & $\mathbf{1.948\times}$ \\
+$320\times 180$ (pad $320\times 192$) & $K=3$ ($4\times$) & 1,466.02 & 4.903 & $2.897\times$ \\
+$320\times 180$ (pad $320\times 192$) & $K=4$ ($5\times$) & 1,948.66 & 6.517 & $3.851\times$ \\ \midrule
+$1280\times 720$ (pad $1280\times 768$) & $K=1$ ($2\times$) & 4,811.09 & 16.091 & $1.000\times$ \\
+$1280\times 720$ (pad $1280\times 768$) & $K=2$ ($3\times$) & 10,001.96 & 33.451 & $\mathbf{2.079\times}$ \\
+$1280\times 720$ (pad $1280\times 768$) & $K=3$ ($4\times$) & 14,568.18 & 48.723 & $3.028\times$ \\
+$1280\times 720$ (pad $1280\times 768$) & $K=4$ ($5\times$) & 19,669.99 & 65.786 & $4.088\times$ \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Answer for RIFE alone}: Yes---inserting 2 frames takes \textbf{virtually twice as long} as inserting 1 frame ($1.948\times$ at $320\times 180$ due to amortized single-pair copy/padding; $2.079\times$ at $1280\times 720$). The per-interpolated-frame cost stays nearly invariant ($\approx 1.63$--$1.69$\,ms at $320\times 192$; $\approx 16.09$--$16.73$\,ms at $1280\times 768$).
+
+\subsection{Full Pipeline Scaling for \texorpdfstring{$K = 1, 2, 3, 4$}{K = 1, 2, 3, 4}}
+For general $K$, the full pipeline costs scale as:
+\begin{align}
+T_{\text{SR}\rightarrow\text{RIFE}}(N, K) &\approx N\, t_{\text{SR}} + K(N-1)\, t_{\text{RIFE,720p}}, \\
+T_{\text{RIFE}\rightarrow\text{SR}}(N, K) &\approx K(N-1)\, t_{\text{RIFE,180p}} + \big((K+1)N - K\big)\, t_{\text{SR}}.
+\end{align}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Full STVSR pipeline scaling ($N=300$ input frames, GPU AI time).}
+\label{tab:full_scaling}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$K$ (Out Frames) & \texttt{SR$\rightarrow$RIFE} (ms) & \texttt{RIFE$\rightarrow$SR} (ms) & \texttt{RIFE$\rightarrow$SR} vs.\ $K=1$ & \texttt{RIFE$\rightarrow$SR} Out FPS & Speedup \\ \midrule
+$K=1$ (599, $2\times$) & 7,345.79 & \textbf{5,015.84} & $1.000\times$ & 119.42 & $1.465\times$ \\
+$K=2$ (898, $3\times$) & 12,362.50 & \textbf{7,752.39} & $\mathbf{1.546\times}$ & 115.84 & $1.595\times$ \\
+$K=3$ (1,197, $4\times$) & 17,933.37 & \textbf{10,830.17} & $2.159\times$ & 110.52 & $1.656\times$ \\
+$K=4$ (1,496, $5\times$) & 23,790.75 & \textbf{13,986.45} & $2.788\times$ & 106.96 & $\mathbf{1.701\times}$ \\ \bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\noindent\textbf{Answer for Full STVSR (\texttt{RIFE $\rightarrow$ SR})}: Inserting $K=2$ frames instead of $K=1$ does \textbf{not} double total pipeline time---it increases total time by only \textbf{$1.546\times$} ($7.75$\,s vs.\ $5.02$\,s), because the $N=300$ original frames are still super-resolved once (total SR calls grow from $599$ to $898$, a $1.50\times$ increase) and RIFE at $320\times 192$ adds only $0.50$\,s. Furthermore, as $K$ increases, \texttt{RIFE $\rightarrow$ SR}'s speedup over \texttt{SR $\rightarrow$ RIFE} grows steadily from $1.465\times$ ($K=1$) toward its asymptotic limit:
+\[
+\lim_{K\to\infty} \frac{T_{\text{SR}\rightarrow\text{RIFE}}}{T_{\text{RIFE}\rightarrow\text{SR}}} = \frac{t_{\text{RIFE,720p}}}{t_{\text{RIFE,180p}} + t_{\text{SR}}} \approx \frac{16.09}{1.69 + 7.28} \approx 1.79\times.
+\]
+
+\subsection{\texorpdfstring{$K=2$ Quality Verification ($t=1/3, 2/3$)}{K=2 Quality Verification (t=1/3, 2/3)}}
+Using stride-3 triplets (frames $0$ and $3$ predicting frames $1$ and $2$ against the $1280\times 720$ reference), \texttt{RIFE $\rightarrow$ SR} again outperforms \texttt{SR $\rightarrow$ RIFE} at both intermediate timestamps:
+
+\begin{table}[H]
+\centering
+\caption{Stride-3 $K=2$ quality verification ($t=1/3$ and $t=2/3$).}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Pipeline & PSNR ($t=1/3$) & SSIM ($t=1/3$) & PSNR ($t=2/3$) & SSIM ($t=2/3$) \\ \midrule
+\texttt{SR $\rightarrow$ RIFE} & 22.133\,dB & 0.6504 & 22.820\,dB & 0.6419 \\
+\texttt{RIFE $\rightarrow$ SR} & \textbf{22.684\,dB} & \textbf{0.6582} & \textbf{23.396\,dB} & \textbf{0.6726} \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Real-Time 6\,FPS \texorpdfstring{$\rightarrow$}{->} 30\,FPS Streaming Budget (\texorpdfstring{$K=4$}{K=4})}
+At an incoming wireless transmission rate of $6$\,fps with $K=4$ ($5\times$ temporal upsampling to $30$\,fps), the receiver has a $1000 / 6 = 166.67$\,ms window between consecutive arriving keyframes and $1000 / 30 = 33.33$\,ms per displayed output frame. Measuring full end-to-end latency on the 300-frame $320\times 180$ H.265 clip (OpenCV/FFmpeg H.265 decode, H2D upload, TensorRT AI, and 720p \texttt{uint8} D2H readback), \texttt{RIFE $\rightarrow$ SR} completes in $57.35$\,ms per $166.67$\,ms input interval ($11.50$\,ms per output frame; $2.91\times$ faster than real-time), confirming ample compute margin once the 1-interval ($166.67$\,ms) bidirectional interpolation buffer is filled.
+
+\section{Hybrid Optimization: Keyframe-SR + LR-Flow \texorpdfstring{$\rightarrow$}{->} HR-Warp}
+
+\subsection{Motivation and Architecture}
+In \texttt{RIFE $\rightarrow$ SR}, $K=4$ requires running Real-ESRGAN $K+1=5$ times per input interval ($38.87$\,ms out of $57.35$\,ms E2E). Inspecting the final synthesis subgraph of \texttt{models/flownet.onnx} reveals that RIFE outputs the refined bidirectional optical flow \texttt{onnx::Slice\_2553} $\mathbf{F}_{\text{LR}} \in \mathbb{R}^{1\times 4\times H_{\text{pad}}\times W}$ and occlusion mask logits \texttt{onnx::Sigmoid\_2552} $L_{\text{LR}} \in \mathbb{R}^{1\times 1\times H_{\text{pad}}\times W}$, followed solely by two \texttt{GridSample} warps (\texttt{bilinear}, \texttt{border}, \texttt{align\_corners=True}) and alpha blending.
+
+We therefore prune \texttt{flownet.onnx} back to (\texttt{onnx::Slice\_2553}, \texttt{onnx::Sigmoid\_2552}) into \texttt{flownet\_320x192\_flow\_fp16.engine} and combine both models as follows:
+\begin{enumerate}
+    \item \textbf{Single-pass Keyframe SR}: Run Real-ESRGAN \textbf{once} per arriving keyframe $I_t^{\text{LR}}$ to obtain $I_t^{\text{HR}} \in \mathbb{R}^{1\times 3\times 720\times 1280}$.
+    \item \textbf{Low-Res Optical Flow}: Run \texttt{flownet\_320x192\_flow\_fp16.engine} on $(I_{t-1}^{\text{LR}}, I_t^{\text{LR}})$ at $320\times 192$ for each $t_j = j/(K+1)$.
+    \item \textbf{$4\times$ Flow Upscaling \& HR Warp}: Crop the valid $320\times 180$ region, bilinearly upsample flow and sigmoid mask $4\times$ to $1280\times 720$ (scaling flow displacement vectors linearly by $4.0$), and directly warp/blend the HR keyframes:
+    \begin{equation}
+        I_{t_j}^{\text{HR}} = M^{\text{HR}} \odot \mathcal{W}\!\left(I_{t-1}^{\text{HR}}, 4\,\mathcal{U}_4(\mathbf{F}_{t_j\rightarrow 0})\right) + (1 - M^{\text{HR}}) \odot \mathcal{W}\!\left(I_t^{\text{HR}}, 4\,\mathcal{U}_4(\mathbf{F}_{t_j\rightarrow 1})\right).
+    \end{equation}
+\end{enumerate}
+
+\subsection{Three-Way Speed Comparison (\texorpdfstring{$K = 1..4$}{K = 1..4})}
+\begin{table}[H]
+\centering
+\small
+\caption{Three-way GPU AI speed comparison across $K=1..4$ (300 input frames, RTX 2060 FP16).}
+\label{tab:hybrid_speed}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$K$ (Out) & \texttt{SR$\rightarrow$RIFE} (ms) & \texttt{RIFE$\rightarrow$SR} (ms) & \textbf{Hybrid} (ms) & Hybrid Breakdown (SR / Flow / Warp) & Hybrid / In-Frame & Hybrid Out FPS & Speedup vs.\ \texttt{RIFE$\rightarrow$SR} \\ \midrule
+$1$ (599) & 7,345.79 & 5,015.84 & \textbf{3,052.55} & 2,168.16 / 482.64 / 401.75 & \textbf{10.18\,ms} & \textbf{196.23} & \textbf{1.643$\times$} \\
+$2$ (898) & 12,362.50 & 7,752.39 & \textbf{3,941.10} & 2,173.13 / 961.21 / 806.76 & \textbf{13.14\,ms} & \textbf{227.86} & \textbf{1.967$\times$} \\
+$3$ (1,197) & 17,933.37 & 10,830.17 & \textbf{4,826.53} & 2,183.56 / 1,436.39 / 1,206.57 & \textbf{16.09\,ms} & \textbf{248.00} & \textbf{2.244$\times$} \\
+$4$ (1,496) & 23,790.75 & 13,986.45 & \textbf{5,643.30} & 2,153.83 / 1,900.43 / 1,589.04 & \textbf{18.81\,ms} & \textbf{265.09} & \textbf{2.478$\times$} \\ \bottomrule
+\end{tabular}%
+}
+\end{table}
+
+In full end-to-end $K=4$ testing (including H.265 decode $23.65$\,ms, H2D $227.55$\,ms, SR $2,156.84$\,ms, LR-Flow $1,897.34$\,ms, HR-Warp $1,597.85$\,ms, and 720p D2H $2,858.51$\,ms), the Hybrid pipeline completes 300 input intervals in \textbf{$8,799.17$\,ms} (\textbf{$29.33$\,ms per $166.67$\,ms interval}, \textbf{$5.88$\,ms per output frame})---nearly half the E2E time of \texttt{RIFE $\rightarrow$ SR} ($57.35$\,ms/interval) and \textbf{$5.68\times$ faster than 6\,fps $\rightarrow$ 30\,fps real-time}, leaving $137.3$\,ms of headroom per interval.
+
+\subsection{Three-Way Quality Comparison (\texorpdfstring{$K = 1, 2, 4$}{K = 1, 2, 4} Holdout)}
+\begin{table}[H]
+\centering
+\small
+\caption{Stride-$(K+1)$ holdout quality comparison against $1280\times 720$ reference.}
+\label{tab:hybrid_quality}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Holdout Setting & Method & PSNR (dB) & SSIM & Sharpness ($\text{Var}(\nabla^2 I)$) \\ \midrule
+$K=1$ (Stride-2) & \texttt{SR $\rightarrow$ RIFE} & 23.352 & 0.6607 & \textbf{76.2} \\
+$K=1$ (Stride-2) & \texttt{RIFE $\rightarrow$ SR} & \textbf{23.749} & \textbf{0.6793} & 54.3 \\
+$K=1$ (Stride-2) & \textbf{Hybrid} (\texttt{align\_corners=True}) & 23.592 & 0.6634 & 60.6 \\ \midrule
+$K=2$ (Stride-3) & \texttt{SR $\rightarrow$ RIFE} & 22.746 & 0.6463 & \textbf{80.7} \\
+$K=2$ (Stride-3) & \texttt{RIFE $\rightarrow$ SR} & \textbf{23.306} & \textbf{0.6706} & 55.7 \\
+$K=2$ (Stride-3) & \textbf{Hybrid} (\texttt{align\_corners=True}) & 23.125 & 0.6513 & 70.6 \\ \midrule
+$K=4$ (Stride-5) & \texttt{SR $\rightarrow$ RIFE} & 22.461 & 0.6428 & \textbf{75.8} \\
+$K=4$ (Stride-5) & \texttt{RIFE $\rightarrow$ SR} & 22.778 & \textbf{0.6613} & 58.3 \\
+$K=4$ (Stride-5) & \textbf{Hybrid} (\texttt{align\_corners=True}) & \textbf{22.781} & 0.6464 & 67.6 \\ \bottomrule
+\end{tabular}
+\end{table}
+
+Across all tested multipliers, the Hybrid architecture achieves the best overall Pareto trade-off: it consistently outperforms \texttt{SR $\rightarrow$ RIFE} on both PSNR and SSIM (because optical flow is estimated on artifact-free $320\times 180$ frames), preserves $+11.6\%$ to $+26.8\%$ higher sharpness than \texttt{RIFE $\rightarrow$ SR} (because SR runs directly on real keyframes before warping), matches \texttt{RIFE $\rightarrow$ SR} PSNR at $K=4$ ($22.781$ vs.\ $22.778$\,dB), and runs $2.48\times$--$4.22\times$ faster at $K=4$.
+
+\section{Artifacts in \texttt{STVSR/}}
+\begin{itemize}
+    \item \texttt{STVSR/setup\_trt.py}: Reshapes \texttt{realesr-general-x4v3.onnx} to $320\times 180$, converts SR and RIFE ONNX models (including pruned \texttt{flownet\_flow\_fp16.onnx}) to FP16, and builds the RTX 2060 TensorRT engines in \texttt{models/}.
+    \item \texttt{STVSR/prepare\_clips.sh}: Generates the $320\times 180$ H.265 (\texttt{CRF=34}, \texttt{GOP=2}) clip and $1280\times 720$ reference clip from \texttt{QFD/test\_footage.MP4}.
+    \item \texttt{STVSR/benchmark\_sr\_rife.py}: Compares \texttt{SR $\rightarrow$ RIFE} vs.\ \texttt{RIFE $\rightarrow$ SR} speed and odd-frame holdout quality ($K=1$).
+    \item \texttt{STVSR/benchmark\_multiframe.py} \& \texttt{STVSR/multiframe\_results.json}: Multi-intraframe scaling benchmark ($K=1..4$) and $K=2$ stride-3 quality results.
+    \item \texttt{STVSR/benchmark\_hybrid\_flow.py} \& \texttt{STVSR/hybrid\_results.json}: Evaluates the Hybrid Keyframe-SR + LR-Flow $\rightarrow$ HR-Warp optimization across speed ($K=1..4$), $K=4$ E2E latency, and stride-$(K+1)$ quality ($K=1, 2, 4$).
+\end{itemize}
+
+\end{document}
