@@ -1,0 +1,114 @@
+{
+  "PPS": 113,
+  "PAY": 222,
+  "OVH": 40,
+  "SRC": 29.97002997002997,
+  "RS": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    22,
+    24,
+    27,
+    30,
+    35,
+    40
+  ],
+  "OFFSET_STEP_S": 5,
+  "N_MODEL": 30,
+  "FPS_OK": 10,
+  "SEED": 20261129,
+  "traces": {
+    "1km": {
+      "dir": "test_20261129_085313",
+      "cut": null,
+      "note": "約 1 km，完整 150 秒"
+    },
+    "1km_excl": {
+      "dir": "test_20261129_085313",
+      "cut": [
+        5,
+        14
+      ],
+      "note": "約 1 km，扣掉 5~14 秒斷訊（原因未確認）"
+    },
+    "4km": {
+      "dir": "test_20261129_090802",
+      "cut": null,
+      "note": "約 4 km，完整 150 秒"
+    }
+  },
+  "encode": {
+    "target_ssim": 0.895,
+    "tolerance": 0.002,
+    "resolution": "320x180",
+    "preset": "ultrafast",
+    "tune": "zerolatency",
+    "x265_params": "keyint=GOP:min-keyint=GOP:bframes=0:scenecut=0:info=0",
+    "ssim_definition": "ffmpeg ssim All，解碼畫面 vs INTER_AREA 縮放後的原始畫面",
+    "results": [
+      {
+        "video": "fly_1",
+        "gop": 1,
+        "crf": 35.62,
+        "ssim": 0.89495,
+        "within_tol": true,
+        "frames": 2030,
+        "mean_bytes": 429.1,
+        "mean_I": 429.1,
+        "mean_P": null
+      },
+      {
+        "video": "fly_1",
+        "gop": 2,
+        "crf": 41.15,
+        "ssim": 0.89457,
+        "within_tol": true,
+        "frames": 2030,
+        "mean_bytes": 229.5,
+        "mean_I": 432.8,
+        "mean_P": 26.3
+      },
+      {
+        "video": "fly_2",
+        "gop": 1,
+        "crf": 30.82,
+        "ssim": 0.89465,
+        "within_tol": true,
+        "frames": 800,
+        "mean_bytes": 1167.3,
+        "mean_I": 1167.3,
+        "mean_P": null
+      },
+      {
+        "video": "fly_2",
+        "gop": 2,
+        "crf": 36.11,
+        "ssim": 0.89544,
+        "within_tol": true,
+        "frames": 800,
+        "mean_bytes": 623.5,
+        "mean_I": 1218.4,
+        "mean_P": 28.6
+      }
+    ]
+  }
+}
