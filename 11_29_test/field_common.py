@@ -232,6 +232,9 @@ class FirmwareStreamParser:
 def find_port(explicit, role):
     """role = 'TX' 或 'RX'。RX 優先找 CP210x（自製 RX 板），TX 優先找 LaunchPad。"""
     if explicit:
+        explicit = explicit.strip()
+        if explicit.isdigit():          # --port 6 → COM6
+            explicit = 'COM' + explicit
         return explicit
     import sys
     import serial.tools.list_ports
