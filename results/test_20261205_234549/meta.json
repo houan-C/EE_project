@@ -1,0 +1,10 @@
+{
+  "label": "test",
+  "site": "",
+  "dist_m": null,
+  "note": "",
+  "port": "COM8",
+  "baud": 921600,
+  "start_local": "2026-12-05T23:45:49",
+  "continuous": false
+}

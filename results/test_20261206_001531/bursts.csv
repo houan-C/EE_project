@@ -1,0 +1,4 @@
+﻿run,run_id,seg_id,rate_pps,burst_length,count
+1,73,0,113,1,199
+1,73,0,113,2,14
+1,73,0,113,4,1
