@@ -12,7 +12,7 @@ field_tx.py — 11/29 戶外實測：發送端（接 TX 板的電腦執行）
 
 用法：
     python field_tx.py --list
-    python field_tx.py --label quiet_1km                  送 5 分鐘（預設）
+    python field_tx.py --label quiet_1km                  送 2 分 30 秒（預設）
     python field_tx.py --duration 60 --label desk         桌面檢查：送 1 分鐘
     python field_tx.py --loop --label drone               一直重複送，直到 Ctrl+C
 """
@@ -84,6 +84,15 @@ def run_once(ser, segments, run_id, label, outdir):
             rows.append([run_id, seg_id, rate, dur, total, sent, f"{t_start:.3f}", f"{time.time():.3f}",
                          '', f"{max_lag * 1000:.1f}", late, 'aborted'])
             return True, rows, seq
+        except Exception as e:
+            el = time.perf_counter() - p0
+            print(f"\n[錯誤] 寫入序列埠失敗：{e}")
+            print(f"    段落開始後 {el:.1f} 秒、已送 {sent} 包時，TX 板不再接收資料。"
+                  "通常是板子當機／重開、USB 斷線或供電不穩：請拔插 TX 板 USB 後重跑。")
+            rows.append([run_id, seg_id, rate, dur, total, sent, f"{t_start:.3f}", f"{time.time():.3f}",
+                         f"{sent / el:.2f}" if el > 0 else '', f"{max_lag * 1000:.1f}", late,
+                         f"write_error: {e}"])
+            return True, rows, seq
         el = time.perf_counter() - p0
         act = sent / el if el > 0 else 0
         print(f"\r    已送 {sent}/{total}，實際 {act:.1f} 包/秒，最大延遲 {max_lag * 1000:.0f} ms，"
@@ -106,7 +115,7 @@ def main():
     ap = argparse.ArgumentParser(description="11/29 戶外實測發送端")
     ap.add_argument('--port', help='TX 板的 COM port（預設自動偵測）')
     ap.add_argument('--baud', type=int, default=921600)
-    ap.add_argument('--duration', type=float, default=300, help='送幾秒（預設 300 = 5 分鐘）')
+    ap.add_argument('--duration', type=float, default=150, help='送幾秒（預設 150 = 2 分 30 秒）')
     ap.add_argument('--loop', action='store_true', help='送完一輪後自動再送，直到 Ctrl+C（無人機飛行時用）')
     ap.add_argument('--label', default='test', help='標籤，用在紀錄檔名')
     ap.add_argument('--start-delay', type=float, default=3.0, help='開始前倒數秒數（預設 3）')
