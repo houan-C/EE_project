@@ -23,3 +23,19 @@ venv/
 *.MP4
 QFD/test_footage.MP4
 *.avi
+
+# Python cache
+__pycache__/
+*.pyc
+
+# 大型中間檔（可重新產生）
+avif_ssim/ai_work/
+fec_field/render_work/
+fec_field/_to_delete/
+*.npy
+*.npy.part*
+*.npz
+*.raw
+
+# 執行紀錄
+*.log

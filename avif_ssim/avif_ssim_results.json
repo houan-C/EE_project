@@ -1,0 +1,108 @@
+{
+  "target": 0.895,
+  "resolution": "320x180",
+  "speed": 10,
+  "ssim_definition": "ffmpeg ssim All，RX 重建畫面 vs INTER_AREA 縮放後的原始畫面（同 H.265）",
+  "results": [
+    {
+      "video": "fly_2",
+      "quality": 21,
+      "ssim": 0.89466,
+      "frames": 800,
+      "sent_frames": 747,
+      "mean_bytes_per_source_frame": 1108.8,
+      "mean_bytes_per_sent_frame": 1187.4,
+      "mean_bytes_per_sent_frame_with_header": 1204.4,
+      "bytes_per_second": 33229.9,
+      "modes": {
+        "FULL": 488,
+        "SKIP": 53,
+        "BBOX": 218,
+        "BBOX_LAST": 30,
+        "GROUND": 11
+      }
+    },
+    {
+      "video": "fly_2",
+      "quality": 22,
+      "ssim": 0.8985,
+      "frames": 800,
+      "sent_frames": 747,
+      "mean_bytes_per_source_frame": 1167.0,
+      "mean_bytes_per_sent_frame": 1249.8,
+      "mean_bytes_per_sent_frame_with_header": 1266.8,
+      "bytes_per_second": 34973.9,
+      "modes": {
+        "FULL": 488,
+        "SKIP": 53,
+        "BBOX": 218,
+        "BBOX_LAST": 30,
+        "GROUND": 11
+      }
+    },
+    {
+      "video": "fly_2",
+      "sweep": {
+        "0": 0.84835,
+        "12": 0.87664,
+        "18": 0.89058,
+        "21": 0.89466,
+        "22": 0.8985,
+        "23": 0.8985,
+        "25": 0.90201,
+        "50": 0.95104,
+        "100": 0.98515
+      }
+    },
+    {
+      "video": "fly_1",
+      "quality": 5,
+      "ssim": 0.89229,
+      "frames": 2030,
+      "sent_frames": 1612,
+      "mean_bytes_per_source_frame": 474.6,
+      "mean_bytes_per_sent_frame": 597.6,
+      "mean_bytes_per_sent_frame_with_header": 614.6,
+      "bytes_per_second": 14223.3,
+      "modes": {
+        "FULL": 702,
+        "SKIP": 418,
+        "BBOX": 654,
+        "BBOX_LAST": 176,
+        "GROUND": 80
+      }
+    },
+    {
+      "video": "fly_1",
+      "quality": 6,
+      "ssim": 0.89579,
+      "frames": 2030,
+      "sent_frames": 1612,
+      "mean_bytes_per_source_frame": 494.3,
+      "mean_bytes_per_sent_frame": 622.5,
+      "mean_bytes_per_sent_frame_with_header": 639.5,
+      "bytes_per_second": 14813.7,
+      "modes": {
+        "FULL": 702,
+        "SKIP": 418,
+        "BBOX": 654,
+        "BBOX_LAST": 176,
+        "GROUND": 80
+      }
+    },
+    {
+      "video": "fly_1",
+      "sweep": {
+        "0": 0.88779,
+        "3": 0.89229,
+        "4": 0.89229,
+        "5": 0.89229,
+        "6": 0.89579,
+        "12": 0.90501,
+        "25": 0.91859,
+        "50": 0.94884,
+        "100": 0.97255
+      }
+    }
+  ]
+}
