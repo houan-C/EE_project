@@ -1,0 +1,1167 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage{fontspec}
+\setmainfont{Noto Serif CJK TC}[BoldFont={Noto Serif CJK TC Bold}, ItalicFont={Noto Serif CJK TC}, AutoFakeSlant=0.18]
+\setsansfont{Noto Sans CJK TC}[BoldFont={Noto Sans CJK TC Bold}, ItalicFont={Noto Sans CJK TC}, AutoFakeSlant=0.18]
+\setmonofont{Noto Sans Mono CJK TC}
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip = 0pt plus 1pt
+
+\usepackage{geometry}
+\geometry{margin=2.3cm, top=2.5cm, bottom=2.5cm}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, calc}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    urlcolor=blue!60!black,
+    citecolor=blue!60!black,
+    pdftitle={遠距離無人機無線影像傳輸模擬系統},
+    pdfauthor={陳厚安、楊建軒、謝喆宇、陳柏鈞}
+}
+
+% Traditional Chinese Chapter Formatting
+\newcommand{\zhnum}[1]{%
+  \ifcase#1 零\or 一\or 二\or 三\or 四\or 五\or 六\or 七\or 八\or 九\or 十\fi%
+}
+\renewcommand{\contentsname}{目錄}
+\renewcommand{\figurename}{圖}
+\renewcommand{\tablename}{表}
+\renewcommand{\thefigure}{\thechapter-\arabic{figure}}
+\renewcommand{\thetable}{\thechapter-\arabic{table}}
+
+\titleformat{\chapter}[block]
+  {\normalfont\LARGE\bfseries}
+  {第\zhnum{\value{chapter}}章、}
+  {0pt}
+  {}
+\titlespacing*{\chapter}{0pt}{-10pt}{16pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries}
+  {\thesection}
+  {0.6em}
+  {}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries}
+  {\thesubsection}
+  {0.6em}
+  {}
+
+\titlecontents{chapter}[0em]
+  {\addvspace{6pt}\bfseries}
+  {第\zhnum{\thecontentslabel}章、}
+  {}
+  {\titlerule*[0.5pc]{.}\contentspage}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\captionsetup{font=small, labelfont=bf}
+\setlength{\parskip}{4pt}
+\linespread{1.22}
+\setlength{\emergencystretch}{3em}
+
+\begin{document}
+
+% ==============================================================================
+% 封面 (Cover Page)
+% ==============================================================================
+\begin{titlepage}
+    \centering
+    \vspace*{0.8cm}
+    {\LARGE\bfseries 專題實務研究 \par}
+    \vspace{0.9cm}
+    {\Huge\bfseries 遠距離無人機無線影像傳輸模擬系統 \par}
+    \vspace{0.4cm}
+    {\Large\bfseries Long-Range UAV Image Transmission Simulation System \par}
+    \vspace{1.2cm}
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.45\textwidth]{report/images/image1.png}
+    \end{figure}
+    \vfill
+    {\Large
+    專題生：陳厚安、楊建軒、謝喆宇、陳柏鈞 \\[8pt]
+    指導教授：黃騰毅 教授 \par
+    }
+    \vspace{0.9cm}
+    {\Large 中華民國 一百一十五年 十二月 \par}
+    \vspace*{0.4cm}
+\end{titlepage}
+
+% ==============================================================================
+% 目錄 (Table of Contents)
+% ==============================================================================
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+% ==============================================================================
+% 第一章、緒論
+% ==============================================================================
+\chapter{緒論}
+
+\section{研究背景}
+近年無人機廣泛應用於災害勘查、山區巡檢與超視距（Beyond Visual Line of Sight, BVLOS）任務，高可靠度的即時影像傳輸成為任務執行的關鍵。傳統商用圖傳多運作於 $2.4\text{ GHz}$ 或 $5.8\text{ GHz}$ 頻段，雖然具備比較高的頻寬，但在山區地形或建築物遮蔽等非視距（NLOS）環境下，易遭遇嚴重的路徑損耗與訊號衰減。為了提升超視距鏈路的繞射能力與通訊穩定度，低頻 Sub-GHz 頻段（$920$–$928\text{ MHz}$）成為可行的替代方案。然而，Sub-GHz 頻段受限於法規規範與物理特性，可用頻寬極度狹窄，如何在受限頻寬下滿足即時影像傳輸的基本需求，是當前該領域的重要課題。
+
+\section{研究動機}
+在極窄頻寬的限制下，傳統視訊傳輸面臨嚴重的效能瓶頸。當通道容量受限時，現行做法多採用調降解析度、降低幀率或提高壓縮比等方式縮減資料量，但這會導致畫面出現嚴重的細節流失與畫面卡頓，大幅降低遠距離影像傳輸之判讀性。
+
+且在觀察後發現，受限於無人機的功耗與載重，機載端難以負荷重度運算，但地面接收端卻具備充足的電力與邊緣 GPU 算力。傳統圖傳架構並未有效發揮此種「傳送端受限、接收端充沛」的算力不對稱優勢。
+
+本研究因而提出核心構想：在資源極度受限的機載傳送端，建構輕量化的影像壓縮與封包層錯誤更正機制，以最少的資料量傳送畫面，並讓畫面在掉包下仍能解碼；而在地面端則藉由 AI 模型負責解析度與流暢度的重構優化。透過重新分配端到端的運算負載，在 Sub-GHz 極窄頻寬環境下實現高畫質且低延遲的影像傳輸，此即為本研究之出發點與研究動機。
+
+\section{系統目標與挑戰}
+為達成此目標，本專案選用 $923\text{ MHz}$ 低頻專用頻段作為傳輸基底，捨棄傳統市售無人機常用的 $2.4\text{ GHz}$ 或 $5.8\text{ GHz}$ 頻段，以換取優異的電磁波繞射與障礙物穿透能力，提升鏈路的物理韌性。然而，選用低頻段與挑戰長距離傳輸，在系統設計上伴隨著以下的工程挑戰：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{頻寬與影像品質的矛盾}：低頻段有著頻寬窄、速率低的瓶頸。當載具進行遠距離飛行時，訊號快速衰減將導致傳輸頻寬大幅受限，傳統的即時串流無法在此環境下穩定運作。
+    \item \textbf{邊緣裝置的算力與功耗限制}：無人機（發送端，TX）受限於電池容量與載重，無法搭載耗能且沉重的運算設備進行複雜的影像處理，必須維持輕量化的前端架構。
+    \item \textbf{多變的無線通道狀態}：在載具移動過程中，無線鏈路的訊號強度（RSSI）與可用頻寬呈現劇烈變動，且掉包常集中成連續的一段，影像編碼與傳輸方式必須在這種連續掉包下仍能持續解碼。
+\end{itemize}
+
+針對上述挑戰，本研究的\textbf{核心系統目標}為：捨棄傳統僅依賴電信網路或單一高頻模組的作法，提出一套「非對稱式軟硬體協同架構」：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{硬體層面}：導入射頻功率放大器（PA）、低雜訊放大器（LNA）以及接收端的八木天線，從物理層面上補償長距離傳輸的空間路徑損耗。
+    \item \textbf{軟體層面}：經由 WebP、單張 AVIF、AVIF 動態差分到 H.265 的編碼演進，在相同畫質（SSIM）下選定資料量最小、實測通道下幀數最高的 H.265 GOP2，提供高畫質與高流暢兩種壓縮模式，並加入封包層前向錯誤更正（FEC）以抵抗連續掉包；同時將重度影像運算任務轉移至地面接收端（RX），整合經 NVIDIA TensorRT 加速之 Real-ESRGAN 超解析度模型與 RIFE 光流補幀模型，並透過管線順序最佳化與混合模型融合（關鍵幀超解析度搭配低解析度光流形變合成），在極端弱訊號與高倍數補幀需求下，將邊緣端傳回的低畫質、低幀率影像即時重構為高畫質高流暢監控畫面。
+\end{itemize}
+
+\section{章節大綱}
+為完整闡述本「遠距無人機 AI 影像傳輸模擬系統」之設計理念與實作細節，本報告之章節編排如下：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{第一章　緒論}：說明研究動機、背景，以及系統面臨之技術挑戰與最終設計目標。
+    \item \textbf{第二章　系統架構設計}：展示系統架構圖，概述發送端（TX）至接收端（RX）的流程，以及軟硬體協同運作之架構。
+    \item \textbf{第三章　硬體射頻通訊與天線設計}：針對 $920\text{ MHz}$ 通訊頻段，詳述帶通濾波器之選用、功率放大器（PA）與低雜訊放大器（LNA）的微帶線阻抗匹配實作，以及為長距離通訊打造的 12 單元八木天線設計。
+    \item \textbf{第四章　發送端 (TX)：影像編碼演進與邊緣運算}：說明發送端從 WebP、單張 AVIF、AVIF 動態差分（含全局運動補償 GMC 與天空遮罩 Sky Mask）到 H.265 GOP1／GOP2 的編碼演進與選擇依據、H.265 GOP2 的兩種壓縮模式、封包層前向錯誤更正（FEC）之設計，以及結合 YOLOv10n 目標偵測與 AES-GCM 資安加密之封裝機制。
+    \item \textbf{第五章　接收端 (RX)：AI 模型影像重建與人機介面}：說明地面站如何利用 TensorRT 雙引擎進行影像還原，探討 Real-ESRGAN 空間超解析度、RIFE 光流補幀、視訊增強管線順序分析與「關鍵幀 SR + 低解析度光流高階形變」混合加速模型之實作，並展示以 Qt Framework 開發之整合式人機監控介面。
+    \item \textbf{第六章　系統整合實驗與效能分析}：展示不同距離下之訊號強度（RSSI）與封包成功率，評估動態差分與 Sky Mask 的資料量節省、AI 重構與混合加速管線在 RTX 2060 TensorRT FP16 下之推論時間與畫質表現，並以瑞芳海岸逐封包實測之掉包序列，模擬 FEC 與實際影片傳輸之幀數與觀看品質。
+    \item \textbf{第七章　參考文獻}。
+\end{itemize}
+
+% ==============================================================================
+% 第二章、系統架構設計
+% ==============================================================================
+\chapter{系統架構設計}
+
+本系統的運作流程涵蓋了影像擷取、邊緣運算、射頻通訊、以及地面站的 AI 重構與監控。整體資料流架構如圖~\ref{fig:sys_arch} 所示：
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{report/images/image1.png}
+    \caption{遠距離無人機無線影像傳輸系統總體架構圖}
+    \label{fig:sys_arch}
+\end{figure}
+
+如圖~\ref{fig:sys_arch} 所示，系統可分為三大核心模組，其資料流運作如下：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{發送端 (TX)}：攝影機擷取影像後，首先交由輕量化的 YOLO 神經網路進行物件偵測（如人員辨識）。隨後以 H.265（GOP2）編碼進行壓縮（提供高畫質與高流暢兩種模式），並依封包層 FEC 加入冗餘封包。壓縮後的資料流會加上目標偵測標籤，並透過 AES-GCM 256-bit 進行 AEAD 認證加密，確保傳輸安全性。
+    \item \textbf{無線射頻鏈路}：加密後的封包交由 \textbf{CC1352R1 開發套件}傳輸（圖~\ref{fig:tx_rx_cc1352}）。發射前經過功率放大器（PA）提升訊號強度，再由全向性天線發射；接收端則透過八木天線接收訊號，並經過帶通濾波器過濾雜訊與低雜訊放大器（LNA）。
+
+    \begin{figure}[H]
+        \centering
+        \begin{subfigure}[b]{0.54\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{report/images/image2.jpeg}
+            \caption{TX 端 CC1352R1}
+            \label{fig:tx_cc1352}
+        \end{subfigure}
+        \hfill
+        \begin{subfigure}[b]{0.40\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{report/images/image3.jpeg}
+            \caption{RX 端 CC1352R1}
+            \label{fig:rx_cc1352}
+        \end{subfigure}
+        \caption{無線射頻鏈路發送端與接收端硬體模組}
+        \label{fig:tx_rx_cc1352}
+    \end{figure}
+
+    \item \textbf{接收端 (RX) 解碼與 AI 重構}：地面站收到封包並驗證解密後，先以 FEC 還原遺失的封包，再進行 H.265 解碼。接著利用接收端充沛的 GPU 算力進行時空超解析度（STVSR）影像重建：在基礎雙階段架構中，經實驗驗證先執行 RIFE 光流補幀再進行 Real-ESRGAN 超解析度（\texttt{RIFE $\rightarrow$ SR}）較 \texttt{SR $\rightarrow$ RIFE} 具備更高的推論速度與畫質精度；進一步將兩者融合為「關鍵幀 SR 搭配低解析度光流與高解析度形變（Hybrid Keyframe-SR + LR-Flow $\rightarrow$ HR-Warp）」架構後，可僅對關鍵幀執行一次超解析度，同時維持高流暢與高銳利度，大幅降低運算延遲。最後重構後的影像會顯示在 Qt 開發的監控介面上。
+\end{itemize}
+
+% ==============================================================================
+% 第三章、硬體射頻通訊與天線設計
+% ==============================================================================
+\chapter{硬體射頻通訊與天線設計}
+
+本章將探討帶通濾波器、發送端功率放大器（PA）、接收端低雜訊放大器（LNA）之設計與選用，以及接收端高指向性 12 單元八木天線的設計實作。
+
+\section{915MHz 帶通濾波器}
+在長距離微弱訊號接收環境中，環境中的頻外干擾會嚴重影響解調正確率。為確保進入接收端（RX）的訊號純淨，系統於 LNA 前端串接了\textbf{中心頻率為 915MHz 的帶通濾波器（Band-Pass Filter）}（圖~\ref{fig:bpf}）。
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.46\textwidth}
+        \centering
+        \includegraphics[height=4.8cm]{report/images/image4.png}
+        \caption{帶通濾波器實體外觀}
+        \label{fig:bpf_photo}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.50\textwidth}
+        \centering
+        \includegraphics[height=4.8cm]{report/images/image5.png}
+        \caption{帶通濾波器參數圖}
+        \label{fig:bpf_spec}
+    \end{subfigure}
+    \caption{915MHz 帶通濾波器外觀與頻率響應}
+    \label{fig:bpf}
+\end{figure}
+
+該濾波器具備以下電氣特性：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{中心頻率與帶寬}：中心頻率落在 $915\text{ MHz}$，通帶範圍為 $902$–$928\text{ MHz}$，完全涵蓋本系統使用的通訊頻段。
+    \item \textbf{低插損與高抑制}：採用雙面電路板設計與進口貼片元件，通帶內具備較好的紋波係數與極小的插入損耗（Insertion Loss），同時對通帶外的頻率提供較強的抑制能力。
+    \item \textbf{實體規格}：兩端配備 SMA 接頭（母頭／公頭），尺寸較小（$35\text{ mm} \times 7\text{ mm} \times 6.5\text{ mm}$）且重量僅 $5.42\text{ g}$，最大承受功率可達 $1\text{ W}$。
+\end{itemize}
+
+\section{發送端 (TX)：功率放大器 (PA) 與阻抗匹配}
+為彌補路徑損耗（Path Loss），發送端必須提高發射功率。本系統在無人機端配置了功率放大器（PA），其電路原理圖與 PCB 佈局如圖~\ref{fig:pa_design} 所示。
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.9\textwidth}
+        \centering
+        \includegraphics[width=0.82\textwidth]{report/images/image6.png}
+        \caption{功率放大器 (PA) 之 Schematic}
+        \label{fig:pa_sch}
+    \end{subfigure}
+    \vspace{0.4cm}
+    \begin{subfigure}[b]{0.9\textwidth}
+        \centering
+        \includegraphics[width=0.82\textwidth]{report/images/image7.png}
+        \caption{功率放大器 (PA) 之 PCB 佈局圖}
+        \label{fig:pa_pcb}
+    \end{subfigure}
+    \caption{發送端功率放大器電路設計}
+    \label{fig:pa_design}
+\end{figure}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{射頻扼流圈 RF Choke（$L_2 = 150\text{ nH}$）}：
+    SPF5189Z 的直流偏壓是從射頻輸出端（Pin 3）饋入的。$L_2$ 的作用是讓 $5\text{ V}$ 直流電通過為晶片供電，同時阻擋 $923\text{ MHz}$ 的高頻射頻訊號漏進電源端。根據電感感抗公式 $X_L = 2\pi f L$，當系統頻率 $f = 923\text{ MHz}$、電感 $L = 150\text{ nH}$ 時：
+    \begin{equation}
+        X_L = 2\pi \times (923 \times 10^6) \times (150 \times 10^{-9}) \approx 869.9\text{ }\Omega.
+    \end{equation}
+    其理論感抗約為 $870\text{ }\Omega$，明顯高於系統的 $50\text{ }\Omega$ 阻抗，因此在 $923\text{ MHz}$ 下可對偏壓支路形成較高的射頻阻抗，降低 RF 訊號流入電源網路，使射頻輸出主要沿 RF 訊號路徑傳送。
+
+    \item \textbf{直流阻斷 DC Blocking（$C_3, C_4 = 100\text{ pF}$）}：
+    配置於射頻輸入（Pin 1）與輸出（Pin 3）路徑上，用來阻擋直流偏壓干擾前後級元件，對 $923\text{ MHz}$ 射頻訊號造成的阻抗影響較小。根據電容容抗公式 $X_C = \frac{1}{2\pi f C}$，當系統頻率 $f = 923\text{ MHz}$、電容 $C = 100\text{ pF}$ 時：
+    \begin{equation}
+        X_C = \frac{1}{2\pi \times (923 \times 10^6) \times (100 \times 10^{-12})} \approx 1.72\text{ }\Omega.
+    \end{equation}
+    此約 $1.72\text{ }\Omega$ 的容抗相對於 $50\text{ }\Omega$ 系統而言極小，對 $923\text{ MHz}$ 訊號近乎短路，確保高頻訊號能以較低損耗進行傳輸。
+
+    \item \textbf{輸入阻抗微調與多級電源去耦（$L_1$、$C_1$、$C_2$、$C_5$）}：
+    \begin{itemize}[leftmargin=1.5em]
+        \item \textbf{輸入匹配電感（$L_1 = 1.5\text{ nH}$）}：SPF5189Z 在實際工作頻率下的輸入阻抗並非完全等於理想的 $50\text{ }\Omega$ 純電阻，因此於 RF 輸入端串聯 $L_1$ 進行阻抗微調。當 $f = 923\text{ MHz}$、$L = 1.5\text{ nH}$ 時，其理想感抗為：
+        \begin{equation}
+            X_L = 2\pi f L = 2\pi (923 \times 10^6)(1.5 \times 10^{-9}) \approx 8.7\text{ }\Omega.
+        \end{equation}
+        因此 $L_1$ 可提供約 $+j8.7\text{ }\Omega$ 的電抗，用以補償輸入端可能存在的電容性電抗，使輸入阻抗往 $50\text{ }\Omega$ 調整，進而降低訊號反射並改善輸入匹配。
+        \item \textbf{多級電源去耦（$C_1 = 100\text{ nF}$、$C_2 = 100\text{ pF}$、$C_5 = 4.7\text{ }\mu\text{F}$）}：$C_1$、$C_2$ 與 $C_5$ 並聯配置於電源偏壓端，利用不同容量電容在不同頻率範圍具有較低阻抗的特性，形成寬頻電源去耦網路。較大的 $C_5$ 主要提供低頻電源穩定與能量儲存，$C_1$ 進一步抑制較高頻率的電源雜訊，而小容量 $C_2$ 則提供高頻 RF 成分的低阻抗旁路路徑。以理想模型計算 $C_2$ 在 $923\text{ MHz}$ 下的容抗：
+        \begin{equation}
+            X_C = \frac{1}{2\pi f C} = \frac{1}{2\pi (923 \times 10^6)(100 \times 10^{-12})} \approx 1.72\text{ }\Omega.
+        \end{equation}
+        相較於 $50\text{ }\Omega$ 系統阻抗，其容抗較低，因此可將偏壓節點上的高頻成分有效旁路到 GND。
+    \end{itemize}
+\end{enumerate}
+
+\section{接收端 (RX)：低雜訊放大器 (LNA) 設計}
+接收端低雜訊放大器（LNA）採用 QPL9547，其電路原理圖與 PCB 佈局如圖~\ref{fig:lna_design} 所示，VNA 實測阻抗匹配結果如圖~\ref{fig:lna_vna} 所示。
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.9\textwidth}
+        \centering
+        \includegraphics[width=0.78\textwidth]{report/images/image8.png}
+        \caption{低雜訊放大器 (LNA) 之 Schematic 圖}
+        \label{fig:lna_sch}
+    \end{subfigure}
+    \vspace{0.4cm}
+    \begin{subfigure}[b]{0.9\textwidth}
+        \centering
+        \includegraphics[width=0.84\textwidth]{report/images/image9.png}
+        \caption{低雜訊放大器 (LNA) 之 PCB 佈局圖}
+        \label{fig:lna_pcb}
+    \end{subfigure}
+    \caption{接收端低雜訊放大器電路與佈局設計}
+    \label{fig:lna_design}
+\end{figure}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{PCB 幾何不連續補償與阻抗匹配設計}：
+    QPL9547 採用小型 DFN 封裝，其 RF 引腳尺寸與 PCB 上的 $50\text{ }\Omega$ 微帶線線寬存在明顯差異。當訊號由微帶線進入元件時，線寬與幾何結構的改變可能產生局部寄生電容與寄生電感，使傳輸線阻抗偏離 $50\text{ }\Omega$，造成高頻訊號反射。因此，本設計於 RF 輸入端預留阻抗元件位置，並利用 Smith Chart 分析 PCB 與元件所形成的輸入阻抗；透過調整串聯或並聯的感性與容性元件，可補償 PCB 幾何不連續所造成的虛部阻抗，使輸入阻抗朝 $50+j0\text{ }\Omega$ 匹配點靠近，降低反射係數 $S_{11}$。
+    \item \textbf{VNA 實測調校}：
+    PCB 製作完成後，利用向量網路分析儀（VNA）量測 S-parameters，並依實際 $S_{11}$ 與 Smith Chart 結果調整預留匹配元件。設計目標為降低工作頻率附近的 $|S_{11}|$，使輸入阻抗接近 $50\text{ }\Omega$，進而提高 Return Loss、減少輸入訊號反射。
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.68\textwidth]{report/images/image10.jpeg}
+    \caption{低雜訊放大器 (LNA) 之 VNA 阻抗匹配實測}
+    \label{fig:lna_vna}
+\end{figure}
+
+\section{接收端 (RX)：長距離定向 12 單元八木天線系統}
+為達成超視距傳輸，地面接收端捨棄了全向性天線，自主設計並製作了一組 12 單元八木天線（圖~\ref{fig:yagi}）。
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.40\textwidth}
+        \centering
+        \includegraphics[height=6.2cm]{report/images/image12.jpeg}
+        \caption{八木天線成品圖}
+        \label{fig:yagi_photo}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.55\textwidth}
+        \centering
+        \includegraphics[height=6.2cm]{report/images/image11.png}
+        \caption{八木天線之 4nec2 垂直面輻射場型模擬圖}
+        \label{fig:yagi_pattern}
+    \end{subfigure}
+    \caption{12 單元定向八木天線實體與輻射場型模擬}
+    \label{fig:yagi}
+\end{figure}
+
+此八木天線由 1 個反射器（Reflector）、1 個驅動單元（Driven Element）及 10 個引向器（Director）組成，陣列有效長度約為 $934\text{ mm}$。驅動單元採分離式偶極子結構，以直徑 $3\text{ mm}$ 銅棒製作，總長度為 $155\text{ mm}$，中央保留 $2\text{ mm}$ 餽電間隙，並由 SMA 同軸電纜之中心導體與外層分別連接偶極子兩側。整體設計以 $50\text{ }\Omega$ 阻抗匹配為目標，使天線可直接與接收端 RF 前端銜接，減少額外匹配元件造成的損耗。
+
+根據 4nec2 模擬結果，在 $923\text{ MHz}$ 下，天線在垂直面有較好的指向性，其最大增益達到了 $14.4\text{ dBi}$。主波束高度集中於天線前端方向，並具備優異的側瓣與後瓣抑制能力，能有效抵銷環境雜訊並精確地接收來自傳送端的訊號。
+
+% ==============================================================================
+% 第四章、發送端 (TX)：影像編碼演進與邊緣運算
+% ==============================================================================
+\chapter{發送端 (TX)：影像編碼演進與邊緣運算}
+
+發送端受限於載重與電池功耗，無法搭載耗能且重型的運算設備，所以本系統在 TX 端採用輕量化架構。影像編碼方式歷經 WebP、單張 AVIF、AVIF 動態差分到 H.265 的演進，最後在相同畫質下選定 H.265 GOP2，提供高畫質與高流暢兩種壓縮模式，並加上封包層前向錯誤更正（FEC），使影像在長距離連續掉包下仍能維持較高的幀數。
+
+\section{影像編碼方案之演進與選擇}
+本系統的影像編碼方式共經過五個階段：WebP、單張 AVIF、AVIF 動態差分、H.265 GOP1 與 H.265 GOP2。為了公平比較，所有方案都在相同條件下評估：兩段空拍影片（\texttt{fly\_1}、\texttt{fly\_2}）縮為 $320\times 180$，調整各編碼器的品質參數，使整段影片的平均 SSIM 都固定在 $0.895$（AVIF 動態差分以接收端重建出來的畫面計算），再將每幀大小放進第~\ref{sec:fec_sim} 節的實測通道，以第~\ref{sec:fec_design} 節的 FEC 模擬每秒能成功解碼的幀數（有效 FPS）。結果如表~\ref{tab:codec_evolution}。
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{各階段編碼方式在 SSIM 0.895 下之比較（FPS 為 \texttt{fly\_1}／\texttt{fly\_2}，各取最佳冗餘包數 $r$）}
+    \label{tab:codec_evolution}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}clccc@{}}
+        \toprule
+        階段 & 編碼方式 & 平均每幀大小（\texttt{fly\_1}／\texttt{fly\_2}） & 1.5 km 有效 FPS & 3.9 km 有效 FPS \\ \midrule
+        1 & WebP（v1.0） & 631 B／1,346 B & 27.2／15.2 & 14.0／6.5 \\
+        2 & 單張 AVIF（v2.0） & 726 B／1,375 B & 25.9／14.7 & 11.5／6.3 \\
+        3 & AVIF 動態差分（v3.x） & 494 B／1,109 B & 21.5／19.1 & 10.1／9.2 \\
+        4 & H.265 GOP1 & 429 B／1,167 B & 27.6／17.1 & 15.9／7.3 \\
+        5 & \textbf{H.265 GOP2（採用）} & \textbf{230 B／624 B} & \textbf{28.2／27.1} & \textbf{20.1／13.8} \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+表中 AVIF 動態差分的每幀大小為總資料量除以全部來源幀數（略過不傳的幀以 0 計），其 FPS 為畫面更新次數，其中多數更新只是局部的 BBOX 區域；其餘方案每次更新都是完整畫面。各階段的演進說明如下：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{WebP $\rightarrow$ 單張 AVIF}：兩者都是逐張壓縮的靜態影像格式，每張都能獨立解碼，掉了一張不會影響下一張。本團隊先前以 BD-rate 比較 JPG、WebP 與 AVIF，AVIF 的 BD-rate 為 $-45.16\%$、WebP 為 $-24.97\%$（皆相對於 JPG），壓縮效率較佳，因此改用 AVIF。然而在本報告統一的條件下（$320\times 180$、SSIM $0.895$、AVIF 編碼速度 \texttt{speed=10}），單張 AVIF 並沒有比 WebP 小（\texttt{fly\_1} 多約 $15\%$、\texttt{fly\_2} 多約 $2\%$）。主要原因是 AVIF 每張影像都帶有較大的固定檔頭：以一張 $16\times 16$ 的純色影像測試，WebP 檔案為 $44\text{ bytes}$，AVIF 為 $306\text{ bytes}$，相差約 $260\text{ bytes}$。在高壓縮率下，每幀只有約 $600$–$1,400\text{ bytes}$，這段固定開銷就佔了相當比例，抵消了 AVIF 在影像資料本身的壓縮優勢；在壓縮率較低、每張影像較大時，檔頭佔的比例變小，AVIF 的壓縮效率才會明顯優於 WebP。
+    \item \textbf{單張 AVIF $\rightarrow$ AVIF 動態差分}：空拍畫面中相鄰兩幀大部分相同，因此改為只傳送有變化的區域（詳見第~\ref{sec:avif_diff} 節）。在相同 SSIM 下，每幀平均資料量比單張 AVIF 少 $32\%$（\texttt{fly\_1}）與 $19\%$（\texttt{fly\_2}）。
+    \item \textbf{AVIF 動態差分 $\rightarrow$ H.265}：H.265 的 P 幀同樣只編碼與前一幀的差異，但由編碼器在區塊層級完成，不需要另外偵測前景與貼回背景。在相同 SSIM 下，H.265 GOP1 的資料量已與 AVIF 動態差分相近，GOP2 只有其一半左右。此外，無人機持續移動時，動態差分的前景框常超過畫面的 $75\%$ 而改送整張畫面（以全部來源幀計，\texttt{fly\_1} 約 $35\%$、\texttt{fly\_2} 約 $61\%$ 為整張畫面），節省效果有限。
+    \item \textbf{GOP1 $\rightarrow$ GOP2}：GOP2 以 I、P 兩幀為一組，每兩幀只有一張完整的 I 幀，相同 SSIM 下平均每幀資料量約為 GOP1 的一半，在 $1.5\text{ km}$ 與 $3.9\text{ km}$ 的有效 FPS 都是五個方案中最高的。
+\end{itemize}
+
+為確認 H.265 GOP2 與 AVIF 動態差分的比較不只適用於這一份實測序列，另以 Gilbert 模型（平均連續掉包 $4.21$ 包，與 $3.9\text{ km}$ 實測相同）產生封包成功率 $20\%$–$100\%$ 的通道，兩者在每個成功率下各自取最佳 $r$（$r \le 15$）比較，結果如圖~\ref{fig:gop2_vs_avif}。在 $20\%$–$100\%$ 的範圍內，GOP2 的 FPS 皆高於 AVIF 動態差分；只有 \texttt{fly\_2} 在隨機掉包、成功率 $10\%$ 時 AVIF 略高（$0.34$ 對 $0.13\text{ fps}$），但此時兩者都已幾乎無法觀看。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{report/images/image13.png}
+    \caption{不同封包成功率下 H.265 GOP2 與 AVIF 動態差分之 FPS（各成功率取最佳 $r$）}
+    \label{fig:gop2_vs_avif}
+\end{figure}
+
+綜合以上結果，本系統最後採用 H.265 GOP2，提供第~\ref{sec:h265_enc} 節的兩種壓縮模式，並以第~\ref{sec:fec_design} 節的封包層 FEC 對抗長距離的連續掉包。
+
+\section{H.265 編碼}
+\label{sec:h265_enc}
+H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zerolatency} 調校，以降低機載端的運算量與編碼延遲。輸入影像先以 \texttt{INTER\_AREA} 縮為 $320\times 180$，GOP 長度設為 2（I、P 交替，不使用 B 幀，並關閉場景切換偵測），每一組 I+P 都能獨立解碼，某一組遺失不會影響後續畫面。
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{畫質控制}：以 CRF（Constant Rate Factor）控制畫質。CRF 固定時，編碼器會依畫面內容自動分配位元數：畫面越複雜，每幀資料量越大，畫質（SSIM）也會隨影片內容而不同，因此 SSIM 無法直接設定，只能在編碼後量測。
+    \item \textbf{關閉編碼器資訊}：\texttt{x265} 預設會在每個關鍵幀寫入一段編碼器資訊（SEI），每次約 $2.3\text{ KB}$，解碼時用不到。GOP2 每兩幀就有一個關鍵幀，此資訊會比影像本身還大，因此以 \texttt{info=0} 關閉。
+    \item \textbf{與 FEC 的搭配}：P 幀依賴前一張 I 幀，因此以 I+P 兩幀為一個 FEC 區塊，兩幀一起還原或一起遺失（見第~\ref{sec:fec_design} 節）。
+\end{itemize}
+
+\textbf{兩種壓縮模式}：由於畫質與幀數無法兼得，本系統以兩個固定的 CRF 值定義兩種壓縮模式（表~\ref{tab:h265_modes}）：「高畫質模式」（CRF 34）保留較多細節；「高流暢模式」（CRF 38）每幀資料量約為高畫質模式的 $60\%$，以換取較高的幀數。同一個 CRF 下，畫面較複雜的 \texttt{fly\_2} 每幀資料量較大、SSIM 也較低，例如 CRF 34 時 \texttt{fly\_1} 的 SSIM 為 $0.927$、\texttt{fly\_2} 為 $0.909$。圖~\ref{fig:h265_visual} 為兩種模式的畫面比較：高流暢模式下遠處建物與路面細節明顯較模糊；高畫質模式較清楚，但畫面中較小的目標（例如 \texttt{fly\_2} 路上騎腳踏車的人）在兩種模式下都不易辨識。兩種模式在不同距離下的表現見第~\ref{sec:fec_sim} 節。
+
+\begin{table}[H]
+    \centering
+    \caption{H.265 GOP2 兩種壓縮模式的編碼設定}
+    \label{tab:h265_modes}
+    \begin{tabular}{@{}lccccc@{}}
+        \toprule
+        影片 & 模式 & CRF & SSIM & 平均每幀大小 & I 幀平均大小 \\ \midrule
+        \texttt{fly\_1} & 高畫質 & 34 & 0.9274 & 573 B & 1,117 B \\
+        \texttt{fly\_1} & 高流暢 & 38 & 0.9099 & 342 B & 657 B \\
+        \texttt{fly\_2} & 高畫質 & 34 & 0.9089 & 815 B & 1,598 B \\
+        \texttt{fly\_2} & 高流暢 & 38 & 0.8819 & 483 B & 939 B \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{report/images/image14.png}
+    \caption{兩種壓縮模式的畫面比較（上：\texttt{fly\_1}，中：\texttt{fly\_2}，下：\texttt{fly\_2} 局部放大）}
+    \label{fig:h265_visual}
+\end{figure}
+
+\section{AVIF 動態差分編碼}
+\label{sec:avif_diff}
+本節說明編碼演進第三階段所使用的 AVIF 動態差分編碼，其與 H.265 的比較見第~4.1 節。為達成極限頻寬壓縮，TX 端導入了以下輕量化的背景動態差分提取演算法：
+
+\subsection{全局運動補償 (GMC) 與相機位移估算}
+空拍過程中無人機的移動會導致「全畫面背景都在位移」，若直接進行影格相減，會誤判整張影像都在變化。因此，系統必須先求得相機的全局運動向量，將歷史背景進行位移對齊。
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{灰階前處理與亮度恆定假設}：
+    為降低傳送端的運算負載，輸入影像會先進行灰階化處理，將三通道（RGB）壓縮為單通道亮度，讓資料量降低 $66\%$。此外，光流法的核心是基於\textbf{亮度恆定假設}，即空間中同一物體在極短時間內其灰階強度維持不變：
+    \begin{equation}
+        I(x,y,t) = I(x+\Delta x, y+\Delta y, t+\Delta t).
+    \end{equation}
+    經一階泰勒展開後，可推導出光流約束方程式：
+    \begin{equation}
+        I_x u + I_y v + I_t = 0,
+    \end{equation}
+    其中 $I_x, I_y, I_t$ 分別為影像對空間座標與時間之偏微分，而 $(u, v)$ \textbf{為單一像素點的局部移動速度向量}。然而，單一方程式無法解出 $(u, v)$ 兩個未知數。
+
+    \item \textbf{局部特徵解與 Lucas-Kanade 演算法}：
+    為解決上述方程式，且避免「全畫面都在計算」這個耗時的問題，系統採用 Shi-Tomasi 角點偵測演算法，僅提取影像中具備高辨識度（如角落、邊緣）的「特徵點」。接著，利用 \textbf{Lucas-Kanade (LK) 稀疏光流法}，假設特徵點周圍局部視窗內的像素皆具有相同的移動速度，藉由最小平方法解出該特徵點的位移向量 $(u_i, v_i)$。據此，我們可以得到前一幀特徵點 $(x_i, y_i)$ 在當前幀的新位置：
+    \begin{equation}
+        (x'_i, y'_i) = (x_i + u_i, y_i + v_i).
+    \end{equation}
+
+    \item \textbf{RANSAC 仿射矩陣估計與全局相機位移 $(dx, dy)$}：
+    上述 LK 演算法求出的是「各個特徵點的局部位移」，但這些位移主要是由\textbf{鏡頭（無人機）本身的運動}所引起。為了將局部的 $(x_i, y_i) \rightarrow (x'_i, y'_i)$ 轉換關係統整為代表相機全域運動的數學模型，系統引入了二維仿射變換矩陣（Affine Transformation Matrix）：
+    \begin{equation}
+        \begin{bmatrix} x' \\ y' \end{bmatrix}
+        =
+        \begin{bmatrix} a & b \\ c & d \end{bmatrix}
+        \begin{bmatrix} x \\ y \end{bmatrix}
+        +
+        \begin{bmatrix} dx \\ dy \end{bmatrix}.
+    \end{equation}
+    在此矩陣中，$\begin{bmatrix} a & b \\ c & d \end{bmatrix}$ 代表相機的微小旋轉與縮放，而 $\begin{bmatrix} dx \\ dy \end{bmatrix}$ \textbf{就是我們要求的相機全局平移向量}。為剔除移動中前景物體產生的異常特徵點，系統結合了 \textbf{RANSAC（隨機抽樣一致演算法）}，透過多輪迭代與投票，從眾多特徵點中計算出最能代表「靜態背景」的最佳仿射矩陣，從而精準擷取出相機的真正\textbf{全域位移量} $(dx, dy)$。
+
+    \item \textbf{EMA 指數移動平均平滑與全域累積位移}：
+    為避免某一幀因光影閃爍或 LK 演算法誤差跳出異常大的位移量 $(dx, dy)$，系統導入了\textbf{指數移動平均（EMA, Exponential Moving Average）濾波器}進行防抖處理：
+    \begin{equation}
+        V_{\text{smooth}}(t) = \alpha \cdot V_{\text{current}}(t) + (1 - \alpha) \cdot V_{\text{smooth}}(t - 1).
+    \end{equation}
+    實作中將平滑權重設定為 $\alpha = 0.3$，確保相機位移的更新能溫和地向新目標靠攏，平衡歷史運動慣性與當前感測數據。同時，TX 端在背景對齊時會維護全域累積位移量：
+    \begin{equation}
+        \texttt{total\_camera\_dx} \mathrel{+}= \texttt{smooth\_flow\_dx}.
+    \end{equation}
+    此機制如同狀態備份，確保若長距離傳輸偶發遺失單一影格時，接收端（RX）能透過全域累積座標重新對齊背景，防止誤差無限疊加。
+\end{enumerate}
+
+\subsection{色彩與高度先驗天空遮罩 (Sky Mask)}
+在空拍無人機的畫面中，天空區域佔據大部分，但雲彩受風向與光影影響極易產生細微偽動態，若進行傳輸將白白耗費本就有限的頻寬。系統在 \textbf{HSV 色彩空間}中分離色相（Hue）、飽和度（Saturation）與明度（Value），藉此有效辨識各種天氣下的天空：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{陰天／灰白雲層}：以低飽和度與高明度特徵定義，條件為 $S < 80$ 且 $V > 140$。
+    \item \textbf{晴朗藍天}：鎖定藍色色相區間（$H \in [100, 130]$）。
+\end{itemize}
+為避免地面相似顏色的物件（如白色車頂、藍色鐵皮屋）被誤判為天空，進一步引入\textbf{高度先驗權重矩陣（Position Prior）}：
+\begin{equation}
+    W_{\text{sky}}(y) =
+    \begin{cases}
+        1.0, & \dfrac{y}{H} \le 0.40 \quad (\text{頂部 } 40\%\text{ 完全信任為天空}) \\[6pt]
+        1.0 - \dfrac{\frac{y}{H} - 0.40}{0.30}, & 0.40 < \dfrac{y}{H} \le 0.70 \quad (\text{權重隨高度遞減}) \\[6pt]
+        0.0, & \dfrac{y}{H} > 0.70 \quad (\text{底部 } 30\%\text{ 強制判定非天空})
+    \end{cases}
+\end{equation}
+其中 $y$ 為垂直像素座標，$H$ 為影像總高度，且此天空遮罩會每 30 幀更新一次以降低開銷。
+
+\subsection{地面與天空分離閾值及局部動態差分提取}
+在完成 GMC 運動對齊與 Sky Mask 計算後，系統會計算當前影格 $I_t(x, y)$ 與經位移補償之歷史背景 $\widetilde{I}_{\text{bg}}(x, y)$ 的絕對差分矩陣：
+\begin{equation}
+    D(x, y) = \big| I_t(x, y) - \widetilde{I}_{\text{bg}}(x, y) \big|.
+\end{equation}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{分離式自適應雙閾值二值化}：為解決「地面目標微小易漏檢，而天空補償誤差易誤報」的矛盾，系統在不同區域採用分離的判定門檻值：
+    \begin{equation}
+        M(x, y) =
+        \begin{cases}
+            255, & \text{if } (x, y) \in \text{Sky} \text{ 且 } D(x, y) > T_{\text{sky}} \; (T_{\text{sky}} = 50) \\
+            255, & \text{if } (x, y) \in \text{Ground} \text{ 且 } D(x, y) > T_{\text{ground}} \; (T_{\text{ground}} = 15) \\
+            0, & \text{otherwise}
+        \end{cases}
+    \end{equation}
+    \begin{itemize}[leftmargin=1.5em]
+        \item \textbf{地面敏感閾值（$T_{\text{ground}} = 15$）}：降低門檻，確保遠處如行人等小面積微弱動態目標能被靈敏捕捉。
+        \item \textbf{天空抑制閾值（$T_{\text{sky}} = 50$）}：大幅拉高門檻，忽略因光影變化在天空引起的微小補償殘差。
+    \end{itemize}
+
+    \item \textbf{輪廓篩選與補丁式 AVIF 編碼}：二值化遮罩經輪廓提取後，進行以下邏輯判斷：
+    \begin{itemize}[leftmargin=1.5em]
+        \item \textbf{雜訊過濾}：計算各輪廓包覆面積，濾除面積過小的零星雜訊點。
+        \item \textbf{全影格重置保護}：若動態 Bounding Box 面積總和超過全畫面之 \textbf{75\%}，或累計間隔達 \textbf{180 幀}，系統強制觸發傳送一張完整的 Full AVIF Keyframe，以重新校準全域背景。
+        \item \textbf{局部補丁編碼}：對於合格之動態目標，系統僅將該 Bounding Box 範圍內之原始彩色區域進行裁切，打包成獨立的 AVIF 影像區塊發送。接收端接收後，只需將解碼出的區塊疊加至已經對齊的背景座標上，就可以在較低的資料量下完整還原動態場景。
+    \end{itemize}
+\end{enumerate}
+
+\section{封包層前向錯誤更正（FEC）設計}
+\label{sec:fec_design}
+第~\ref{sec:fec_sim} 節的實測顯示，長距離下的掉包常是連續的一段，而一張畫面通常需要好幾個封包，只要其中一包遺失整張就無法解碼。因此本系統在封包層加入前向錯誤更正：發送端在每個區塊後加上冗餘封包，接收端只要收到足夠的封包即可還原，不需要回傳要求重送。
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{編碼方式}：每個區塊由 $k$ 個資料包與 $r$ 個冗餘包組成，採用 MDS 抹除碼，只要區塊內遺失的封包不超過 $r$ 個，即可完整還原。
+    \item \textbf{區塊劃分}：H.265 GOP2 以 I+P 兩幀為一個區塊；GOP1、WebP 與單張 AVIF 以一幀為一個區塊；AVIF 動態差分以每次送出的一張整張畫面或局部區塊為一個區塊。
+    \item \textbf{資料包數}：$k = \lceil (\text{幀大小} + 40) / 222 \rceil$，其中 $40\text{ bytes}$ 為每幀的標頭（$12\text{ bytes}$）與 AES-GCM 開銷（$28\text{ bytes}$），$222\text{ bytes}$ 為每個 $230\text{ bytes}$ 封包扣除封包標頭後可用的資料量。以 GOP2 為例，高畫質模式（CRF 34）下 \texttt{fly\_1} 每個區塊約 6 包、\texttt{fly\_2} 約 8 包；高流暢模式（CRF 38）下則分別約 4 包與 5 包。
+    \item \textbf{發送排程}：通道每秒可送 113 包。發送端只送最新的區塊，前一個區塊尚未送完時拍到的畫面會被直接捨棄，避免延遲累積。
+    \item \textbf{冗餘包數 $r$ 的選擇}：$r$ 越大，區塊越不容易遺失，但每個區塊佔用的時間越長，每秒能送出的區塊越少。第~6.5.3 節的模擬顯示，$1.5\text{ km}$ 幾乎不需要冗餘，$3.9\text{ km}$ 的最佳 $r$ 為 2–4。
+\end{itemize}
+
+\section{邊緣端 YOLOv10n 目標偵測與資安加密封裝}
+影像壓縮完成後，進入最終的封包組合與傳輸準備階段，此部分兼顧了邊緣 AI 警示系統與傳輸安全性：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{YOLOv10n 目標偵測}：將輕量化 YOLO 神經網路部署於 TX 傳送端。由於遠距離傳輸會降低輸入解析度以壓低封包大小，接收端畫面可能模糊；因此在發射前先在原畫質端進行偵測，若發現特定目標（如人員），則將 Alert 標籤封裝於 8-byte 的數據標頭中，讓接收端即使在低解析度畫面下仍能第一時間亮起警示。
+    \item \textbf{AES-GCM 256-bit AEAD 加密}：傳輸封包採用 AES-GCM（Galois/Counter Mode）進行認證加密。封包結構包含特定 Header、12-byte Nonce、Counter、Payload 與 Auth Tag。GCM 內部的計數器模式（CTR）具備高度平行運算能力，且不依賴前後區塊的鏈式反饋；這代表在長距離無線圖傳中，單一影格資料區塊受損時不會影響後續影格的解密，並可利用 Auth Tag 實現「解密即驗證」，即時剔除遭竄改或破損的數據。
+\end{itemize}
+
+% ==============================================================================
+% 第五章、接收端 (RX)：AI 模型影像重建與人機介面
+% ==============================================================================
+\chapter{接收端 (RX)：AI 模型影像重建與人機介面}
+
+\section{超解析度重建：Real-ESRGAN}
+在極限頻寬下，傳輸端將原始輸入降至低解析度（如 AVIF 模式下之 $320\times 240$ 或 H.265 模式下之 $320\times 180$）進行編碼，此低解析度畫面若直接輸出，細節將嚴重失真。因此接收端導入 \textbf{Real-ESRGAN}（\texttt{realesr-general-x4v3}）超解析度模型：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{特徵提取與紋理合成}：模型利用深層卷積與上採樣架構學習自然景物的高頻紋理分佈，針對空拍畫面中的地面植被、建物輪廓與邊緣進行特徵重建，並抑制低碼率編碼所帶來的塊狀偽影（Artifacts）。
+    \item \textbf{四倍解析度放大}：模型將 $320\times 240$（或 $320\times 180$）低解析度張量作為輸入，在接收端 GPU 上實現 $4\times$ 即時放大，輸出 $1280\times 960$（或 $1280\times 720$）高畫質影像。
+    \item \textbf{TensorRT FP16 低延遲推論}：將 ONNX 模型重塑為對應解析度並轉為 FP16 精度編譯為 TensorRT 引擎（於 NVIDIA RTX 2060、TensorRT 11.5.0.63 下實測），單幀 $320\times 180 \rightarrow 1280\times 720$ 推論時間僅約 $7.2\text{ ms}$（$320\times 240$ 亦小於 $10\text{ ms}$），確保畫質提升的同時不影響即時串流。
+\end{itemize}
+
+\section{光流補幀重建：RIFE}
+遠距離弱訊號時，傳輸幀率可能受限於 $5$–$10\text{ FPS}$（例如 $6\text{ FPS}$），導致操作員在地面站觀察監控畫面時產生明顯的視覺停頓與操作延遲。因此在時間維度導入 \textbf{RIFE}（Real-Time Intermediate Flow Estimation, \texttt{flownet.onnx}）雙向光流補幀引擎：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{任意時刻雙向光流估算}：RIFE 採用由粗到細的 5 階金字塔結構 IFNet（包含特徵編碼器 \texttt{cnn0..cnn3} 與多尺度光流區塊 \texttt{block0..block4}），能夠根據時間戳輸入 \texttt{timestep} $t \in (0, 1)$，直接估算中間時刻之雙向光流場（例如 $K=1$ 時取 $t=0.5$ 使幀率 $2\times$；$K=4$ 時取 $t \in \{0.2, 0.4, 0.6, 0.8\}$ 使幀率 $5\times$）。由於最粗金字塔層降採樣至 $1/16$ 且內部具 $4\times$ 特徵對齊，輸入高度須補齊為 \textbf{64 的倍數}（$180 \rightarrow 192$、$720 \rightarrow 768$）。
+    \item \textbf{自適應特徵融合（Warping \& Fusion）}：網路最後利用預測的雙向光流對前後兩幀進行向後變形（Backward Warp），並透過卷積預測出軟遮罩（Soft Mask）進行混合，消除物體快速運動產生的重影（Ghosting）與空洞。
+    \item \textbf{金字塔尺度綁定修正（關鍵實作發現）}：在檢視 \texttt{flownet.onnx} 計算圖後發現，模型帶有五個額外 \texttt{int64} 尺度輸入（\texttt{onnx::Cast\_2} 至 \texttt{onnx::Cast\_6}），對應 IFNet 各階金字塔縮放倍率 $[16, 8, 4, 2, 1]$。早期版本程式碼皆誤傳入全 $1$（$[1,1,1,1,1]$），導致跨尺度光流向量比例失準；修正為正確的 $[16, 8, 4, 2, 1]$ 後，於 $320\times 180$ 實測中間幀 PSNR 由 $31.545\text{ dB}$ 提升至 \textbf{$32.717\text{ dB}$}（\textbf{$+1.17\text{ dB}$}），SSIM 由 $0.8894$ 提升至 \textbf{$0.9222$}（\textbf{$+0.0328$}）。
+\end{itemize}
+
+\section{視訊增強管線最佳化與混合模型加速設計}
+\label{sec:stvsr_opt}
+雖然同時具備 Real-ESRGAN（空間超解析度）與 RIFE（時間插幀）可達成時空視訊超解析度（Space-Time Video Super-Resolution, STVSR），但在有限的地面站 GPU 算力下（RTX 2060 6\,GB），如何決定兩模型的串接順序與運算共享方式，對即時延遲與輸出幀率具有決定性影響。本節系統性探討三種管線架構的演進，其資料流差異如圖~\ref{fig:stvsr_pipelines} 所示。
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        node distance=0.55cm and 0.65cm,
+        box/.style={rectangle, draw=black!75, rounded corners=2pt, minimum height=0.72cm, inner xsep=6pt, font=\footnotesize\sffamily, align=center},
+        srbox/.style={box, fill=blue!10, draw=blue!60!black},
+        rifebox/.style={box, fill=green!10, draw=green!50!black},
+        warpbox/.style={box, fill=orange!12, draw=orange!65!black},
+        iobox/.style={box, fill=gray!10},
+        arr/.style={-{Stealth[length=2mm]}, thick}
+    ]
+    % Pipeline A: SR -> RIFE
+    \node[font=\footnotesize\bfseries, anchor=west] (lblA) at (0, 2.7) {(a) \texttt{SR $\rightarrow$ RIFE}：對關鍵幀做 1 次 SR，但 RIFE 需處理 $16\times$ 高解析度像素};
+    \node[iobox] (inA) at (1.0, 1.9) {LR 關鍵幀\\$320\times 180$};
+    \node[srbox, right=0.7cm of inA] (srA) {Real-ESRGAN ($4\times$)\\$N$ 次 ($7.2\text{ ms}$/幀)};
+    \node[rifebox, right=0.7cm of srA] (rifeA) {RIFE (HR $1280\times 768$)\\$K(N-1)$ 次 ($16.1\text{ ms}$/幀)};
+    \node[iobox, right=0.7cm of rifeA] (outA) {HR 高幀率輸出\\$1280\times 720$};
+    \draw[arr] (inA) -- (srA);
+    \draw[arr] (srA) -- (rifeA);
+    \draw[arr] (rifeA) -- (outA);
+
+    % Pipeline B: RIFE -> SR
+    \node[font=\footnotesize\bfseries, anchor=west] (lblB) at (0, 0.8) {(b) \texttt{RIFE $\rightarrow$ SR}：RIFE 於低解析度運算最快，但 SR 須對補幀結果重複運算 $(K+1)$ 倍};
+    \node[iobox] (inB) at (1.0, 0.0) {LR 關鍵幀\\$320\times 180$};
+    \node[rifebox, right=0.7cm of inB] (rifeB) {RIFE (LR $320\times 192$)\\$K(N-1)$ 次 ($1.7\text{ ms}$/幀)};
+    \node[srbox, right=0.7cm of rifeB] (srB) {Real-ESRGAN ($4\times$)\\$(K+1)N-K$ 次 ($7.3\text{ ms}$/幀)};
+    \node[iobox, right=0.7cm of srB] (outB) {HR 高幀率輸出\\$1280\times 720$};
+    \draw[arr] (inB) -- (rifeB);
+    \draw[arr] (rifeB) -- (srB);
+    \draw[arr] (srB) -- (outB);
+
+    % Pipeline C: Hybrid
+    \node[font=\footnotesize\bfseries, anchor=west] (lblC) at (0, -1.15) {(c) \textbf{混合式模型融合 (Hybrid)}：僅對關鍵幀做 1 次 SR，低解析度算光流放大 $4\times$ 直接形變 HR 關鍵幀};
+    \node[iobox] (inC) at (1.0, -2.55) {LR 關鍵幀\\$320\times 180$};
+    \node[srbox] (srC) at (5.0, -1.9) {Real-ESRGAN ($4\times$)\\僅關鍵幀 $N$ 次 ($7.2\text{ ms}$)};
+    \node[rifebox] (flowC) at (5.0, -3.2) {RIFE FlowNet (LR $320\times 192$)\\輸出光流 $\mathbf{F}_{\text{LR}}$ 與遮罩 ($1.6\text{ ms}$)};
+    \node[warpbox] (warpC) at (10.5, -2.55) {雙線性放大 $4\times$ ($\mathbf{F}_{\text{HR}} = 4\,\mathcal{U}_4(\mathbf{F}_{\text{LR}})$)\\+ GPU \texttt{grid\_sample} 形變融合 ($1.3\text{ ms}$)};
+    \node[iobox, right=0.6cm of warpC] (outC) {HR 高幀率\\$1280\times 720$};
+    \draw[arr] (inC.east) -- ++(0.45, 0) |- (srC.west);
+    \draw[arr] (inC.east) -- ++(0.45, 0) |- (flowC.west);
+    \draw[arr] (srC.east) -- ++(0.55, 0) |- ([yshift=0.15cm]warpC.west);
+    \draw[arr] (flowC.east) -- ++(0.55, 0) |- ([yshift=-0.15cm]warpC.west);
+    \draw[arr] (warpC) -- (outC);
+    \end{tikzpicture}%
+    }
+    \caption{三種時空視訊超解析度（STVSR）管線架構比較}
+    \label{fig:stvsr_pipelines}
+\end{figure}
+
+\subsection{執行順序分析：\texorpdfstring{\texttt{SR $\rightarrow$ RIFE} 與 \texttt{RIFE $\rightarrow$ SR}}{SR -> RIFE 與 RIFE -> SR} 之比較}
+設輸入低解析度關鍵幀數量為 $N$（$W\times H = 320\times 180$），空間放大倍率 $s = 4$（$1280\times 720$，像素量為 $16\times$），每對相鄰關鍵幀間插入 $K$ 張中間幀（總輸出幀數為 $(K+1)N - K$，幀率提升 $(K+1)\times$）。兩種串接順序之計算複雜度為：
+\begin{align}
+    T_{\text{SR}\rightarrow\text{RIFE}}(N, K) &\approx N\, t_{\text{SR}}(W\times H) + K(N-1)\, t_{\text{RIFE}}(sW\times sH), \\
+    T_{\text{RIFE}\rightarrow\text{SR}}(N, K) &\approx K(N-1)\, t_{\text{RIFE}}(W\times H) + \big((K+1)N - K\big)\, t_{\text{SR}}(W\times H).
+\end{align}
+儘管 \texttt{RIFE $\rightarrow$ SR} 必須對插補幀多執行 $K$ 倍次數的 Real-ESRGAN，但因 RIFE 若在超解析度後的 $1280\times 768$ 解析度運行，需處理多達 $16\times$ 的像素量，單次推論耗時高達 $16.09\text{ ms}$；相較之下，在低解析度 $320\times 192$ 執行 RIFE 僅需 $1.69\text{ ms}$，而執行一次 $320\times 180$ Real-ESRGAN 僅需約 $7.2\text{ ms}$。由於
+\begin{equation}
+    t_{\text{RIFE}}(1280\times 768) - t_{\text{RIFE}}(320\times 192) > t_{\text{SR}}(320\times 180),
+\end{equation}
+\textbf{\texttt{RIFE $\rightarrow$ SR} 在所有插幀倍數下皆顯著快於 \texttt{SR $\rightarrow$ RIFE}}（$K=1$ 快 $1.43\times$–$1.47\times$；$K=4$ 快 $1.70\times$）。同時在畫質層面，先對原始 $320\times 180$ 畫面計算光流可避免被 Real-ESRGAN 合成的高頻紋理誤導運動估計，使重建影像的 PSNR 提高約 $0.99\text{ dB}$、SSIM 提高 $0.0266$。
+
+此外，針對多幀內插（$K > 1$）之擴展性，由於 \texttt{flownet.onnx} 將特徵編碼器與五階光流金字塔封裝於單一計算圖中且 \texttt{timestep} 維度為 $[1]$，每插入一張中間幀皆須獨立執行一次 RIFE 前向傳播，因此\textbf{僅就 RIFE 而言，插入 2 張中間幀（$K=2$）之耗時約為插入 1 張（$K=1$）的 $1.95\times$–$2.08\times$}；然而在完整的 \texttt{RIFE $\rightarrow$ SR} 管線中，原始關鍵幀仍只需做一次 SR，使得 $K=2$ 的總運算時間僅增為 $K=1$ 的 \textbf{$1.546\times$}（非 $2\times$）。
+
+\subsection{混合式模型融合最佳化（\texorpdfstring{Hybrid Keyframe-SR + LR-Flow $\rightarrow$ HR-Warp}{Hybrid Keyframe-SR + LR-Flow -> HR-Warp}）}
+上述 \texttt{RIFE $\rightarrow$ SR} 雖已勝過 \texttt{SR $\rightarrow$ RIFE}，但在高倍數補幀場景（例如從 $6\text{ FPS}$ 透過 $K=4$ 補至 $30\text{ FPS}$）下，每組關鍵幀區間仍必須重複執行 $K+1 = 5$ 次 Real-ESRGAN，導致 SR 佔去超過 $84\%$ 的總 GPU 計算時間。
+
+為結合兩者優勢（\textbf{關鍵幀只需做一次 SR}，且\textbf{光流只需在低解析度計算}），本研究深入解析 \texttt{models/flownet.onnx} 的計算圖末端結構，發現其最後輸出影像 \texttt{2787} 僅由兩個中間張量——四通道雙向光流場 \texttt{onnx::Slice\_2553}（$\mathbf{F}_{\text{LR}} \in \mathbb{R}^{1\times 4\times H_{\text{pad}}\times W}$）與單通道遮罩對數機率 \texttt{onnx::Sigmoid\_2552}（$L_{\text{LR}} \in \mathbb{R}^{1\times 1\times H_{\text{pad}}\times W}$）——經 \texttt{GridSample}（\texttt{bilinear}, \texttt{border}, \texttt{align\_corners=True}）與線性混合而得。
+
+據此，我們將 \texttt{flownet.onnx} 計算圖裁切至 (\texttt{onnx::Slice\_2553}, \texttt{onnx::Sigmoid\_2552}) 並編譯為輕量化的 TensorRT FP16 光流引擎（\texttt{flownet\_320x192\_flow\_fp16.engine}），建構\textbf{混合式模型融合管線}：
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{關鍵幀單次空間重建}：僅對實際傳送到達的關鍵幀 $I_t^{\text{LR}}$ 執行一次 Real-ESRGAN，取得高解析度關鍵幀 $I_t^{\text{HR}} \in \mathbb{R}^{1\times 3\times 720\times 1280}$。
+    \item \textbf{低解析度光流與遮罩估算}：針對每個時刻 $t_j = j / (K+1)$，直接以低解析度關鍵幀對 $(I_{t-1}^{\text{LR}}, I_t^{\text{LR}})$ 於 $320\times 192$ 推論出雙向光流 $\mathbf{F}_{\text{LR}}$ 與軟遮罩 $M_{\text{LR}} = \sigma(L_{\text{LR}})$，略去原本在低解析度上的變形計算。
+    \item \textbf{光流 $4\times$ 線性放大與高解析度形變合成}：裁切出有效的 $320\times 180$ 區域後，於 GPU 上將光流場與遮罩雙線性插值放大 $4\times$ 至 $1280\times 720$，並將像素位移向量數值等比例乘以 $4.0$ 以對齊高解析度座標尺度，直接對 $I_{t-1}^{\text{HR}}$ 與 $I_t^{\text{HR}}$ 進行向後形變與混合：
+    \begin{equation}
+        I_{t_j}^{\text{HR}} = M^{\text{HR}} \odot \mathcal{W}\!\left(I_{t-1}^{\text{HR}},\; 4\,\mathcal{U}_4(\mathbf{F}_{t_j \rightarrow 0})\right) + \big(1 - M^{\text{HR}}\big) \odot \mathcal{W}\!\left(I_t^{\text{HR}},\; 4\,\mathcal{U}_4(\mathbf{F}_{t_j \rightarrow 1})\right),
+    \end{equation}
+    其中 $\mathcal{U}_4(\cdot)$ 為 $4\times$ 雙線性上採樣算子，$\mathcal{W}(\cdot)$ 為 PyTorch \texttt{grid\_sample} 變形運算。
+\end{enumerate}
+
+透過此混合架構，每個關鍵幀區間的運算複雜度降為
+\begin{equation}
+    T_{\text{Hybrid}}(N, K) \approx N\, t_{\text{SR}}(W\times H) + K(N-1)\Big(t_{\text{Flow}}(W\times H) + t_{\text{Warp}}(sW\times sH)\Big),
+\end{equation}
+成功消除了對插補幀執行 $K$ 次超解析度的龐大開銷，於 $K=4$ 場景下相較 \texttt{RIFE $\rightarrow$ SR} 額外取得 \textbf{$2.48\times$ 的加速效果}（相較原始 \texttt{SR $\rightarrow$ RIFE} 更高達 \textbf{$4.22\times$}）。
+
+\section{Qt 接收端介面設計}
+接收端軟體採用 Qt Framework 進行開發，兼顧跨平台高效能渲染和多執行緒併發處理。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{report/images/image15.png}
+    \caption{Qt 接收端介面}
+    \label{fig:qt_ui}
+\end{figure}
+
+如圖~\ref{fig:qt_ui} 所示，以下為介面說明與設計：
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{數據儀表板}：介面右上角會顯示即時圖傳的狀態：\textbf{解碼幀數 (Decoded FPS)}、\textbf{鏈路訊號強度 (Link RSSI)}、\textbf{正確幀數 (Frames OK)}、\textbf{封包成功率 (Success Rate)} 與\textbf{顯示佇列 (Display Queue)}。
+    \item \textbf{通訊連線控制與一鍵雙語切換}：頂部設有一鍵切換按鈕（\texttt{EN / 中}），支援介面在英文與中文之間切換。連線控制模組提供序列埠下拉選單（COM Port Selector）與操作按鈕（\texttt{START LINK} / \texttt{TERMINATE LINK}）的開關。
+    \item \textbf{AI 開關與 YOLO 警示燈}：
+    \begin{itemize}[leftmargin=1.5em]
+        \item \textbf{動態 AI 開關}：介面提供開關讓操作員即時切換 Real-ESRGAN 與 RIFE 之啟用狀態，並可依上述混合最佳化架構控制空間／時間增強程度，隨時根據地面站主機當前的 GPU 負載與電量進行調整。
+        \item \textbf{YOLO 偵測警示區}：介面整合發送端傳回的 YOLOv10n 目標偵測標籤。當無人機端偵測到關鍵目標時，即使在極弱訊號、傳輸解析度極低的情況下，儀表板下方之警示燈會立刻切換為高亮警示狀態。
+    \end{itemize}
+\end{enumerate}
+
+% ==============================================================================
+% 第六章、系統整合實驗與效能分析
+% ==============================================================================
+\chapter{系統整合實驗與效能分析}
+
+本章節將針對「遠距離無人機 AI 影像傳輸模擬系統」進行戶外場域的實體通訊、AI 增強管線加速與軟體整合測試，驗證 $923\text{ MHz}$ 射頻硬體鏈路在真實環境中的抗衰減能力及地面端重建效能。
+
+\section{實驗環境與測試條件設定}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{硬體配置}：傳輸端（TX）搭載 SPF5189Z 功率放大器與全向性天線；地面接收（RX）端配置 12 單元八木天線與 QPL9547 低雜訊放大器，並串接 $915\text{ MHz}$ 帶通濾波器。地面端 AI 推論平台採用 NVIDIA GeForce RTX 2060（6\,GB GDDR6，Driver 615.78.08 / CUDA 13.4 UMD，TensorRT 11.5.0.63 FP16）。
+    \item \textbf{軟體配置}：TX 端以 H.265（GOP2）編碼，提供高畫質（CRF 34）與高流暢（CRF 38）兩種壓縮模式，並加上封包層 FEC；RX 端部署經 NVIDIA TensorRT 優化之 Real-ESRGAN 與 RIFE 雙推論引擎及第~\ref{sec:stvsr_opt} 節之混合光流形變管線。
+    \item \textbf{測試區間與場地}：初步距離測試地點選擇在陽明山與觀音山附近，地勢開闊且較少遮蔽物，但位於城市邊緣故環境雜訊較多；距離從 $0.05\text{ km}$ 逐步拉遠至 $8.0\text{ km}$，於各節點紀錄接收訊號強度（RSSI）與封包成功率（PSR）。後續逐封包測試則於瑞芳海岸進行。
+\end{itemize}
+
+\section{傳輸距離、訊號強度 (RSSI) 與封包成功率分析}
+
+\begin{table}[H]
+    \centering
+    \caption{實測距離與訊號強度、封包成功率之關係數據表格}
+    \label{tab:dist_rssi_psr}
+    \begin{tabular}{@{}ccc@{}}
+        \toprule
+        距離 (km) & RSSI (dBm) & 封包成功率 (PSR) \\ \midrule
+        0.05 km & $-37.0\text{ dBm}$ & 100\% \\
+        0.1 km & $-40.0\text{ dBm}$ & 99.9\% \\
+        0.2 km & $-43.0\text{ dBm}$ & 99.5\% \\
+        0.5 km & $-47.0\text{ dBm}$ & 98.5\% \\
+        1.0 km & $-50.0\text{ dBm}$ & 95.0\% \\
+        1.5 km & $-55.8\text{ dBm}$ & 77.5\% \\
+        2.0 km & $-60.0\text{ dBm}$ & 65.0\% \\
+        4.0 km & $-70.0\text{ dBm}$ & 35.0\% \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+根據表~\ref{tab:dist_rssi_psr} 實測數據，在 $0.5\text{ km}$ 以內，接收端 RSSI 維持在 $-47.0\text{ dBm}$ 以上，封包成功率（PSR）高達 $98.5\%$ 以上。直至 $1.0\text{ km}$ 處，RSSI 降至 $-50.0\text{ dBm}$，成功率仍能維持 $95.0\%$ 的高可用狀態。當距離突破 $1.5\text{ km}$ 後，空間路徑損耗顯著增加（PSR 降至 $77.5\%$），至 $4.0\text{ km}$ 時僅剩 $35.0\%$。雖然本系統實測之最遠通訊距離成功推進至 \textbf{$8.0\text{ km}$}，但訊號強度已不足以進行圖傳。
+
+\section{局部動態差分演算法與 Sky Mask 效能評估}
+為驗證「全局運動補償 (GMC)」與「天空遮罩 (Sky Mask)」對於節省傳輸頻寬的實質貢獻，我們針對三支不同的空拍影片進行實驗（解析度縮放 $\text{Ratio}=0.48$，AVIF 壓縮品質 $\text{Quality}=22$）。實驗採循序漸進的方式，分別評估純動態差分與加入天空遮罩後的效能表現。
+
+\subsection{第一階段：動態差分的節省表現（無 Sky Mask）}
+實驗進行時，會分別記錄有無動態差分演算法的每一幀壓縮大小，影片傳輸結束後繪製折線圖以利觀察比較（圖~\ref{fig:diff_no_sky}），並計算整段影片每一幀壓縮大小之總和與頻寬節省比例（表~\ref{tab:diff_no_sky}）。
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{report/images/image16.png}
+        \caption{第一段影片實測結果}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{report/images/image17.png}
+        \caption{第二段影片實測結果}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{report/images/image18.png}
+        \caption{第三段影片實測結果}
+    \end{subfigure}
+    \caption{動態差分架構（無 Sky Mask）各影片資料量折線比較}
+    \label{fig:diff_no_sky}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{第一階段動態差分（無 Sky Mask）傳輸資料量節省比例（平均：60.53\%）}
+    \label{tab:diff_no_sky}
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+        項目 & 第一段影片 & 第二段影片 & 第三段影片 \\ \midrule
+        節省的傳輸總大小 (\%) & 70.3\% & 54.0\% & 57.3\% \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+綜合三支影片，動態差分架構平均可節省 \textbf{60.53\%} 的資料量。
+
+\subsection{第二階段：在動態差分演算法的基礎上加入 Sky Mask}
+此階段的測試影片與第一階段實驗相同，以利直接觀察加入 Sky Mask 後的額外節省效果（圖~\ref{fig:diff_sky}、表~\ref{tab:diff_sky}）。
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{report/images/image19.png}
+        \caption{第一段影片實測結果}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{report/images/image20.png}
+        \caption{第二段影片實測結果}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{report/images/image21.png}
+        \caption{第三段影片實測結果}
+    \end{subfigure}
+    \caption{加入 Sky Mask 後各影片資料量折線比較}
+    \label{fig:diff_sky}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{第二階段加入 Sky Mask 後傳輸資料量節省比例（平均：62.57\%）}
+    \label{tab:diff_sky}
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+        項目 & 第一段影片 & 第二段影片 & 第三段影片 \\ \midrule
+        節省的傳輸總大小 (\%) & 73.3\% & 57.0\% & 57.4\% \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+綜合三支測試影片，完整導入 Sky Mask 的最終架構，其平均節省頻寬達 \textbf{62.57\%}，較未導入 Sky Mask 時多節省了約 \textbf{2\%} 的傳輸大小。
+
+\section{接收端 AI 模型影像重建效能評估}
+
+\subsection{Real-ESRGAN 與 RIFE 基礎畫質與幀率評估}
+首先評估獨立模型於即時模擬系統下對低解析度壓縮影像之重建效益（表~\ref{tab:ai_base_eval}）。
+
+\begin{table}[H]
+    \centering
+    \caption{AI 模型實際增強效果（Real-ESRGAN 畫質重建與 RIFE 幀率重建）}
+    \label{tab:ai_base_eval}
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+        指標 (Metric) & Baseline & With AI & Improvement \\ \midrule
+        \multicolumn{4}{@{}l}{\textbf{Real-ESRGAN 空間畫質重建}} \\
+        SSIM & 0.7022 & 0.6999 & $-0.0023$ ($-0.3\%$) \\
+        LPIPS & 0.5465 & 0.4741 & $-0.0724$ ($-13.2\%$) \\
+        Sharpness & 22.0 & 364.2 & $+342.3$ ($16.57\times$) \\ \midrule
+        \multicolumn{4}{@{}l}{\textbf{RIFE 時間幀率重建}} \\
+        FPS & 16.37 & 32.74 & $+16.37$ ($+100.0\%$) \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{空間維度畫質重建（Real-ESRGAN）}：
+    \begin{itemize}[leftmargin=1.5em]
+        \item \textbf{邊緣銳利度（Sharpness）}：透過拉普拉斯算子變異數衡量高頻邊緣強度。實驗顯示，經 AI 重建後，銳利度由 Baseline 的 $22.0$ 提升至 $364.2$（提升 $16.57$ 倍），說明模型有效生成了銳利的邊緣紋理。
+        \item \textbf{知覺感知失真度（LPIPS）}：衡量人類主觀視覺的感知失真。經 AI 重建後，LPIPS 數值由 $0.5465$ 下降至 $0.4741$，改善幅度達 $13.2\%$，顯示壓縮導致的模糊與馬賽克瑕疵被有效消除。
+        \item \textbf{感知－失真權衡（Perception-Distortion Tradeoff）}：結構相似性（SSIM）並未隨銳利度暴增而上升，而是由 $0.7022$ 微幅下降至 $0.6999$（$-0.3\%$）。此現象印證電腦視覺定論：GAN 網路能合成逼真的高頻紋理，但無法在絕對空間像素上 $100\%$ 貼合原圖。
+    \end{itemize}
+    \item \textbf{時間維度幀數重建（RIFE）}：實測證明 RIFE 成功將輸出幀率精確翻倍至 $32.74\text{ FPS}$（$+100.0\%$），有效計算並合成連續兩影格在中間時刻的雙向運動向量場並完成特徵融合。
+\end{enumerate}
+
+\subsection{視訊增強管線順序與混合加速模型實測（RTX 2060 TensorRT FP16）}
+為驗證第~\ref{sec:stvsr_opt} 節所提出之管線順序選擇、多幀內插擴展性及混合模型加速效果，本實驗取 \texttt{QFD/test\_footage.MP4} 前 $300$ 幀縮放為 $320\times 180$，並依第~\ref{sec:h265_enc} 節之高畫質參數（\texttt{libx265}, \texttt{preset=ultrafast}, \texttt{tune=zerolatency}, \texttt{CRF=34}, \texttt{GOP=2}, \texttt{bframes=0}, \texttt{scenecut=0}）編碼，於 NVIDIA RTX 2060 透過 TensorRT 11.5.0.63 FP16 進行全流程實測（輸入與中間張量全程駐留 GPU 記憶體）。
+
+\subsubsection{1. 多幀內插（\texorpdfstring{$K=1\text{–}4$}{K=1-4}）下 RIFE 本身之擴展性}
+表~\ref{tab:rife_k_scaling} 顯示 RIFE 獨立模組於低解析度（$320\times 180$，補齊為 $320\times 192$）與高解析度（$1280\times 720$，補齊為 $1280\times 768$）在 $299$ 組影格對上插入 $K \in \{1, 2, 3, 4\}$ 張中間幀的推論時間。由於 \texttt{flownet.onnx} 每次只能接收單一 \texttt{timestep}，插入 2 張中間幀（$K=2$）之 RIFE 運算時間約為插入 1 張的 $1.948\times$（$320\times 192$）與 $2.079\times$（$1280\times 768$），呈現線性 $O(K)$ 成長；同時 $1280\times 768$ 的運算耗時約為 $320\times 192$ 的 $9.5\times$ 至 $10.1\times$。
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{RIFE 獨立模組多幀內插時間擴展實測（$299$ 組相鄰影格對，RTX 2060 TensorRT FP16）}
+    \label{tab:rife_k_scaling}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        推論解析度 & 插入張數 $K$（幀率倍率） & 總耗時 (ms) & 每對耗時 (ms) & 相對 $K=1$ 倍率 \\ \midrule
+        \multirow{4}{*}{$320\times 180$（pad $320\times 192$）} & $K=1$（$2\times$ FPS） & 505.97 & 1.692 & $1.000\times$ \\
+         & $K=2$（$3\times$ FPS） & 985.79 & 3.297 & $\mathbf{1.948\times}$ \\
+         & $K=3$（$4\times$ FPS） & 1,466.02 & 4.903 & $2.897\times$ \\
+         & $K=4$（$5\times$ FPS） & 1,948.66 & 6.517 & $3.851\times$ \\ \midrule
+        \multirow{4}{*}{$1280\times 720$（pad $1280\times 768$）} & $K=1$（$2\times$ FPS） & 4,811.09 & 16.091 & $1.000\times$ \\
+         & $K=2$（$3\times$ FPS） & 10,001.96 & 33.451 & $\mathbf{2.079\times}$ \\
+         & $K=3$（$4\times$ FPS） & 14,568.18 & 48.723 & $3.028\times$ \\
+         & $K=4$（$5\times$ FPS） & 19,669.99 & 65.786 & $4.088\times$ \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\subsubsection{2. 三種管線架構速度比較與混合加速實測}
+表~\ref{tab:three_way_speed} 比較 \texttt{SR $\rightarrow$ RIFE}、\texttt{RIFE $\rightarrow$ SR} 與\textbf{混合式架構（Hybrid）}在 $N=300$ 輸入幀、$K=1$ 至 $4$ 下的 GPU 推論總時間：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{順序定案}：在 $K=1$ 時，\texttt{RIFE $\rightarrow$ SR} 較 \texttt{SR $\rightarrow$ RIFE} 快 \textbf{$1.465\times$}（含 H2D 初始化之跨階段實測為 $1.43\times$：$4,879.03\text{ ms}$ 對 $6,961.34\text{ ms}$），且隨 $K$ 增加優勢擴大至 \textbf{$1.701\times$}（$K=4$）。另外，在 \texttt{RIFE $\rightarrow$ SR} 管線中，$K=2$ 總時間僅為 $K=1$ 的 $1.546\times$。
+    \item \textbf{混合融合再加速 $2.48\times$（近 $2.5\times$）}：導入 Hybrid（關鍵幀單次 SR + LR 光流放大 $4\times$ 直接形變 HR 關鍵幀）後，Real-ESRGAN 在所有 $K$ 值下皆僅固定耗時約 $2.15$ 至 $2.18\text{ s}$（$300$ 次推論），於 $K=4$（$1,496$ 幀輸出）總 AI 耗時降至 \textbf{$5,643.30\text{ ms}$}（每輸入幀 $18.81\text{ ms}$，輸出吞吐達 \textbf{$265.09\text{ FPS}$}），相較 \texttt{RIFE $\rightarrow$ SR}（$13,986.45\text{ ms}$）快上 \textbf{$2.478\times$}，相較 \texttt{SR $\rightarrow$ RIFE}（$23,790.75\text{ ms}$）更快達 \textbf{$4.216\times$}。
+\end{itemize}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{三種視訊增強管線在 $K=1$–$4$ 下之 GPU AI 推論總時間比較（$300$ 輸入幀，RTX 2060 FP16）}
+    \label{tab:three_way_speed}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}cccccccc@{}}
+        \toprule
+        $K$（輸出幀數） & \texttt{SR$\rightarrow$RIFE} (ms) & \texttt{RIFE$\rightarrow$SR} (ms) & \textbf{Hybrid} (ms) & Hybrid 細項 (SR / Flow / Warp) & Hybrid 每輸入幀 & Hybrid 輸出 FPS & 相對 \texttt{RIFE$\rightarrow$SR} 加速 \\ \midrule
+        $1$（599 幀, $2\times$） & 7,345.79 & 5,015.84 & \textbf{3,052.55} & 2,168.16 / 482.64 / 401.75 & \textbf{10.18 ms} & \textbf{196.23} & \textbf{1.643$\times$} \\
+        $2$（898 幀, $3\times$） & 12,362.50 & 7,752.39 & \textbf{3,941.10} & 2,173.13 / 961.21 / 806.76 & \textbf{13.14 ms} & \textbf{227.86} & \textbf{1.967$\times$} \\
+        $3$（1,197 幀, $4\times$） & 17,933.37 & 10,830.17 & \textbf{4,826.53} & 2,183.56 / 1,436.39 / 1,206.57 & \textbf{16.09 ms} & \textbf{248.00} & \textbf{2.244$\times$} \\
+        $4$（1,496 幀, $5\times$） & 23,790.75 & 13,986.45 & \textbf{5,643.30} & 2,153.83 / 1,900.43 / 1,589.04 & \textbf{18.81 ms} & \textbf{265.09} & \textbf{2.478$\times$} \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\subsubsection{3. \texorpdfstring{$6\text{ FPS} \rightarrow 30\text{ FPS}$（$K=4$）}{6 FPS -> 30 FPS (K=4)} 端到端即時性驗證}
+若無線鏈路以 $6\text{ FPS}$ 傳送關鍵幀並透過 $K=4$ 補至 $30\text{ FPS}$，每張輸入關鍵幀之間隔預算為 $1000 / 6 = 166.67\text{ ms}$，每張顯示影格之輸出間隔為 $1000 / 30 = 33.33\text{ ms}$。表~\ref{tab:e2e_6to30} 列出包含 H.265 解碼、CPU$\rightarrow$GPU 上傳（H2D）、TensorRT 推論與 $1280\times 720$ \texttt{uint8} 回傳（D2H）之完整端到端實測耗時：
+\begin{itemize}[leftmargin=1.5em]
+    \item \texttt{RIFE $\rightarrow$ SR} 端到端每輸入區間耗時 $57.35\text{ ms}$（$11.50\text{ ms}$／輸出幀），已具備 $2.91\times$ 即時餘裕；
+    \item \textbf{Hybrid} 更將每輸入區間耗時進一步壓縮至 \textbf{$29.33\text{ ms}$}（\textbf{$5.88\text{ ms}$／輸出幀}），相當於 \textbf{$5.68\times$ 即時速度}，每個 $166.67\text{ ms}$ 區間保留超過 $137\text{ ms}$ 的充裕 GPU 算力空間。
+\end{itemize}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{$6\text{ FPS} \rightarrow 30\text{ FPS}$（$K=4$）完整端到端延遲分解（$300$ 輸入幀 $\rightarrow 1,496$ 輸出幀）}
+    \label{tab:e2e_6to30}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lcc@{}}
+        \toprule
+        處理階段 & \texttt{RIFE $\rightarrow$ SR} (ms / 區間) & \textbf{Hybrid} (ms / 區間) \\ \midrule
+        H.265 解碼 ($320\times 180$) & 0.09 & 0.08 \\
+        H2D GPU 上傳 & 0.84 & 0.76 \\
+        LR RIFE／光流估算 ($320\times 192$, $K=4$) & 7.08 & 6.35 \\
+        Real-ESRGAN ($320\times 180 \rightarrow 1280\times 720$) & 38.87 ($5\times$) & \textbf{7.19 ($1\times$)} \\
+        HR 光流放大與形變融合 ($1280\times 720$) & — & 5.34 ($4\times$) \\
+        D2H 720p \texttt{uint8} 回傳 & 10.61 & 9.53 \\ \midrule
+        \textbf{端到端總計（對比 $166.67\text{ ms}$ 預算）} & \textbf{57.35 ms}（$2.91\times$ 即時） & \textbf{29.33 ms}（\textbf{$5.68\times$ 即時}） \\
+        \textbf{平均每輸出幀（對比 $33.33\text{ ms}$ 時槽）} & 11.50 ms & \textbf{5.88 ms} \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\subsubsection{4. 三種架構之重建畫質對照（\texorpdfstring{Stride-$(K+1)$}{Stride-(K+1)} 留出法）}
+為客觀評估插補出的中間幀畫質，將 $320\times 180$ H.265 影片每隔 $K+1$ 幀抽取為關鍵幀（例如 $K=4$ 即對應 $29.97/5 \approx 6\text{ FPS}$ 輸入補回 $30\text{ FPS}$），再與原始 $1280\times 720$ 參考影像計算 PSNR、SSIM 與銳利度（表~\ref{tab:three_way_quality}）。
+
+\begin{table}[H]
+    \centering
+    \caption{三種架構插補幀畫質比較（對照原始 $1280\times 720$ 參考影格）}
+    \label{tab:three_way_quality}
+    \begin{tabular}{@{}llccc@{}}
+        \toprule
+        測試設定 & 管線架構 & PSNR (dB) & SSIM & 銳利度 ($\text{Var}(\nabla^2 I)$) \\ \midrule
+        \multirow{3}{*}{$K=1$（Stride-2）} & \texttt{SR $\rightarrow$ RIFE} & 23.352 & 0.6607 & \textbf{76.2} \\
+         & \texttt{RIFE $\rightarrow$ SR} & \textbf{23.749} & \textbf{0.6793} & 54.3 \\
+         & \textbf{Hybrid} & 23.592 & 0.6634 & 60.6 \\ \midrule
+        \multirow{3}{*}{$K=2$（Stride-3）} & \texttt{SR $\rightarrow$ RIFE} & 22.746 & 0.6463 & \textbf{80.7} \\
+         & \texttt{RIFE $\rightarrow$ SR} & \textbf{23.306} & \textbf{0.6706} & 55.7 \\
+         & \textbf{Hybrid} & 23.125 & 0.6513 & 70.6 \\ \midrule
+        \multirow{3}{*}{$K=4$（Stride-5, $6\rightarrow 30\text{ fps}$）} & \texttt{SR $\rightarrow$ RIFE} & 22.461 & 0.6428 & \textbf{75.8} \\
+         & \texttt{RIFE $\rightarrow$ SR} & 22.778 & \textbf{0.6613} & 58.3 \\
+         & \textbf{Hybrid} & \textbf{22.781} & 0.6464 & 67.6 \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+實驗結果顯示，\textbf{Hybrid 混合架構同時兼顧速度與畫質最佳平衡}：在所有 $K$ 值下，其 PSNR 與 SSIM 皆優於 \texttt{SR $\rightarrow$ RIFE}（低解析度光流不受 GAN 紋理干擾），於 $K=4$ 甚至與 \texttt{RIFE $\rightarrow$ SR} 並駕齊驅（$22.781$ 對 $22.778\text{ dB}$）；同時因直接對真實關鍵幀進行一次 Real-ESRGAN 再形變，其畫面銳利度比 \texttt{RIFE $\rightarrow$ SR} 高出 \textbf{$11.6\%$–$26.8\%$}，避免先補幀造成軟化模糊。
+
+\section{實測通道下之前向錯誤更正（FEC）模擬}
+\label{sec:fec_sim}
+前述距離測試僅能得到城市中各距離的平均封包成功率，但影像能否解碼，取決於掉包在時間上如何分布。因此本研究於 2026 年 11 月 29 日在雜訊較少的瑞芳海岸（台灣東北角）進行逐封包實測，記錄每一個封包是否收到，再以這份真實的掉包序列模擬第~\ref{sec:fec_design} 節的封包層 FEC，評估兩種壓縮模式在加入 FEC 後，接收端的可用幀數與觀看品質。
+
+\subsection{瑞芳海岸逐封包實測}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{測試距離}：$0.86\text{ km}$、$1.5\text{ km}$、$3.9\text{ km}$，海岸視距環境，中間無遮蔽物。
+    \item \textbf{射頻配置}：CC1352R1，發送端加功率放大器（PA），接收端加低雜訊放大器（LNA）。
+    \item \textbf{傳輸方式}：每秒 113 包、每包 $230\text{ bytes}$，每個距離傳送 150 秒（共 $16,950$ 包）。每個封包的標頭都帶有序號與總包數，接收端可逐包判斷收到與否，因此得到的是逐封包的掉包序列，而非單一成功率。
+\end{itemize}
+
+測試位置如圖~\ref{fig:field_086}–\ref{fig:field_390}：RX 端固定於深澳漁港，TX 端分別位於瑞濱海岸（$0.86\text{ km}$）、北海岸觀景平台（$1.52\text{ km}$）與濂洞附近（$3.90\text{ km}$），三段路徑皆跨越海面，沒有遮蔽物。RX 端的架設方式如圖~\ref{fig:field_rx}。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{report/images/image22.png}
+    \caption{0.86 km 測試位置（左：地圖，右：TX 端）}
+    \label{fig:field_086}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{report/images/image23.png}
+    \caption{1.5 km 測試位置（左：地圖，右：TX 端）}
+    \label{fig:field_150}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{report/images/image24.png}
+    \caption{3.9 km 測試位置（左：地圖，右：RX 端八木天線）}
+    \label{fig:field_390}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.40\textwidth]{report/images/image25.png}
+    \caption{RX 端架設示意圖}
+    \label{fig:field_rx}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{瑞芳海岸逐封包實測結果（RSSI 只計算有收到的封包）}
+    \label{tab:ruifang_trace}
+    \begin{tabular}{@{}ccccc@{}}
+        \toprule
+        距離 & 封包成功率 & RSSI 平均 & 平均連續掉包 $L$ & 最長連續掉包 \\ \midrule
+        0.86 km & 99.92\% & $-55.5\text{ dBm}$ & 1.00 包 & 1 包 \\
+        1.5 km & 93.50\% & $-58.4\text{ dBm}$ & 7.86 包 & 286 包 \\
+        3.9 km & 58.01\% & $-74.8\text{ dBm}$ & 4.21 包 & 299 包 \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.86\textwidth]{report/images/image26.png}
+    \caption{1.5 km 與 3.9 km 每秒封包成功率隨時間變化}
+    \label{fig:psr_timeline}
+\end{figure}
+
+$0.86\text{ km}$ 幾乎沒有掉包（150 秒內僅掉 14 包），故以下只分析 $1.5\text{ km}$ 與 $3.9\text{ km}$（表~\ref{tab:ruifang_trace}、圖~\ref{fig:psr_timeline}）。$1.5\text{ km}$ 大部分時間接近 $100\%$，主要的掉包集中在第 5–13 秒的一段斷訊；扣除該段後成功率為 $97.25\%$、平均連續掉包降為 $3.34$ 包。斷訊期間收到的封包 RSSI 仍有約 $-55$–$-60\text{ dBm}$，並非訊號過弱所致，原因尚未確認。$3.9\text{ km}$ 則是前 60 秒成功率多在 $0$–$50\%$ 之間，之後才逐漸回升到 $90\%$ 左右，顯示通道品質會隨時間緩慢變化，並不是固定的掉包率。
+
+\subsection{模擬方法}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{編碼}：H.265 GOP2 依第~\ref{sec:h265_enc} 節的兩種壓縮模式（表~\ref{tab:h265_modes}）。為了與 GOP1 在相同畫質下比較，圖~\ref{fig:fec_fps_r}、表~\ref{tab:fec_opt_r}、表~\ref{tab:sim_39km}、表~\ref{tab:sim_ai_fec} 與表~\ref{tab:sim_avif_vs_h265} 另以固定 SSIM $0.895$ 的設定（與表~\ref{tab:codec_evolution} 相同）編碼。FEC 依第~\ref{sec:fec_design} 節設計。
+    \item \textbf{通道}：每秒 113 個時槽，實測序列中第 $i$ 個封包是否收到，即代表第 $i$ 個時槽的傳輸結果。
+    \item \textbf{評估指標}：有效 FPS 為每秒成功還原的幀數。為避免結果受影片與掉包相對位置影響，實測序列以第 $0, 5, 10, \dots, 145$ 秒為起點環狀平移，各模擬一次（共 30 次）後取平均。
+\end{itemize}
+
+\subsection{冗餘包數 \texorpdfstring{$r$}{r} 對有效 FPS 的影響}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.86\textwidth]{report/images/image27.png}
+    \caption{有效 FPS 與冗餘包數 $r$ 的關係（SSIM 0.895，圓點為最佳 $r$）}
+    \label{fig:fec_fps_r}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{各組合之最佳冗餘包數與有效 FPS（SSIM 0.895，30 個起點平均）}
+    \label{tab:fec_opt_r}
+    \begin{tabular}{@{}cccccc@{}}
+        \toprule
+        距離 & 影片 & GOP & 最佳 $r$ & 有效 FPS（$r=0 \rightarrow$ 最佳） & 平均最長凍結 \\ \midrule
+        1.5 km & \texttt{fly\_1} & GOP1 & 0 & 27.6 & 2.6 秒 \\
+        1.5 km & \texttt{fly\_1} & GOP2 & 4 & 27.6 $\rightarrow$ 28.2 & 2.7 $\rightarrow$ 2.6 秒 \\
+        1.5 km & \texttt{fly\_2} & GOP1 & 0 & 17.1 & 2.7 秒 \\
+        1.5 km & \texttt{fly\_2} & GOP2 & 1 & 27.1 $\rightarrow$ 27.1 & 3.1 $\rightarrow$ 2.9 秒 \\
+        3.9 km & \texttt{fly\_1} & GOP1 & 1 & 12.9 $\rightarrow$ 15.9 & 5.4 $\rightarrow$ 3.9 秒 \\
+        3.9 km & \texttt{fly\_1} & GOP2 & 4 & 12.6 $\rightarrow$ 20.1 & 6.6 $\rightarrow$ 3.2 秒 \\
+        3.9 km & \texttt{fly\_2} & GOP1 & 2 & 5.9 $\rightarrow$ 7.3 & 8.6 $\rightarrow$ 5.9 秒 \\
+        3.9 km & \texttt{fly\_2} & GOP2 & 2 & 9.0 $\rightarrow$ 13.8 & 10.0 $\rightarrow$ 6.6 秒 \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+由圖~\ref{fig:fec_fps_r} 與表~\ref{tab:fec_opt_r} 可歸納：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{1.5 km 幾乎不需要 FEC}：加入 FEC 最多只多 $0.6\text{ fps}$。此距離的掉包主要來自持續數秒的斷訊，整段時間的封包都收不到，冗餘包也一起遺失，FEC 無法救回。
+    \item \textbf{3.9 km 加入少量 FEC 有明顯效果}：最佳 $r$ 為 1–4，有效 FPS 提高 $24\%$–$60\%$，平均最長凍結時間縮短 $29\%$–$52\%$。$r$ 再加大時，冗餘包佔用的頻寬會超過它救回的幀數，有效 FPS 反而下降，因此曲線呈現先升後降。
+    \item 固定的 $r$ 只能代表整段 150 秒的平均最佳值：在成功率高於 $90\%$ 的時段，加入 FEC 幾乎可補滿 $30\text{ fps}$；在成功率低於 $30\%$ 的時段，即使加入 FEC 也只剩個位數 fps。依即時成功率動態調整 $r$ 是後續可改進的方向。
+\end{itemize}
+
+兩種壓縮模式（皆為 GOP2）的比較如表~\ref{tab:fec_modes}。$1.5\text{ km}$ 時兩種模式的有效 FPS 都在 24 以上；\texttt{fly\_2} 的高畫質模式每組 I+P 約需 8 包，即使通道不掉包，每秒能送出的幀數也受頻寬限制，因此只有 $24.5\text{ fps}$。$3.9\text{ km}$ 時，高畫質模式的有效 FPS 比高流暢模式低 $21\%$（\texttt{fly\_1}）與 $35\%$（\texttt{fly\_2}），最長凍結也較長。
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{兩種壓縮模式之最佳冗餘包數與有效 FPS（GOP2）}
+    \label{tab:fec_modes}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lccccccc@{}}
+        \toprule
+        影片 & 距離 & 高畫質：最佳 $r$ & 高畫質：有效 FPS & 高畫質：最長凍結 & 高流暢：最佳 $r$ & 高流暢：有效 FPS & 高流暢：最長凍結 \\ \midrule
+        \texttt{fly\_1} & 1.5 km & 1 & 27.6 & 2.9 秒 & 3 & 28.0 & 2.6 秒 \\
+        \texttt{fly\_1} & 3.9 km & 2 & 14.6 & 6.1 秒 & 3 & 18.4 & 3.9 秒 \\
+        \texttt{fly\_2} & 1.5 km & 0 & 24.5 & 3.5 秒 & 1 & 27.9 & 2.7 秒 \\
+        \texttt{fly\_2} & 3.9 km & 2 & 10.4 & 8.4 秒 & 3 & 16.1 & 4.6 秒 \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\subsection{實際影片傳輸模擬}
+前述結果以每幀大小計算。為確認實際觀看效果，本節將兩段影片以 GOP2 實際編碼、切包，送入實測通道（起點第 0 秒、150 秒），再依接收端程式的流程解碼與顯示：解碼後的畫面進入顯示佇列，每 $1/29.97$ 秒取一張，佇列超過 17 張時丟棄較舊的畫面；沒有新畫面時維持上一張。對照組不加 FEC，優化組使用第~6.5.3 節的最佳 $r$（表~\ref{tab:sim_39km}）。
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{3.9 km 實際影片傳輸模擬結果（SSIM 0.895）}
+    \label{tab:sim_39km}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        指標 & \texttt{fly\_1} 對照組 & \texttt{fly\_1} 優化組（$r=4$） & \texttt{fly\_2} 對照組 & \texttt{fly\_2} 優化組（$r=2$） \\ \midrule
+        平均 FPS & 12.49 & 19.95 & 8.98 & 13.63 \\
+        凍結 $\ge 1$ 秒合計 & 44.0 秒 & 19.5 秒 & 61.5 秒 & 42.5 秒 \\
+        最長凍結 & 4.9 秒 & 3.1 秒 & 13.7 秒 & 7.3 秒 \\
+        FPS $< 10$ 的秒數 & 66 / 149 & 30 / 149 & 89 / 149 & 59 / 149 \\
+        觀看端 SSIM & 0.8628 & 0.8644 & 0.8043 & 0.8129 \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+加入 FEC 後，\texttt{fly\_1} 的平均 FPS 由 $12.49$ 提高到 $19.95$，凍結超過 1 秒的累計時間由 $44.0$ 秒降為 $19.5$ 秒；\texttt{fly\_2} 每幀資料量較大，一個區塊需要較多封包，改善幅度較小，平均 FPS 由 $8.98$ 提高到 $13.63$，最長凍結由 $13.7$ 秒縮短為 $7.3$ 秒。本節只使用起點第 0 秒的一次結果，因此數值與第~6.5.3 節的 30 次平均略有差異。
+
+兩種壓縮模式在兩個距離下的實際影片模擬結果如表~\ref{tab:sim_modes}（皆使用各自的最佳 $r$）。
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{兩種壓縮模式之實際影片傳輸模擬（起點第 0 秒，各用最佳 $r$）}
+    \label{tab:sim_modes}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lccccccc@{}}
+        \toprule
+        影片 & 距離 & 模式 & 平均 FPS & 觀看端 SSIM & 凍結 $\ge 1$ 秒合計 & 最長凍結 & FPS $< 10$ 的秒數 \\ \midrule
+        \texttt{fly\_1} & 1.5 km & 高畫質 & 27.58 & 0.8809 & 6.1 秒 & 2.5 秒 & 7 / 149 \\
+        \texttt{fly\_1} & 1.5 km & 高流暢 & 28.01 & 0.8730 & 4.9 秒 & 2.5 秒 & 7 / 149 \\
+        \texttt{fly\_1} & 3.9 km & 高畫質 & 14.64 & 0.8737 & 44.0 秒 & 7.2 秒 & 53 / 149 \\
+        \texttt{fly\_1} & 3.9 km & 高流暢 & 18.31 & 0.8703 & 26.5 秒 & 3.4 秒 & 40 / 149 \\
+        \texttt{fly\_2} & 1.5 km & 高畫質 & 24.43 & 0.8366 & 8.1 秒 & 3.6 秒 & 9 / 149 \\
+        \texttt{fly\_2} & 1.5 km & 高流暢 & 27.86 & 0.8311 & 6.1 秒 & 2.5 秒 & 7 / 149 \\
+        \texttt{fly\_2} & 3.9 km & 高畫質 & 10.33 & 0.8084 & 53.1 秒 & 8.8 秒 & 75 / 149 \\
+        \texttt{fly\_2} & 3.9 km & 高流暢 & 15.99 & 0.8170 & 36.2 秒 & 4.7 秒 & 49 / 149 \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{\texttt{fly\_1}（畫面較單純）}：高畫質模式在兩個距離的觀看端 SSIM 都略高（$1.5\text{ km}$：$0.8809$ 對 $0.8730$；$3.9\text{ km}$：$0.8737$ 對 $0.8703$），但 $3.9\text{ km}$ 的 FPS 較低（$14.6$ 對 $18.3$），最長凍結達 $7.2$ 秒。
+    \item \textbf{\texttt{fly\_2}（畫面較複雜）}：$1.5\text{ km}$ 時高畫質模式的觀看端 SSIM 較高（$0.8366$ 對 $0.8311$），平均 $24.4\text{ fps}$；$3.9\text{ km}$ 時高畫質模式只剩 $10.3\text{ fps}$，最長凍結 $8.8$ 秒，觀看端 SSIM 反而較低（$0.8084$ 對 $0.8170$）。
+    \item 因此，距離較近時適合高畫質模式；距離遠、尤其畫面複雜時，高流暢模式能維持較高的幀數與較好的整體觀看品質。
+\end{itemize}
+
+\texttt{fly\_2} 另外加入接收端 AI 模型（RIFE 補幀與 Real-ESRGAN 超解析度）比較（表~\ref{tab:sim_ai_fec}）：
+
+\begin{table}[H]
+    \centering
+    \caption{\texttt{fly\_2} 加入 AI 模型後的結果（SSIM 0.895）}
+    \label{tab:sim_ai_fec}
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+        指標 & 對照組 & 優化組（FEC） & 最終優化組（FEC + AI） \\ \midrule
+        平均 FPS（畫面上顯示的） & 8.98 & 13.63 & 20.17 \\
+        觀看端 SSIM & 0.8043 & 0.8129 & 0.7954 \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+加入 AI 後，畫面上顯示的 FPS 由 $13.63$ 提高到 $20.17$，但觀看端 SSIM 反而由 $0.8129$ 降為 $0.7954$。原因是早期的補幀排程會在每兩張畫面之間都插入一張中間幀（包含內容幾乎相同的 I、P 幀之間），且未採用關鍵幀混合融合管線前運算耗時較長，補出來的畫面讓顯示佇列更容易超過上限而丟棄較舊的畫面，結果真正的新畫面（I 幀）由每秒約 $6.8$ 張減少為約 $2.8$ 張；而第~6.4.2 節導入之 Hybrid 管線已將 $K=4$ 端到端處理耗時壓低至 $29.33\text{ ms}$，可有效消除佇列阻塞並保留真實關鍵幀時序。此外，超解析度雖然讓畫面變得銳利，但不會讓像素更接近原圖，與第~6.4.1 節 SSIM 未提升的結果一致。
+
+同樣的實際影片模擬也套用在編碼演進第三階段的 AVIF 動態差分上（發送與接收流程皆依其程式重現，品質參數使 SSIM 為 $0.895$，顯示頻率同為 $29.97\text{ Hz}$），與相同 SSIM $0.895$ 的 H.265 GOP2 比較，結果如表~\ref{tab:sim_avif_vs_h265}。
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{3.9 km 下 AVIF 動態差分與 H.265 GOP2 的實際影片模擬}
+    \label{tab:sim_avif_vs_h265}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lcccccc@{}}
+        \toprule
+        組別 & \texttt{fly\_1} FPS & \texttt{fly\_1} SSIM & \texttt{fly\_1} 最長凍結 & \texttt{fly\_2} FPS & \texttt{fly\_2} SSIM & \texttt{fly\_2} 最長凍結 \\ \midrule
+        AVIF 動態差分，$r=0$ & 9.49 & 0.8626 & 7.3 秒 & 7.20 & 0.8019 & 5.2 秒 \\
+        AVIF 動態差分，$r=2$ & 10.13 & 0.8639 & 3.4 秒 & 9.02 & 0.8092 & 4.6 秒 \\
+        H.265 GOP2，$r=0$ & 12.49 & 0.8628 & 4.9 秒 & 8.98 & 0.8043 & 13.7 秒 \\
+        H.265 GOP2，最佳 $r$ & 19.95 & 0.8644 & 3.1 秒 & 13.63 & 0.8129 & 7.3 秒 \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{觀看端 SSIM 幾乎相同}：兩者的差距在 $0.004$ 以內。
+    \item \textbf{H.265 GOP2 的 FPS 較高}：加入 FEC 後 \texttt{fly\_1} 為 $19.95$ 對 $10.13$、\texttt{fly\_2} 為 $13.63$ 對 $9.02$。
+    \item \textbf{FEC 對 AVIF 動態差分的幫助較小}：加入冗餘包後通道較忙，待送的封包常在送出前就被新的覆蓋（\texttt{fly\_1} 在 $r=2$ 時有 372 個），實際送出的封包數由 $3,512$ 個降為 $2,476$ 個；區塊成功率雖由 $41\%$ 提高到 $61\%$，但送出的總量減少，FPS 僅由 $9.49$ 提高到 $10.13$。且 AVIF 的畫面更新大多只更新 BBOX 區域（\texttt{fly\_1} 在 $r=2$ 時收到的 $1,520$ 個封包中只有 $110$ 個是整張畫面）。
+\end{itemize}
+
+\subsection{小結}
+\begin{itemize}[leftmargin=1.5em]
+    \item 以 11/29 實測通道模擬，$1.5\text{ km}$ 的掉包以持續數秒的斷訊為主，FEC 幾乎無效；$3.9\text{ km}$ 加入少量冗餘（$r = 1$–$4$）可使有效 FPS 提高 $24\%$–$60\%$，最長凍結縮短約三到五成。
+    \item 兩種壓縮模式各有適用情況：$1.5\text{ km}$ 時高畫質模式（CRF 34）的觀看端 SSIM 較高；$3.9\text{ km}$ 時高流暢模式（CRF 38）的幀數較高，畫面較複雜的 \texttt{fly\_2} 觀看端 SSIM 也較好。
+    \item 在相同 SSIM 下，H.265 GOP2 的有效 FPS 高於 WebP、單張 AVIF、AVIF 動態差分與 GOP1；與 AVIF 動態差分相比，兩者觀看端 SSIM 相近，但 GOP2 的 FPS 較高，且加入 FEC 後差距更大。
+\end{itemize}
+
+% ==============================================================================
+% 第七章、參考文獻
+% ==============================================================================
+\chapter{參考文獻}
+
+\begin{enumerate}[leftmargin=2em, label={[\arabic*]}]
+    \item Wang, X., Xie, L., Dong, C., \& Shan, Y. (2021). Real-ESRGAN: Training real-world blind super-resolution with pure synthetic data. In \textit{Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)} (pp. 1905–1914).
+    \item Huang, Z., Zhang, T., Heng, W., Shi, B., \& Zhou, S. (2022). Real-time intermediate flow estimation for video frame interpolation. In \textit{Proceedings of the European Conference on Computer Vision (ECCV)} (pp. 624–642).
+    \item Wang, A., Chen, H., Liu, L., Chen, K., Lin, Z., Han, J., \& Ding, G. (2024). YOLOv10: Real-time end-to-end object detection. \textit{arXiv preprint arXiv:2405.14458}.
+    \item Lin, C., Zhang, S., You, S., Liu, X., \& Zhu, Z. (2021). Real-time foreground object segmentation networks using long and short skip connections. \textit{Information Sciences}, 562, 292–306.
+    \item Alliance for Open Media. (2019). \textit{AV1 Image File Format (AVIF)} (Version 1.0.0). AOMedia.
+    \item Dworkin, M. (2007). \textit{Recommendation for block cipher modes of operation: Galois/Counter Mode (GCM) and GMAC} (NIST Special Publication 800-38D). National Institute of Standards and Technology.
+    \item Wang, H., Zhang, L., \& Li, X. (2021). Yagi-Uda antenna optimization using the theory of characteristic modes. \textit{ResearchGate}.
+    \item Al-Sabbagh, H. M., \& Al-Sabbagh, A. M. (2020). Compact super-directive Yagi-Uda antenna based on parabolic-shaped reflector for wireless communications. \textit{ResearchGate}.
+    \item Qorvo, Inc. (2019). \textit{SPF5189Z: 50 MHz to 4000 MHz, low noise block LNA/PA datasheet} (Rev. C). Qorvo.
+    \item Qorvo, Inc. (2021). \textit{QPL9547: 0.1 to 6.0 GHz ultra low noise amplifier datasheet} (Rev. B). Qorvo.
+\end{enumerate}
+
+\end{document}
