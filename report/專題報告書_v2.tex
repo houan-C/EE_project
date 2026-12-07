@@ -150,7 +150,7 @@
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{第一章　緒論}：說明研究動機、背景，以及系統面臨之技術挑戰與最終設計目標。
     \item \textbf{第二章　系統架構設計}：展示系統架構圖，概述發送端（TX）至接收端（RX）的流程，以及軟硬體協同運作之架構。
-    \item \textbf{第三章　硬體射頻通訊與天線設計}：針對 $920\text{ MHz}$ 通訊頻段，詳述帶通濾波器之選用、功率放大器（PA）與低雜訊放大器（LNA）的微帶線阻抗匹配實作，以及為長距離通訊打造的 12 單元八木天線設計。
+    \item \textbf{第三章　硬體射頻通訊與天線設計}：針對 $923\text{ MHz}$ 通訊頻段，詳述帶通濾波器之選用、功率放大器（PA）與低雜訊放大器（LNA）的微帶線阻抗匹配實作，以及為長距離通訊打造的 12 單元八木天線設計。
     \item \textbf{第四章　發送端 (TX)：影像編碼演進與邊緣運算}：以 \texttt{UAVdataset50} 公開空拍資料集（$480\times 270$，剝除容器檔頭）比較 WebP、單張 AVIF、AV1 原生差分、自研 AVIF 動態差分與 H.265 不同 GOP 的單幀與最小獨立解碼單元（MDU）資料量特性，說明動態差分捨棄與採用 H.265 之原因、封包層前向錯誤更正（FEC）之 TX 飽和冗餘設計，以及 YOLOv10n 與 AES-GCM 資安加密封裝機制。
     \item \textbf{第五章　接收端 (RX)：AI 模型影像重建與人機介面}：說明地面站如何利用 TensorRT 雙引擎進行影像還原，探討 Real-ESRGAN 空間超解析度、RIFE 光流補幀、視訊增強管線順序分析與「關鍵幀 SR + 低解析度光流高階形變」混合加速模型之實作，並展示以 Qt Framework 開發之整合式人機監控介面。
     \item \textbf{第六章　系統整合實驗與效能分析}：展示不同距離下之訊號強度（RSSI）與封包成功率，於 \texttt{UAVdataset50} 上比較「無 AI 補幀、無 FEC」與「$5\text{ fps}$ TX + RIFE $6\times$ + TX 飽和式 FEC」兩種架構下各 GOP 在隨機掉包、Gilbert 突發掉包及 11/29 瑞芳實測序列之存活率與有效幀率反轉機制，並提出純理論 QFD 自適應 GOP 切換架構；接續評估 AI 重構與混合加速管線在 RTX 2060 TensorRT FP16 下之推論效能，以及瑞芳海岸實測序列之實際觀看品質。
@@ -205,8 +205,8 @@
 
 本章將探討帶通濾波器、發送端功率放大器（PA）、接收端低雜訊放大器（LNA）之設計與選用，以及接收端高指向性 12 單元八木天線的設計實作。
 
-\section{915MHz 帶通濾波器}
-在長距離微弱訊號接收環境中，環境中的頻外干擾會嚴重影響解調正確率。為確保進入接收端（RX）的訊號純淨，系統於 LNA 前端串接了\textbf{中心頻率為 915MHz 的帶通濾波器（Band-Pass Filter）}（圖~\ref{fig:bpf}）。
+\section{923MHz 帶通濾波器}
+在長距離微弱訊號接收環境中，環境中的頻外干擾會嚴重影響解調正確率。為確保進入接收端（RX）的訊號純淨，系統於 LNA 前端串接了\textbf{中心頻率為 923MHz 的帶通濾波器（Band-Pass Filter）}（圖~\ref{fig:bpf}）。
 
 \begin{figure}[H]
     \centering
@@ -223,13 +223,13 @@
         \caption{帶通濾波器參數圖}
         \label{fig:bpf_spec}
     \end{subfigure}
-    \caption{915MHz 帶通濾波器外觀與頻率響應}
+    \caption{923MHz 帶通濾波器外觀與頻率響應}
     \label{fig:bpf}
 \end{figure}
 
 該濾波器具備以下電氣特性：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{中心頻率與帶寬}：中心頻率落在 $915\text{ MHz}$，通帶範圍為 $902$–$928\text{ MHz}$，完全涵蓋本系統使用的通訊頻段。
+    \item \textbf{中心頻率與帶寬}：中心頻率落在 $923\text{ MHz}$，通帶範圍為 $902$–$928\text{ MHz}$，完全涵蓋本系統使用的通訊頻段。
     \item \textbf{低插損與高抑制}：採用雙面電路板設計與進口貼片元件，通帶內具備較好的紋波係數與極小的插入損耗（Insertion Loss），同時對通帶外的頻率提供較強的抑制能力。
     \item \textbf{實體規格}：兩端配備 SMA 接頭（母頭／公頭），尺寸較小（$35\text{ mm} \times 7\text{ mm} \times 6.5\text{ mm}$）且重量僅 $5.42\text{ g}$，最大承受功率可達 $1\text{ W}$。
 \end{itemize}
@@ -594,7 +594,7 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 
 \section{實驗環境與測試條件設定}
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{硬體配置}：傳輸端（TX）搭載 SPF5189Z 功率放大器與全向性天線；地面接收（RX）端配置 12 單元八木天線與 QPL9547 低雜訊放大器，並串接 $915\text{ MHz}$ 帶通濾波器。地面端 AI 推論平台採用 NVIDIA GeForce RTX 2060（6\,GB GDDR6，Driver 615.78.08 / CUDA 13.4 UMD，TensorRT 11.5.0.63 FP16）。
+    \item \textbf{硬體配置}：傳輸端（TX）搭載 SPF5189Z 功率放大器與全向性天線；地面接收（RX）端配置 12 單元八木天線與 QPL9547 低雜訊放大器，並串接 $923\text{ MHz}$ 帶通濾波器。地面端 AI 推論平台採用 NVIDIA GeForce RTX 2060（6\,GB GDDR6，Driver 615.78.08 / CUDA 13.4 UMD，TensorRT 11.5.0.63 FP16）。
     \item \textbf{軟體配置}：TX 端以 H.265（GOP2）編碼，提供高畫質（CRF 34）與高流暢（CRF 38）兩種壓縮模式，並加上封包層 FEC；RX 端部署經 NVIDIA TensorRT 優化之 Real-ESRGAN 與 RIFE 雙推論引擎及第~\ref{sec:stvsr_opt} 節之混合光流形變管線。
     \item \textbf{測試區間與場地}：初步距離測試地點選擇在陽明山與觀音山附近，地勢開闊且較少遮蔽物，但位於城市邊緣故環境雜訊較多；距離從 $0.05\text{ km}$ 逐步拉遠至 $8.0\text{ km}$，於各節點紀錄接收訊號強度（RSSI）與封包成功率（PSR）。後續逐封包測試則於瑞芳海岸進行。
 \end{itemize}
@@ -623,7 +623,7 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 
 \section{\texorpdfstring{UAVdataset50}{UAVdataset50} GOP 長度、TX 飽和式 FEC 與理論 QFD 自適應切換分析}
 \label{sec:uav50_gop_fec}
-第~4.1 節指出，H.265 與 AV1 等差分壓縮雖可大幅壓低平均單幀大小，卻也會將解碼依賴放大至整個 GOP 的最小獨立解碼單元（MDU）。為徹底釐清低 GOP 與高 GOP 在真實無線鏈路下的取捨機制，本節改以具代表性之 \textbf{UAVdataset50（50 部多樣化無人機空拍影片，共 29,999 幀，$480\times 270$，已剝除 MP4／SEI 等容器檔頭）} 取代早期單純懸停測試片段，在 $920\text{ MHz}$ RF 實體頻寬（$113\text{ pkts/s}$、有效負載 $222\text{ B/pkt}$＋每幀 $40\text{ B}$ AES-GCM 標頭）下，完整對比\textbf{兩種操作體制}：\textbf{(1) 傳統無 AI 補幀且無 FEC（$r=0$，$30\text{ fps}$ 訊源）}，以及\textbf{(2) 結合接收端 RIFE $6\times$（TX 目標降為 $5\text{ fps} \rightarrow 30\text{ fps}$）與 TX 飽和式 RS FEC}，進而推導受理論 QFD 模型導引之自適應 GOP 切換準則。
+第~4.1 節指出，H.265 與 AV1 等差分壓縮雖可大幅壓低平均單幀大小，卻也會將解碼依賴放大至整個 GOP 的最小獨立解碼單元（MDU）。為徹底釐清低 GOP 與高 GOP 在真實無線鏈路下的取捨機制，本節改以具代表性之 \textbf{UAVdataset50（50 部多樣化無人機空拍影片，共 29,999 幀，$480\times 270$，已剝除 MP4／SEI 等容器檔頭）} 取代早期單純懸停測試片段，在 $923\text{ MHz}$ RF 實體頻寬（$113\text{ pkts/s}$、有效負載 $222\text{ B/pkt}$＋每幀 $40\text{ B}$ AES-GCM 標頭）下，完整對比\textbf{兩種操作體制}：\textbf{(1) 傳統無 AI 補幀且無 FEC（$r=0$，$30\text{ fps}$ 訊源）}，以及\textbf{(2) 結合接收端 RIFE $6\times$（TX 目標降為 $5\text{ fps} \rightarrow 30\text{ fps}$）與 TX 飽和式 RS FEC}，進而推導受理論 QFD 模型導引之自適應 GOP 切換準則。
 
 由於 \texttt{libx265} 的固定 CRF 會隨 GOP 長度與輸入幀率（\texttt{-r}）改變內部量化權重（例如同為 $\text{CRF}=32$、$30\text{ fps}$ 時，GOP 1 平均 $Y$-SSIM 驟降至 $0.7116$，而 GOP 5–30 為 $0.8206$–$0.8267$），本節對每個（幀率, GOP）組合皆分別校準專屬 CRF 值，確保所有測試皆在等畫質基準（$Y\text{-SSIM} \approx 0.820$–$0.823$）下進行公平比較。
 
