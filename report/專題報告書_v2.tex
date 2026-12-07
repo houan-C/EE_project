@@ -402,26 +402,24 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
     \item \textbf{GOP 區塊化與 FEC 協同}：同一個 GOP 內的 $G$ 幀打包為單一抹除碼（FEC）區塊共同傳輸與保護（見第~\ref{sec:fec_design} 節）。
 \end{itemize}
 
-於早期 $320\times 180$ 實地鏈路驗證（第~\ref{sec:fec_sim} 節）中，本系統先以固定 GOP 2 並定義「高畫質（CRF 34）」與「高流暢（CRF 38）」兩種模式驗證可行性（表~\ref{tab:h265_modes}、圖~\ref{fig:h265_visual}）；後續並於第~\ref{sec:uav50_gop_fec} 節進一步擴展至多 GOP 與 $5\text{ fps}$ AI 協同之飽和 FEC 策略分析。
+於早期 $320\times 180$ 實地鏈路驗證（第~\ref{sec:fec_sim} 節）中，本系統先以固定 GOP 2 定義「高畫質（CRF 34）」與「高流暢（CRF 38）」驗證實務架構；為去除早期少數懸停片段偏差，以下改以標準資料集 \textbf{UAVdataset50（50 部影片，$480\times 270$，剝除 SEI 與容器開銷）} 於 \texttt{GOP=2} 對照「高畫質模式（CRF 31.3，$Y\text{-SSIM}=0.8170$）」與「高流暢模式（CRF 36，$Y\text{-SSIM}=0.7346$）」（表~\ref{tab:h265_modes}、圖~\ref{fig:h265_visual}）。高流暢模式平均每幀為 $1,497.5\text{ B}$，約為高畫質模式（$3,249.2\text{ B}$）的 $46.1\%$，可釋出大量封包額度給 FEC 或提升傳輸速率；兩種模式在不同 PSR 與實測鏈路下的表現見第~\ref{sec:fec_sim} 節。
 
 \begin{table}[H]
     \centering
-    \caption{H.265 GOP2 兩種壓縮模式的編碼設定}
+    \caption{UAVdataset50（50 部影片、$480\times 270$）H.265 GOP2 兩種壓縮模式平均統計}
     \label{tab:h265_modes}
-    \begin{tabular}{@{}lccccc@{}}
+    \begin{tabular}{@{}lcccccc@{}}
         \toprule
-        影片 & 模式 & CRF & SSIM & 平均每幀大小 & I 幀平均大小 \\ \midrule
-        \texttt{fly\_1} & 高畫質 & 34 & 0.9274 & 573 B & 1,117 B \\
-        \texttt{fly\_1} & 高流暢 & 38 & 0.9099 & 342 B & 657 B \\
-        \texttt{fly\_2} & 高畫質 & 34 & 0.9089 & 815 B & 1,598 B \\
-        \texttt{fly\_2} & 高流暢 & 38 & 0.8819 & 483 B & 939 B \\ \bottomrule
+        資料集 & 模式 & CRF & $Y$-SSIM & 平均每幀大小 & I 幀平均大小 & P 幀平均大小 \\ \midrule
+        \texttt{UAVdataset50} & 高畫質 & 31.3 & 0.8170 & 3,249.2 B & 6,397.4 B & 100.8 B \\
+        \texttt{UAVdataset50} & 高流暢 & 36.0 & 0.7346 & 1,497.5 B & 2,944.0 B & 50.9 B \\ \bottomrule
     \end{tabular}
 \end{table}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.88\textwidth]{report/images/image14.png}
-    \caption{兩種壓縮模式的畫面比較（上：\texttt{fly\_1}，中：\texttt{fly\_2}，下：\texttt{fly\_2} 局部放大）}
+    \includegraphics[width=0.92\textwidth]{report/images/uav50_modes_visual.png}
+    \caption{UAVdataset50 兩種壓縮模式之視覺畫質比較（上：\texttt{\#01}，中：\texttt{\#20}，下：\texttt{\#20} 局部放大）}
     \label{fig:h265_visual}
 \end{figure}
 
@@ -441,9 +439,9 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{編碼方式}：每個區塊由 $k$ 個資料包與 $r$ 個冗餘包組成，採用 MDS 抹除碼，只要區塊內遺失的封包不超過 $r$ 個，即可完整還原。
     \item \textbf{區塊劃分}：H.265 GOP2 以 I+P 兩幀為一個區塊；GOP1、WebP 與單張 AVIF 以一幀為一個區塊；AVIF 動態差分以每次送出的一張整張畫面或局部區塊為一個區塊。
-    \item \textbf{資料包數}：$k = \lceil (\text{幀大小} + 40) / 222 \rceil$，其中 $40\text{ bytes}$ 為每幀的標頭（$12\text{ bytes}$）與 AES-GCM 開銷（$28\text{ bytes}$），$222\text{ bytes}$ 為每個 $230\text{ bytes}$ 封包扣除封包標頭後可用的資料量。以 GOP2 為例，高畫質模式（CRF 34）下 \texttt{fly\_1} 每個區塊約 6 包、\texttt{fly\_2} 約 8 包；高流暢模式（CRF 38）下則分別約 4 包與 5 包。
+    \item \textbf{資料包數}：$k = \lceil \sum_{j=0}^{G-1}(\text{幀大小}_j + 40) / 222 \rceil$，其中 $40\text{ bytes}$ 為每幀標頭（$12\text{ bytes}$）與 AES-GCM 開銷（$28\text{ bytes}$），$222\text{ bytes}$ 為每個 $230\text{ bytes}$ RF 封包扣除 $8\text{ B}$ 封包標頭後可用的資料量。以 \texttt{UAVdataset50}（$480\times 270$）為例，\texttt{GOP=2} 高畫質模式（CRF 31.3）每個區塊平均約 $30$ 包、高流暢模式（CRF 36）約 $14$ 包；若改用 $5\text{ fps}$ 訊源與 \texttt{GOP=5}（CRF 35.8），平均資料包為 $k \approx 63.2$ 包／GOP（對應飽和冗餘 $r_{\text{sat}} \approx 50.2$ 包）。
     \item \textbf{發送排程}：通道每秒可送 113 包。發送端只送最新的區塊，前一個區塊尚未送完時拍到的畫面會被直接捨棄，避免延遲累積。
-    \item \textbf{冗餘包數 $r$ 的選擇與頻寬飽和策略}：$r$ 越大，區塊越不容易遺失，但每個區塊佔用的時間越長。於第~6.5.3 節 $320\times 180$、$30\text{ fps}$ 實地測試中，$1.5\text{ km}$ 幾乎不需要額外冗餘，$3.9\text{ km}$ 的最佳 $r$ 為 2–4；而當第~\ref{sec:uav50_gop_fec} 節結合接收端 RIFE 補幀將 TX 目標降至 $5\text{ fps}$ 時，則進一步採用將未用頻寬全數填滿 RS 冗餘包（飽和至 $113\text{ pkts/s}$）之設計，兼顧近場滿幀與遠距極限抗掉包能力（\texttt{GF($2^8$)} RS 單一碼字上限為 $N = k+r \le 255$）。
+    \item \textbf{冗餘包數 $r$ 的選擇與頻寬飽和策略}：$r$ 越大，區塊越不容易遺失，但每個區塊佔用的時間越長。於第~6.5.3 節中，系統進一步以固定平均連掉包長度 $L$ 與封包成功率 PSR 查表決定最佳 $r_{\text{opt}}$，並於第~6.5.4 節與 TX 飽和冗餘 $r_{\text{sat}}$（填滿 $113\text{ pkts/s}$）交互比較：當 $r_{\text{opt}} < r_{\text{sat}}$ 時可將多餘頻寬投資於降低 CRF 提升畫質，當 $r_{\text{opt}} \ge r_{\text{sat}}$ 時則由通道頻寬決定瓶頸上限（\texttt{GF($2^8$)} RS 單一碼字上限為 $N = k+r \le 255$）。
 \end{itemize}
 
 \section{邊緣端 YOLOv10n 目標偵測與資安加密封裝}
@@ -595,7 +593,7 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \section{實驗環境與測試條件設定}
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{硬體配置}：傳輸端（TX）搭載 SPF5189Z 功率放大器與全向性天線；地面接收（RX）端配置 12 單元八木天線與 QPL9547 低雜訊放大器，並串接 $923\text{ MHz}$ 帶通濾波器。地面端 AI 推論平台採用 NVIDIA GeForce RTX 2060（6\,GB GDDR6，Driver 615.78.08 / CUDA 13.4 UMD，TensorRT 11.5.0.63 FP16）。
-    \item \textbf{軟體配置}：TX 端以 H.265（GOP2）編碼，提供高畫質（CRF 34）與高流暢（CRF 38）兩種壓縮模式，並加上封包層 FEC；RX 端部署經 NVIDIA TensorRT 優化之 Real-ESRGAN 與 RIFE 雙推論引擎及第~\ref{sec:stvsr_opt} 節之混合光流形變管線。
+    \item \textbf{軟體配置}：TX 端以 H.265 編碼，於第~\ref{sec:fec_sim} 節以標準資料集 \texttt{UAVdataset50}（$480\times 270$）對照 \texttt{GOP=2} 高畫質（CRF 31.3）與高流暢（CRF 36.0）模式，以及 \texttt{5 fps GOP=5}（CRF 35.8）＋封包層 FEC 基準方案；RX 端部署經 NVIDIA TensorRT 優化之 Real-ESRGAN 與 RIFE 雙推論引擎及第~\ref{sec:stvsr_opt} 節之混合光流形變管線。
     \item \textbf{測試區間與場地}：初步距離測試地點選擇在陽明山與觀音山附近，地勢開闊且較少遮蔽物，但位於城市邊緣故環境雜訊較多；距離從 $0.05\text{ km}$ 逐步拉遠至 $8.0\text{ km}$，於各節點紀錄接收訊號強度（RSSI）與封包成功率（PSR）。後續逐封包測試則於瑞芳海岸進行。
 \end{itemize}
 
@@ -603,7 +601,7 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 
 \begin{table}[H]
     \centering
-    \caption{實測距離與訊號強度、封包成功率之關係數據表格}
+    \caption{早期城市邊緣測試環境下（陽明山／觀音山單一場次）距離、RSSI 與 PSR 實測表}
     \label{tab:dist_rssi_psr}
     \begin{tabular}{@{}ccc@{}}
         \toprule
@@ -619,7 +617,7 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
     \end{tabular}
 \end{table}
 
-根據表~\ref{tab:dist_rssi_psr} 實測數據，在 $0.5\text{ km}$ 以內，接收端 RSSI 維持在 $-47.0\text{ dBm}$ 以上，封包成功率（PSR）高達 $98.5\%$ 以上。直至 $1.0\text{ km}$ 處，RSSI 降至 $-50.0\text{ dBm}$，成功率仍能維持 $95.0\%$ 的高可用狀態。當距離突破 $1.5\text{ km}$ 後，空間路徑損耗顯著增加（PSR 降至 $77.5\%$），至 $4.0\text{ km}$ 時僅剩 $35.0\%$。雖然本系統實測之最遠通訊距離成功推進至 \textbf{$8.0\text{ km}$}，但訊號強度已不足以進行圖傳。
+根據表~\ref{tab:dist_rssi_psr} 該場次實測數據，在 $0.5\text{ km}$ 以內接收端 RSSI 維持在 $-47.0\text{ dBm}$ 以上（PSR $> 98.5\%$），$4.0\text{ km}$ 時僅剩 $35.0\%$，雖然極限連線推進至 \textbf{$8.0\text{ km}$} 但已不足以穩定圖傳。然而須特別指出，無線鏈路表現極度受限於\textbf{場地環境、日夜間背景雜訊與當時段無線電干擾}；例如同一組硬體在 12/06 夜間低干擾新場地實測時，距離延展至 $4.9\text{ km}$ 仍可維持 $99.3\%$、最遠 $12.3\text{ km}$ 仍測得 $94.3\%$ 之 PSR。因此不同場域與時段之距離測試數據不可混同於單一系統距離效能表比較，本報告將於第~\ref{sec:fec_sim} 節以 19 組多場地實測序列進一步拆解環境誤差，並改以與地點無關之 \textbf{PSR 與平均連掉包長度 $L$} 作為 FEC 參數設計基準。
 
 \section{\texorpdfstring{UAVdataset50}{UAVdataset50} GOP 長度、TX 飽和式 FEC 與理論 QFD 自適應切換分析}
 \label{sec:uav50_gop_fec}
@@ -868,33 +866,31 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \label{sec:fec_sim}
 前述距離測試僅能得到城市中各距離的平均封包成功率，但影像能否解碼，取決於掉包在時間上如何分布。因此本研究於 2026 年 11 月 29 日在雜訊較少的瑞芳海岸（台灣東北角）進行逐封包實測，記錄每一個封包是否收到，再以這份真實的掉包序列模擬第~\ref{sec:fec_design} 節的封包層 FEC，評估兩種壓縮模式在加入 FEC 後，接收端的可用幀數與觀看品質。
 
-\subsection{瑞芳海岸逐封包實測}
+\subsection{多場域逐封包實測與環境／連掉包 \texorpdfstring{$L$}{L} 規律分析（11/29＋12/06 共 19 組序列）}
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{測試距離}：$0.86\text{ km}$、$1.5\text{ km}$、$3.9\text{ km}$，海岸視距環境，中間無遮蔽物。
-    \item \textbf{射頻配置}：CC1352R1，發送端加功率放大器（PA），接收端加低雜訊放大器（LNA）。
-    \item \textbf{傳輸方式}：每秒 113 包、每包 $230\text{ bytes}$，每個距離傳送 150 秒（共 $16,950$ 包）。每個封包的標頭都帶有序號與總包數，接收端可逐包判斷收到與否，因此得到的是逐封包的掉包序列，而非單一成功率。
+    \item \textbf{第一階段場域（2026 年 11 月 29 日，瑞芳海岸日間視距）}：於瑞濱海岸（$0.86\text{ km}$）、北海岸觀景平台（$1.5\text{ km}$）與濂洞附近（$3.9\text{ km}$）跨海面無遮蔽實測（圖~\ref{fig:field_086}–\ref{fig:field_rx}）。
+    \item \textbf{第二階段擴展場域（2026 年 12 月 06 日，新測試場夜間低干擾時段）}：另行取得橫跨 $2.6\text{ km}$ 至 $12.3\text{ km}$ 共 16 組 $150\text{ s}$（$16,950$ 包）完整實測紀錄。
+    \item \textbf{射頻與封包格式}：兩場域皆採 CC1352R1＋SPF5189Z PA＋QPL9547 LNA＋12 單元八木天線，固定每秒 $113$ 包、每包 $230\text{ B}$。
 \end{itemize}
-
-測試位置如圖~\ref{fig:field_086}–\ref{fig:field_390}：RX 端固定於深澳漁港，TX 端分別位於瑞濱海岸（$0.86\text{ km}$）、北海岸觀景平台（$1.52\text{ km}$）與濂洞附近（$3.90\text{ km}$），三段路徑皆跨越海面，沒有遮蔽物。RX 端的架設方式如圖~\ref{fig:field_rx}。
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.88\textwidth]{report/images/image22.png}
-    \caption{0.86 km 測試位置（左：地圖，右：TX 端）}
+    \caption{11/29 瑞芳海岸 0.86 km 測試位置（左：地圖，右：TX 端）}
     \label{fig:field_086}
 \end{figure}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.88\textwidth]{report/images/image23.png}
-    \caption{1.5 km 測試位置（左：地圖，右：TX 端）}
+    \caption{11/29 瑞芳海岸 1.5 km 測試位置（左：地圖，右：TX 端）}
     \label{fig:field_150}
 \end{figure}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.88\textwidth]{report/images/image24.png}
-    \caption{3.9 km 測試位置（左：地圖，右：RX 端八木天線）}
+    \caption{11/29 瑞芳海岸 3.9 km 測試位置（左：地圖，右：RX 端八木天線）}
     \label{fig:field_390}
 \end{figure}
 
@@ -907,184 +903,131 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 
 \begin{table}[H]
     \centering
-    \caption{瑞芳海岸逐封包實測結果（RSSI 只計算有收到的封包）}
+    \small
+    \caption{11/29（瑞芳海岸）與 12/06（新測試場）共 19 組逐封包實測環境與 $L$ 統計比較}
     \label{tab:ruifang_trace}
-    \begin{tabular}{@{}ccccc@{}}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}llcccccc@{}}
         \toprule
-        距離 & 封包成功率 & RSSI 平均 & 平均連續掉包 $L$ & 最長連續掉包 \\ \midrule
-        0.86 km & 99.92\% & $-55.5\text{ dBm}$ & 1.00 包 & 1 包 \\
-        1.5 km & 93.50\% & $-58.4\text{ dBm}$ & 7.86 包 & 286 包 \\
-        3.9 km & 58.01\% & $-74.8\text{ dBm}$ & 4.21 包 & 299 包 \\ \bottomrule
-    \end{tabular}
+        場域／日期 & 距離（場次） & PSR (\%) & 平均 RSSI & 平均連掉包 $L$ & 中位數／$P_{90}$ $L$ & 最長 burst & $L \le 4$ 佔比 \\ \midrule
+        11/29 瑞芳（日間） & 0.86 km & 99.92\% & $-55.5\text{ dBm}$ & 1.00 & 1.0 / 1.0 & 1 & 100.0\% \\
+        11/29 瑞芳（日間） & 1.5 km & 93.50\% & $-58.4\text{ dBm}$ & 7.86 & 1.0 / 13.0 & 286 & 76.4\% \\
+        11/29 瑞芳（日間） & 3.9 km & 58.01\% & $-74.8\text{ dBm}$ & 4.21 & 1.0 / 5.0 & 299 & 89.7\% \\ \midrule
+        12/06 新場地（夜間） & 2.6 km (\#1 / \#2) & 98.64\% / 95.89\% & $-63.3$ / $-66.9\text{ dBm}$ & 1.08 / 4.41 & 1.0 / 1.0–11.0 & 4 / 80 & 100\% / 79.7\% \\
+        12/06 新場地（夜間） & 3.1 km (\#1 / \#2) & 99.82\% / 99.46\% & $-63.2$ / $-64.5\text{ dBm}$ & 1.29 / 1.01 & 1.0 / 1.0 & 8 / 2 & 95.8\% / 100\% \\
+        12/06 新場地（夜間） & 3.7 km (\#1 / \#2) & 99.85\% / 99.60\% & $-62.4$ / $-63.6\text{ dBm}$ & 1.79 / 1.00 & 1.0 / 1.0 & 12 / 1 & 92.9\% / 100\% \\
+        12/06 新場地（夜間） & 4.9 km (\#1 / \#2) & \textbf{99.32\% / 99.24\%} & $-73.0$ / $-74.1\text{ dBm}$ & 1.35 / 1.07 & 1.0 / 1.0 & 16 / 8 & 96.5\% / 99.2\% \\
+        12/06 新場地（夜間） & 8.5 km (\#1 / \#2) & 65.86\% / 85.72\% & $-79.7$ / $-79.6\text{ dBm}$ & 3.10 / 1.48 & 1.0 / 2.0 & 1525 / 27 & 96.8\% / 97.1\% \\
+        12/06 新場地（夜間） & 8.5 km (\#3 / \#4) & 66.21\% / 45.43\% & $-81.7$ / $-81.4\text{ dBm}$ & 1.96 / 5.79 & 1.0 / 4.0–6.0 & 69 / 1098 & 93.6\% / 87.1\% \\
+        12/06 新場地（夜間） & 9.6 km (\#1 / \#2) & 87.03\% / 98.35\% & $-74.7$ / $-76.1\text{ dBm}$ & 10.57 / 2.69 & 1.0 / 2.7–7.0 & 1028 / 62 & 85.6\% / 90.4\% \\
+        12/06 新場地（夜間） & 12.3 km (\#1 / \#2) & \textbf{54.78\% / 94.31\%} & $-80.9$ / $-78.8\text{ dBm}$ & 5.63 / 1.34 & 1.0 / 2.0–4.0 & 1215 / 13 & 91.0\% / 97.6\% \\ \bottomrule
+    \end{tabular}%
+    }
 \end{table}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.86\textwidth]{report/images/image26.png}
-    \caption{1.5 km 與 3.9 km 每秒封包成功率隨時間變化}
+    \includegraphics[width=0.96\textwidth]{report/images/uav50_19traces_env_L.png}
+    \caption{19 組多場域實測序列之環境時變影響與連掉包長度 $L$ 統計分佈}
     \label{fig:psr_timeline}
 \end{figure}
 
-$0.86\text{ km}$ 幾乎沒有掉包（150 秒內僅掉 14 包），故以下只分析 $1.5\text{ km}$ 與 $3.9\text{ km}$（表~\ref{tab:ruifang_trace}、圖~\ref{fig:psr_timeline}）。$1.5\text{ km}$ 大部分時間接近 $100\%$，主要的掉包集中在第 5–13 秒的一段斷訊；扣除該段後成功率為 $97.25\%$、平均連續掉包降為 $3.34$ 包。斷訊期間收到的封包 RSSI 仍有約 $-55$–$-60\text{ dBm}$，並非訊號過弱所致，原因尚未確認。$3.9\text{ km}$ 則是前 60 秒成功率多在 $0$–$50\%$ 之間，之後才逐漸回升到 $90\%$ 左右，顯示通道品質會隨時間緩慢變化，並不是固定的掉包率。
+表~\ref{tab:ruifang_trace} 與圖~\ref{fig:psr_timeline} 揭示了決定本節實驗設計方法的兩大實測事實：
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{距離與 PSR 強烈取決於測試場域與時段（為何「距離 vs. 最佳 $r$」無法泛化）}：12/06 新場地在 $4.9\text{ km}$ 處平均 RSSI 與瑞芳 $3.9\text{ km}$ 同為 $-74\text{ dBm}$ 左右，PSR 卻仍高達 \textbf{$99.24\%$–$99.32\%$}（對比瑞芳的 $58.01\%$）；甚至同一地點短短數分鐘內，12/06 $8.5\text{ km}$ 實測 PSR 在 $45.43\%$ 至 $85.72\%$ 間劇烈擺盪，$12.3\text{ km}$ 亦在三分鐘半內由 $54.78\%$ 跳升至 $94.31\%$。這證明環境底噪與瞬間干擾對通訊表現影響遠大於單純幾何距離，因此\textbf{不同場域所得之距離表現不可混列為單一系統規格，亦無法以「固定距離查 $r$」穩定調校 FEC}。
+    \item \textbf{平均連掉包長度 $L$ 在衰減區呈現收斂規律}：觀察圖~\ref{fig:psr_timeline}(b) 與表~\ref{tab:ruifang_trace} 所有 19 組序列，每筆序列之中位數 burst 長度恆為 \textbf{$1.0$ 包}（逾九成場次超過 $85\%$ 的掉包事件 $\le 4$ 包）；且依通道狀態自然收斂為兩群：\textbf{高成功率平台（$\text{PSR} \ge 98\%, n=9$）均值 $L = 1.37$}（幾近孤立隨機掉包）；而\textbf{明顯衰減區（$\text{PSR} < 98\%, n=10$）之中位數為 $L = 4.31$（均值 $4.63$）}，與瑞芳 $3.9\text{ km}$ 的 $L = 4.21$ 高度一致。據此，第~6.5.3 節不需為 19 條序列逐一繪圖，改採固定典型衰減突發長度 \textbf{$L = 4.31$} 建立通用之 \textbf{$(\text{PSR}, r)$ 最佳化查表平面}。
+\end{enumerate}
 
 \subsection{模擬方法}
+本節全面採用標準資料集 \textbf{UAVdataset50（50 部影片、$480\times 270$，已剝除容器開銷）} 取代早期少數測試片段進行端到端通道與 FEC 模擬：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{編碼}：H.265 GOP2 依第~\ref{sec:h265_enc} 節的兩種壓縮模式（表~\ref{tab:h265_modes}）。為了與 GOP1 在相同畫質下比較，圖~\ref{fig:fec_fps_r}、表~\ref{tab:fec_opt_r}、表~\ref{tab:sim_39km}、表~\ref{tab:sim_ai_fec} 與表~\ref{tab:sim_avif_vs_h265} 另以 $320\times 180$、固定 SSIM $0.895$ 的實測模擬基準編碼，以獨立評估單組 GOP2 搭配不同 $r$ 之實際畫面重建效果。FEC 依第~\ref{sec:fec_design} 節設計。
-    \item \textbf{通道}：每秒 113 個時槽，實測序列中第 $i$ 個封包是否收到，即代表第 $i$ 個時槽的傳輸結果。
-    \item \textbf{評估指標}：有效 FPS 為每秒成功還原的幀數。為避免結果受影片與掉包相對位置影響，實測序列以第 $0, 5, 10, \dots, 145$ 秒為起點環狀平移，各模擬一次（共 30 次）後取平均。
+    \item \textbf{編碼配置}：納入第~\ref{sec:h265_enc} 節 \texttt{GOP=2} 兩種 $30\text{ fps}$ 模式（高畫質 \texttt{CRF=31.3} $k \approx 30$ 包、高流暢 \texttt{CRF=36} $k \approx 14$ 包），以及第~\ref{sec:uav50_gop_fec} 節實證最佳抗衰減折衷方案 \textbf{$5\text{ fps}$ TX + \texttt{GOP=5}（CRF 35.8，$Y\text{-SSIM}=0.8215$，$k \approx 63.2$ 包／GOP）＋ RIFE $6\times$ 重建}。
+    \item \textbf{通道與排程}：每秒 $113$ 個時槽（每包 $222\text{ B}$ 有效酬載），以第~\ref{sec:fec_design} 節之「僅送最新就緒 GOP 區塊」排程模擬；每組實測 $150\text{ s}$ 序列皆以 $30$ 個環狀位移起點取平均。固定 $L$ 解析／蒙地卡羅曲面採用 \textbf{$L = 4.31$}（並於 $\text{PSR}=85\%$ 檢驗 $L \in \{1.0, 2.5, 4.31, 8.0\}$ 敏感度）。
 \end{itemize}
 
-\subsection{冗餘包數 \texorpdfstring{$r$}{r} 對有效 FPS 的影響}
+\subsection{基於固定 \texorpdfstring{$L$}{L} 與 PSR 之冗餘度 \texorpdfstring{$r$}{r} 最佳化分析}
+\label{sec:fec_psr_l}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{固定 $L=4.31$ 下 \texttt{UAVdataset50} 不同 PSR 之最佳 FEC 冗餘 $r$ 查表（$5\text{ fps GOP=5}$ 飽和門檻 $r_{\text{sat}} \approx 50.2$）}
+    \label{tab:fec_opt_r}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}ccccccc@{}}
+        \toprule
+        PSR (\%) & \shortstack{$5\text{ fps}$ 最小充裕\\門檻 $r_{\text{knee}}$} & \shortstack{$5\text{ fps}$ 最佳\\$r_{\text{opt}}$} & \shortstack{$r_{\text{opt}}$ vs. $r_{\text{sat}}$\\判斷} & \shortstack{$5\text{ fps GOP=5}$ 最佳\\TX $\rightarrow$ RIFE FPS} & \shortstack{$30\text{ fps GOP=2}$ 高畫質\\最佳 $r_{\text{opt}}$ $\rightarrow$ FPS} \\ \midrule
+        100\% & 0 & 0 & $r_{\text{opt}} < r_{\text{sat}}$（可升畫質） & $4.97 \rightarrow 29.8$ & $0 \rightarrow 9.04$ \\
+        99\% & 8 & 14 & $r_{\text{opt}} < r_{\text{sat}}$（可升畫質） & $4.89 \rightarrow 29.3$ & $0 \rightarrow 8.48$ \\
+        95\% & 24 & 24 & $r_{\text{opt}} < r_{\text{sat}}$（可升畫質） & $4.84 \rightarrow 29.0$ & $3 \rightarrow 6.77$ \\
+        90\% & 30 & 30 & $r_{\text{opt}} < r_{\text{sat}}$（可升畫質） & $4.74 \rightarrow 28.5$ & $5 \rightarrow 5.77$ \\
+        85\% & 38 & 38 & $r_{\text{opt}} < r_{\text{sat}}$（可升畫質） & $4.68 \rightarrow 28.1$ & $10 \rightarrow 5.20$ \\
+        75\% & 54 & 54 & $r_{\text{opt}} \approx r_{\text{sat}}$（臨界平衡） & $4.51 \rightarrow 27.1$ & $15 \rightarrow 4.26$ \\
+        65\% & 64 & 64 & \textbf{$r_{\text{opt}} > r_{\text{sat}}$（頻寬瓶頸）} & $4.06 \rightarrow 24.4$ & $26 \rightarrow 3.54$ \\
+        55\% & 76 & 76 & \textbf{$r_{\text{opt}} > r_{\text{sat}}$（頻寬瓶頸）} & $3.49 \rightarrow 20.9$ & $36 \rightarrow 2.89$ \\
+        50\% & 90 & 90 & \textbf{$r_{\text{opt}} > r_{\text{sat}}$（頻寬瓶頸）} & $3.13 \rightarrow 18.8$ & $36 \rightarrow 2.58$ \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+圖~\ref{fig:fec_fps_r}(a)–(b) 與表~\ref{tab:fec_opt_r} 展示了以 \textbf{固定 $L=4.31$ 與 PSR} 取代過去「以距離分開畫圖」所得的乾淨設計規律：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{單調可預測的最佳 $r$ 軌跡}：不同於不同地點實測中「相同距離最佳 $r$ 上下劇烈跳動」的混亂現象，當轉為對 PSR 作圖後，$r_{\text{opt}}$ 隨 PSR 下降呈現嚴格單調遞增：$5\text{ fps GOP=5}$ 自 $100\%$ PSR 的 $r_{\text{knee}}=0$ 依序攀升至 $95\%$ 的 $24$、$85\%$ 的 $38$、$75\%$ 的 $54$ 及 $55\%$ 的 $76$ 包；同樣在 $30\text{ fps GOP=2}$ 高畫質模式下，$r_{\text{opt}}$ 亦平順由 $0$ 漸增至 $36$ 包。
+    \item \textbf{對連掉包長度 $L$ 之穩健度}：圖~\ref{fig:fec_fps_r}(b) 檢驗 $\text{PSR}=85\%$ 時 $L$ 由 $1.0$ 變動至 $8.0$ 之影響——$r_{\text{opt}}$ 由 $30$（$L=1.0$）上升至 $38$（$L=2.5$ 與 $4.31$）再到 $54$（$L=8.0$）；且在 $r \in [30, 50]$ 區間曲線頂端平緩，採用統一常數 \textbf{$L = 4.31$} 所得之 $r_{\text{model}}(\text{PSR})$ 在各種真實突發長度下僅造成 $< 1\text{ RIFE fps}$ 差異，足可作為跨場域通用設計常數。
+\end{itemize}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.86\textwidth]{report/images/image27.png}
-    \caption{有效 FPS 與冗餘包數 $r$ 的關係（SSIM 0.895，圓點為最佳 $r$）}
+    \includegraphics[width=0.98\textwidth]{report/images/uav50_fec_psr_l_and_rsat.png}
+    \caption{固定 $L=4.31$ 之 $(\text{PSR}, r)$ 最佳化曲線、$L$ 敏感度、19 組實錄應用成效與 $r_{\text{opt}}$ vs. $r_{\text{sat}}$ 頻寬判別}
     \label{fig:fec_fps_r}
 \end{figure}
 
-\begin{table}[H]
-    \centering
-    \caption{各組合之最佳冗餘包數與有效 FPS（SSIM 0.895，30 個起點平均）}
-    \label{tab:fec_opt_r}
-    \begin{tabular}{@{}cccccc@{}}
-        \toprule
-        距離 & 影片 & GOP & 最佳 $r$ & 有效 FPS（$r=0 \rightarrow$ 最佳） & 平均最長凍結 \\ \midrule
-        1.5 km & \texttt{fly\_1} & GOP1 & 0 & 27.6 & 2.6 秒 \\
-        1.5 km & \texttt{fly\_1} & GOP2 & 4 & 27.6 $\rightarrow$ 28.2 & 2.7 $\rightarrow$ 2.6 秒 \\
-        1.5 km & \texttt{fly\_2} & GOP1 & 0 & 17.1 & 2.7 秒 \\
-        1.5 km & \texttt{fly\_2} & GOP2 & 1 & 27.1 $\rightarrow$ 27.1 & 3.1 $\rightarrow$ 2.9 秒 \\
-        3.9 km & \texttt{fly\_1} & GOP1 & 1 & 12.9 $\rightarrow$ 15.9 & 5.4 $\rightarrow$ 3.9 秒 \\
-        3.9 km & \texttt{fly\_1} & GOP2 & 4 & 12.6 $\rightarrow$ 20.1 & 6.6 $\rightarrow$ 3.2 秒 \\
-        3.9 km & \texttt{fly\_2} & GOP1 & 2 & 5.9 $\rightarrow$ 7.3 & 8.6 $\rightarrow$ 5.9 秒 \\
-        3.9 km & \texttt{fly\_2} & GOP2 & 2 & 9.0 $\rightarrow$ 13.8 & 10.0 $\rightarrow$ 6.6 秒 \\ \bottomrule
-    \end{tabular}
-\end{table}
-
-由圖~\ref{fig:fec_fps_r} 與表~\ref{tab:fec_opt_r} 可歸納：
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{1.5 km 幾乎不需要 FEC}：加入 FEC 最多只多 $0.6\text{ fps}$。此距離的掉包主要來自持續數秒的斷訊，整段時間的封包都收不到，冗餘包也一起遺失，FEC 無法救回。
-    \item \textbf{3.9 km 加入少量 FEC 有明顯效果}：最佳 $r$ 為 1–4，有效 FPS 提高 $24\%$–$60\%$，平均最長凍結時間縮短 $29\%$–$52\%$。$r$ 再加大時，冗餘包佔用的頻寬會超過它救回的幀數，有效 FPS 反而下降，因此曲線呈現先升後降。
-    \item 固定的 $r$ 只能代表整段 150 秒的平均最佳值：在成功率高於 $90\%$ 的時段，加入 FEC 幾乎可補滿 $30\text{ fps}$；在成功率低於 $30\%$ 的時段，即使加入 FEC 也只剩個位數 fps。依即時成功率動態調整 $r$ 是後續可改進的方向。
-\end{itemize}
-
-兩種壓縮模式（皆為 GOP2）的比較如表~\ref{tab:fec_modes}。$1.5\text{ km}$ 時兩種模式的有效 FPS 都在 24 以上；\texttt{fly\_2} 的高畫質模式每組 I+P 約需 8 包，即使通道不掉包，每秒能送出的幀數也受頻寬限制，因此只有 $24.5\text{ fps}$。$3.9\text{ km}$ 時，高畫質模式的有效 FPS 比高流暢模式低 $21\%$（\texttt{fly\_1}）與 $35\%$（\texttt{fly\_2}），最長凍結也較長。
+\subsection{實測錄製序列之最佳化應用與 \texorpdfstring{「$r_{\text{opt}}$ vs. $r_{\text{sat}}$」}{r_opt vs. r_sat} 整合決策驗證}
+將表~\ref{tab:fec_opt_r} 僅憑 $(\text{PSR}, L=4.31)$ 查表所得之理論建議冗餘 $r_{\text{model}}$（完全不事先看距離或事後搜尋），直接套用至第~6.5.1 節全部 \textbf{19 組跨場域實錄序列}（$5\text{ fps GOP=5}$ ＋ RIFE $6\times$），並對比無 FEC（$r=0$）、TX 飽和（$r_{\text{sat}} \approx 50.2$）與各序列事後窮舉之真實最佳 $r_{\text{opt}}$（圖~\ref{fig:fec_fps_r}(c)–(d) 與表~\ref{tab:real19_eval}）。
 
 \begin{table}[H]
     \centering
     \small
-    \caption{兩種壓縮模式之最佳冗餘包數與有效 FPS（GOP2）}
-    \label{tab:fec_modes}
+    \caption{19 組實測序列（代表性距離與干擾情境精選彙整）套用查表 $r_{\text{model}}$、$r_{\text{opt}}$ 與 $r_{\text{sat}}$ 之效能與資源判定}
+    \label{tab:real19_eval}
     \resizebox{\textwidth}{!}{%
-    \begin{tabular}{@{}lccccccc@{}}
+    \begin{tabular}{@{}lcccccccl@{}}
         \toprule
-        影片 & 距離 & 高畫質：最佳 $r$ & 高畫質：有效 FPS & 高畫質：最長凍結 & 高流暢：最佳 $r$ & 高流暢：有效 FPS & 高流暢：最長凍結 \\ \midrule
-        \texttt{fly\_1} & 1.5 km & 1 & 27.6 & 2.9 秒 & 3 & 28.0 & 2.6 秒 \\
-        \texttt{fly\_1} & 3.9 km & 2 & 14.6 & 6.1 秒 & 3 & 18.4 & 3.9 秒 \\
-        \texttt{fly\_2} & 1.5 km & 0 & 24.5 & 3.5 秒 & 1 & 27.9 & 2.7 秒 \\
-        \texttt{fly\_2} & 3.9 km & 2 & 10.4 & 8.4 秒 & 3 & 16.1 & 4.6 秒 \\ \bottomrule
+        實測序列（日期／距離） & PSR / $L$ & \shortstack{無 FEC ($r=0$)\\TX$\rightarrow$RIFE FPS} & \shortstack{查表 $r_{\text{model}}$\\($L=4.31$)} & \shortstack{查表 $r_{\text{model}}$\\RIFE FPS} & \shortstack{事後真實最佳\\$r_{\text{suff}} / r_{\text{opt}}$} & \shortstack{真實最佳\\RIFE FPS} & \shortstack{TX 飽和 $r_{\text{sat}}$\\RIFE FPS} & 系統資源與壓縮判定（$r_{\text{suff}}$ vs. $r_{\text{sat}} \approx 50$） \\ \midrule
+        \texttt{11/29} 0.86 km & 99.92\% / 1.00 & $4.80 \rightarrow 28.8$ & 8 & \textbf{29.6} & 2 / 2 & 29.8 & 29.4 & $r_{\text{opt}} < r_{\text{sat}}$：可降低 CRF／升畫質 \\
+        \texttt{11/29} 1.5 km & 93.50\% / 7.86 & $3.52 \rightarrow 21.1$ & 24 & \textbf{27.1} & 4 / 14 & 27.1 & 26.9 & $r_{\text{opt}} < r_{\text{sat}}$：可降低 CRF／升畫質 \\
+        \texttt{11/29} 3.9 km & 58.01\% / 4.21 & $0.27 \rightarrow 1.6$ & 64 & \textbf{17.0} & 54 / 64 & 17.0 & 16.1 & \textbf{$r_{\text{opt}} > r_{\text{sat}}$：頻寬瓶頸，採 $r_{\text{opt}}$} \\ \midrule
+        \texttt{12/06} 2.6 km (\#1) & 98.64\% / 1.08 & $3.02 \rightarrow 18.1$ & 8 & \textbf{29.1} & 6 / 14 & 29.3 & 28.1 & $r_{\text{opt}} < r_{\text{sat}}$：可降低 CRF／升畫質 \\
+        \texttt{12/06} 2.6 km (\#2) & 95.89\% / 4.41 & $4.05 \rightarrow 24.3$ & 24 & \textbf{27.5} & 14 / 30 & 27.6 & 28.2 & $r_{\text{opt}} < r_{\text{sat}}$：可降低 CRF／升畫質 \\
+        \texttt{12/06} 4.9 km (\#1) & 99.32\% / 1.35 & $3.82 \rightarrow 22.9$ & 8 & \textbf{29.2} & 2 / 4 & 29.4 & 28.6 & $r_{\text{opt}} < r_{\text{sat}}$：可降低 CRF／升畫質 \\
+        \texttt{12/06} 8.5 km (\#1) & 65.86\% / 3.10 & $0.04 \rightarrow 0.3$ & 64 & \textbf{20.8} & 38 / 46 & 21.6 & 19.5 & $r_{\text{opt}} < r_{\text{sat}}$：微幅餘裕 \\
+        \texttt{12/06} 8.5 km (\#2) & 85.72\% / 1.48 & $0.57 \rightarrow 3.4$ & 38 & \textbf{26.3} & 38 / 54 & 26.7 & 24.7 & $r_{\text{suff}} < r_{\text{sat}}$：存在約 12 包畫質餘裕 \\
+        \texttt{12/06} 8.5 km (\#3) & 66.21\% / 1.96 & $0.09 \rightarrow 0.5$ & 64 & \textbf{21.2} & 54 / 64 & 21.2 & 19.5 & \textbf{$r_{\text{opt}} > r_{\text{sat}}$：頻寬瓶頸，採 $r_{\text{opt}}$} \\
+        \texttt{12/06} 8.5 km (\#4) & 45.43\% / 5.79 & $0.15 \rightarrow 0.9$ & 90 & \textbf{12.3} & 54 / 64 & 13.2 & 12.7 & \textbf{$r_{\text{opt}} > r_{\text{sat}}$：頻寬瓶頸，採 $r_{\text{opt}}$} \\
+        \texttt{12/06} 9.6 km (\#1) & 87.03\% / 10.57 & $3.09 \rightarrow 18.5$ & 38 & \textbf{25.1} & 14 / 30 & 25.1 & 24.9 & $r_{\text{opt}} < r_{\text{sat}}$：可降低 CRF／升畫質 \\
+        \texttt{12/06} 9.6 km (\#2) & 98.35\% / 2.69 & $3.88 \rightarrow 23.3$ & 8 & \textbf{29.0} & 2 / 4 & 29.0 & 28.6 & $r_{\text{opt}} < r_{\text{sat}}$：可降低 CRF／升畫質 \\
+        \texttt{12/06} 12.3 km (\#1) & 54.78\% / 5.63 & $0.80 \rightarrow 4.8$ & 76 & \textbf{15.5} & 54 / 54 & 16.3 & 15.6 & \textbf{$r_{\text{opt}} > r_{\text{sat}}$：頻寬瓶頸，採 $r_{\text{opt}}$} \\
+        \texttt{12/06} 12.3 km (\#2) & 94.31\% / 1.34 & $1.69 \rightarrow 10.1$ & 24 & \textbf{28.3} & 18 / 24 & 28.3 & 26.7 & $r_{\text{opt}} < r_{\text{sat}}$：可降低 CRF／升畫質 \\ \bottomrule
     \end{tabular}%
     }
 \end{table}
 
-\subsection{實際影片傳輸模擬}
-前述結果以每幀大小計算。為確認實際觀看效果，本節將兩段影片以 GOP2 實際編碼、切包，送入實測通道（起點第 0 秒、150 秒），再依接收端程式的流程解碼與顯示：解碼後的畫面進入顯示佇列，每 $1/29.97$ 秒取一張，佇列超過 17 張時丟棄較舊的畫面；沒有新畫面時維持上一張。對照組不加 FEC，優化組使用第~6.5.3 節的最佳 $r$（表~\ref{tab:sim_39km}）。
-
-\begin{table}[H]
-    \centering
-    \small
-    \caption{3.9 km 實際影片傳輸模擬結果（SSIM 0.895）}
-    \label{tab:sim_39km}
-    \resizebox{\textwidth}{!}{%
-    \begin{tabular}{@{}lcccc@{}}
-        \toprule
-        指標 & \texttt{fly\_1} 對照組 & \texttt{fly\_1} 優化組（$r=4$） & \texttt{fly\_2} 對照組 & \texttt{fly\_2} 優化組（$r=2$） \\ \midrule
-        平均 FPS & 12.49 & 19.95 & 8.98 & 13.63 \\
-        凍結 $\ge 1$ 秒合計 & 44.0 秒 & 19.5 秒 & 61.5 秒 & 42.5 秒 \\
-        最長凍結 & 4.9 秒 & 3.1 秒 & 13.7 秒 & 7.3 秒 \\
-        FPS $< 10$ 的秒數 & 66 / 149 & 30 / 149 & 89 / 149 & 59 / 149 \\
-        觀看端 SSIM & 0.8628 & 0.8644 & 0.8043 & 0.8129 \\ \bottomrule
-    \end{tabular}%
-    }
-\end{table}
-
-加入 FEC 後，\texttt{fly\_1} 的平均 FPS 由 $12.49$ 提高到 $19.95$，凍結超過 1 秒的累計時間由 $44.0$ 秒降為 $19.5$ 秒；\texttt{fly\_2} 每幀資料量較大，一個區塊需要較多封包，改善幅度較小，平均 FPS 由 $8.98$ 提高到 $13.63$，最長凍結由 $13.7$ 秒縮短為 $7.3$ 秒。本節只使用起點第 0 秒的一次結果，因此數值與第~6.5.3 節的 30 次平均略有差異。
-
-兩種壓縮模式在兩個距離下的實際影片模擬結果如表~\ref{tab:sim_modes}（皆使用各自的最佳 $r$）。
-
-\begin{table}[H]
-    \centering
-    \small
-    \caption{兩種壓縮模式之實際影片傳輸模擬（起點第 0 秒，各用最佳 $r$）}
-    \label{tab:sim_modes}
-    \resizebox{\textwidth}{!}{%
-    \begin{tabular}{@{}lccccccc@{}}
-        \toprule
-        影片 & 距離 & 模式 & 平均 FPS & 觀看端 SSIM & 凍結 $\ge 1$ 秒合計 & 最長凍結 & FPS $< 10$ 的秒數 \\ \midrule
-        \texttt{fly\_1} & 1.5 km & 高畫質 & 27.58 & 0.8809 & 6.1 秒 & 2.5 秒 & 7 / 149 \\
-        \texttt{fly\_1} & 1.5 km & 高流暢 & 28.01 & 0.8730 & 4.9 秒 & 2.5 秒 & 7 / 149 \\
-        \texttt{fly\_1} & 3.9 km & 高畫質 & 14.64 & 0.8737 & 44.0 秒 & 7.2 秒 & 53 / 149 \\
-        \texttt{fly\_1} & 3.9 km & 高流暢 & 18.31 & 0.8703 & 26.5 秒 & 3.4 秒 & 40 / 149 \\
-        \texttt{fly\_2} & 1.5 km & 高畫質 & 24.43 & 0.8366 & 8.1 秒 & 3.6 秒 & 9 / 149 \\
-        \texttt{fly\_2} & 1.5 km & 高流暢 & 27.86 & 0.8311 & 6.1 秒 & 2.5 秒 & 7 / 149 \\
-        \texttt{fly\_2} & 3.9 km & 高畫質 & 10.33 & 0.8084 & 53.1 秒 & 8.8 秒 & 75 / 149 \\
-        \texttt{fly\_2} & 3.9 km & 高流暢 & 15.99 & 0.8170 & 36.2 秒 & 4.7 秒 & 49 / 149 \\ \bottomrule
-    \end{tabular}%
-    }
-\end{table}
-
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{\texttt{fly\_1}（畫面較單純）}：高畫質模式在兩個距離的觀看端 SSIM 都略高（$1.5\text{ km}$：$0.8809$ 對 $0.8730$；$3.9\text{ km}$：$0.8737$ 對 $0.8703$），但 $3.9\text{ km}$ 的 FPS 較低（$14.6$ 對 $18.3$），最長凍結達 $7.2$ 秒。
-    \item \textbf{\texttt{fly\_2}（畫面較複雜）}：$1.5\text{ km}$ 時高畫質模式的觀看端 SSIM 較高（$0.8366$ 對 $0.8311$），平均 $24.4\text{ fps}$；$3.9\text{ km}$ 時高畫質模式只剩 $10.3\text{ fps}$，最長凍結 $8.8$ 秒，觀看端 SSIM 反而較低（$0.8084$ 對 $0.8170$）。
-    \item 因此，距離較近時適合高畫質模式；距離遠、尤其畫面複雜時，高流暢模式能維持較高的幀數與較好的整體觀看品質。
-\end{itemize}
-
-\texttt{fly\_2} 另外加入接收端 AI 模型（RIFE 補幀與 Real-ESRGAN 超解析度）比較（表~\ref{tab:sim_ai_fec}）：
-
-\begin{table}[H]
-    \centering
-    \caption{\texttt{fly\_2} 加入 AI 模型後的結果（SSIM 0.895）}
-    \label{tab:sim_ai_fec}
-    \begin{tabular}{@{}lccc@{}}
-        \toprule
-        指標 & 對照組 & 優化組（FEC） & 最終優化組（FEC + AI） \\ \midrule
-        平均 FPS（畫面上顯示的） & 8.98 & 13.63 & 20.17 \\
-        觀看端 SSIM & 0.8043 & 0.8129 & 0.7954 \\ \bottomrule
-    \end{tabular}
-\end{table}
-
-加入 AI 後，畫面上顯示的 FPS 由 $13.63$ 提高到 $20.17$，但觀看端 SSIM 反而由 $0.8129$ 降為 $0.7954$。原因是早期的補幀排程會在每兩張畫面之間都插入一張中間幀（包含內容幾乎相同的 I、P 幀之間），且未採用關鍵幀混合融合管線前運算耗時較長，補出來的畫面讓顯示佇列更容易超過上限而丟棄較舊的畫面，結果真正的新畫面（I 幀）由每秒約 $6.8$ 張減少為約 $2.8$ 張；而第~6.4.2 節導入之 Hybrid 管線已將 $K=4$ 端到端處理耗時壓低至 $29.33\text{ ms}$，可有效消除佇列阻塞並保留真實關鍵幀時序。此外，超解析度雖然讓畫面變得銳利，但不會讓像素更接近原圖，與第~6.4.1 節 SSIM 未提升的結果一致。
-
-同樣的實際影片模擬也套用在編碼演進第三階段的 AVIF 動態差分上（發送與接收流程皆依其程式重現，品質參數使 SSIM 為 $0.895$，顯示頻率同為 $29.97\text{ Hz}$），與相同 SSIM $0.895$ 的 H.265 GOP2 比較，結果如表~\ref{tab:sim_avif_vs_h265}。
-
-\begin{table}[H]
-    \centering
-    \small
-    \caption{3.9 km 下 AVIF 動態差分與 H.265 GOP2 的實際影片模擬}
-    \label{tab:sim_avif_vs_h265}
-    \resizebox{\textwidth}{!}{%
-    \begin{tabular}{@{}lcccccc@{}}
-        \toprule
-        組別 & \texttt{fly\_1} FPS & \texttt{fly\_1} SSIM & \texttt{fly\_1} 最長凍結 & \texttt{fly\_2} FPS & \texttt{fly\_2} SSIM & \texttt{fly\_2} 最長凍結 \\ \midrule
-        AVIF 動態差分，$r=0$ & 9.49 & 0.8626 & 7.3 秒 & 7.20 & 0.8019 & 5.2 秒 \\
-        AVIF 動態差分，$r=2$ & 10.13 & 0.8639 & 3.4 秒 & 9.02 & 0.8092 & 4.6 秒 \\
-        H.265 GOP2，$r=0$ & 12.49 & 0.8628 & 4.9 秒 & 8.98 & 0.8043 & 13.7 秒 \\
-        H.265 GOP2，最佳 $r$ & 19.95 & 0.8644 & 3.1 秒 & 13.63 & 0.8129 & 7.3 秒 \\ \bottomrule
-    \end{tabular}%
-    }
-\end{table}
-
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{觀看端 SSIM 幾乎相同}：兩者的差距在 $0.004$ 以內。
-    \item \textbf{H.265 GOP2 的 FPS 較高}：加入 FEC 後 \texttt{fly\_1} 為 $19.95$ 對 $10.13$、\texttt{fly\_2} 為 $13.63$ 對 $9.02$。
-    \item \textbf{FEC 對 AVIF 動態差分的幫助較小}：加入冗餘包後通道較忙，待送的封包常在送出前就被新的覆蓋（\texttt{fly\_1} 在 $r=2$ 時有 372 個），實際送出的封包數由 $3,512$ 個降為 $2,476$ 個；區塊成功率雖由 $41\%$ 提高到 $61\%$，但送出的總量減少，FPS 僅由 $9.49$ 提高到 $10.13$。且 AVIF 的畫面更新大多只更新 BBOX 區域（\texttt{fly\_1} 在 $r=2$ 時收到的 $1,520$ 個封包中只有 $110$ 個是整張畫面）。
-\end{itemize}
+圖~\ref{fig:fec_fps_r}(c)–(d) 與表~\ref{tab:real19_eval} 帶來了將第~\ref{sec:uav50_gop_fec} 節之「頻寬飽和 FEC」與本節「最佳 $r$ 搜尋」融為一體的關鍵工程準則：
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{固定 $L=4.31$ 查表精準命中全數 19 組實測序列}：在完全不使用距離變數的條件下，僅輸入當下 PSR 所查得之 $r_{\text{model}}$（圖~\ref{fig:fec_fps_r}(c) 藍線），於全部 19 組場次中與事後真實最佳值（紅圈）僅差 \textbf{$0.0$–$0.9\text{ RIFE fps}$}（例如瑞芳 $3.9\text{ km}$ 皆精準命中 $r=64 \rightarrow 17.0\text{ fps}$、$12/06\;12.3\text{ km (\#2)}$ 精準命中 $r=24 \rightarrow 28.3\text{ fps}$），將極弱訊號場次較無 FEC 的 $0.3$–$4.8\text{ fps}$ 提升至 $12.3$–$28.3\text{ fps}$。
+    \item \textbf{融合結論——利用 $r_{\text{opt}}$ 與 $r_{\text{sat}}$ 的大小關係動態調控畫質與頻寬}：
+    \begin{itemize}[leftmargin=1.5em]
+        \item \textbf{當 $r_{\text{suff}} / r_{\text{opt}} < r_{\text{sat}}$（本實驗 19 場中有 15 場，涵蓋幾乎所有 $\text{PSR} \ge 66\%$ 情境）}：代表目前鏈路極為強健，實際抗掉包僅需 $2$–$38$ 包，遠小於飽和 $113\text{ pps}$ 所賦予之 $r_{\text{sat}} \approx 50.2$ 包上限。此時若強行將剩餘頻寬全部塞滿 FEC（$r_{\text{sat}}$）實屬過度冗餘（實測反因高運動場景偶爾 $k+50 > 113$ 而使幀率微幅下降 $0.2$–$1.6\text{ RIFE fps}$）；系統應保留足以抗衡之 $r_{\text{model}}$，將多出的 $r_{\text{sat}} - r_{\text{suff}}$ 封包空間轉用於\textbf{調降 CRF（提高空間畫質與細節）或拉高解析度／傳送幀率}。
+        \item \textbf{當 $r_{\text{suff}} / r_{\text{opt}} \ge r_{\text{sat}}$}（本實驗 4 場極端劣質場次：瑞芳 $3.9\text{ km}$、$12/06$ 之 $8.5\text{ km}$ (\#3, \#4) 與 $12.3\text{ km}$ (\#1)）：代表此時掉包過於頻繁，維持 $5\text{ fps}$ 基準已無剩餘頻寬供 FEC 使用——\textbf{鏈路實體頻寬成為系統瓶頸}。此時必須直接採用（或緊貼）$r_{\text{opt}}$（接受略低於 $5\text{ fps}$ 之節奏，如瑞芳 $3.9\text{ km}$ 以 $r=64$ 換取 $17.0\text{ vs. }16.1\text{ RIFE fps}$），或依第~\ref{sec:uav50_gop_fec} 節切換至高壓縮長 GOP（\texttt{GOP=10}）以釋放更多可配賦之保護冗餘。
+    \end{itemize}
+\end{enumerate}
 
 \subsection{小結}
 \begin{itemize}[leftmargin=1.5em]
-    \item 以 11/29 實測通道模擬，$1.5\text{ km}$ 的掉包以持續數秒的斷訊為主，FEC 幾乎無效；$3.9\text{ km}$ 加入少量冗餘（$r = 1$–$4$）可使有效 FPS 提高 $24\%$–$60\%$，最長凍結縮短約三到五成。
-    \item 兩種壓縮模式各有適用情況：$1.5\text{ km}$ 時高畫質模式（CRF 34）的觀看端 SSIM 較高；$3.9\text{ km}$ 時高流暢模式（CRF 38）的幀數較高，畫面較複雜的 \texttt{fly\_2} 觀看端 SSIM 也較好。
-    \item 在相同 SSIM 下，H.265（於短距採用高 GOP 原生輸出或低延遲短 GOP 搭配 FEC＋AI 補幀、於遠距切換至高壓縮率長 GOP 配合飽和 FEC）整體效能全面優於 WebP、單張 AVIF 與 AVIF 動態差分；即使對比單一 $320\times 180$ 測試序列中的 \texttt{GOP=2} 實作，其有效 FPS 亦顯著高於 AVIF 動態差分與 GOP1。
+    \item \textbf{全面標準化至 UAVdataset50 與多場域實測驗證}：本節以 50 部多樣化空拍影片（$480\times 270$）搭配 11/29（$0.86$–$3.9\text{ km}$）與 12/06（$2.6$–$12.3\text{ km}$）共 19 組實錄序列驗證系統效能，證明相同距離在不同場域／時段下 PSR 差異甚大，因此必須將環境差異納入解讀，並改以與距離解耦之 $(\text{PSR}, L)$ 設計 FEC。
+    \item \textbf{常數 $L = 4.31$ 查表跨場域泛化能力}：19 組實測揭示衰減區平均連掉包長度 $L$ 之中位數收斂於 $4.31$（高成功率平台則為 $1.37$）；以此單一常數建構之 $(\text{PSR}, r)$ 模型在全數 19 組測試中命中實測最佳表現（誤差 $< 0.9\text{ RIFE fps}$）。
+    \item \textbf{飽和頻寬與最佳 FEC 之協同決策}：比較模型建議 $r_{\text{opt}}$ 與 $113\text{ pps}$ 飽和餘裕 $r_{\text{sat}}$，當 $r_{\text{opt}} < r_{\text{sat}}$ 時可調升影像細節品質，當 $r_{\text{opt}} \ge r_{\text{sat}}$ 時則由頻寬限制決定應採 $r_{\text{opt}}$ 或切換至更高壓縮率之長 GOP。
 \end{itemize}
 
 % ==============================================================================

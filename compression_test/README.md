@@ -10,12 +10,16 @@ This directory stores the scripts, numerical results, generated figures, verifie
 - [calibrate_codecs.py](scripts/calibrate_codecs.py): Fixed-preset calibration on 5 clips (`UAVdataset50/01, 10, 20, 30, 40.mp4`) at `480×270` (`1/4` of `1920×1080`).
 - [bench_uav50.py](scripts/bench_uav50.py): Full 50-video benchmark (`29,999` frames, stripped container headers) for **Table 4-1** (6 codecs) and initial fixed-CRF GOP sweep.
 - [run_matched_uav50_and_fec.py](scripts/run_matched_uav50_and_fec.py): Per-GOP Y-SSIM-matched (`Y-SSIM ≈ 0.821`) benchmark for both `30 fps` (`r=0`) and `5 fps` source intervals (`200 ms` step), plus paced `5 fps` **TX-Saturating RS FEC (`113 pkts/s`, `RIFE 6× → 30 fps`)** evaluation and **Theoretical QFD** distance–RSSI–PSR mapping.
-- [plot_uav50_results.py](scripts/plot_uav50_results.py) / [plot_matched_and_fec.py](scripts/plot_matched_and_fec.py): Generates all figures in `figures/` and `../report/images/`.
+- [gen_uav50_modes_and_visual.py](scripts/gen_uav50_modes_and_visual.py): Encodes `UAVdataset50` under `GOP=2` High-Smoothness (`CRF=36.0`) vs. High-Quality (`CRF=31.3`) modes and renders visual comparison strips.
+- [analyze_19traces_and_fec_opt.py](scripts/analyze_19traces_and_fec_opt.py): Analyzes consecutive packet loss length `L` across all **19 field recordings** (`11/29` Ruifang `3` traces + `12/06` `16` traces across `2.6–12.3 km`), builds the **constant-`L` (`4.31`) + `(PSR, r)` FEC optimization** lookup landscape, and evaluates `r_opt` vs. `r_sat` (`50.2 pkts/GOP`) on all 19 real traces.
+- [plot_uav50_results.py](scripts/plot_uav50_results.py), [plot_matched_and_fec.py](scripts/plot_matched_and_fec.py), & [plot_19traces_and_fec_opt.py](scripts/plot_19traces_and_fec_opt.py): Generate all figures in `figures/` and `../report/images/`.
 
 ### Results (`results/`)
 - [uav50_bench_results.json](results/uav50_bench_results.json): Table 4-1 (`UAVdataset50`, 6 codecs) and fixed `CRF=32` baseline GOP sweep.
 - [uav50_matched_and_fec_results.json](results/uav50_matched_and_fec_results.json): Per-GOP SSIM-matched `30 fps` (`r=0`) sweep, calibrated `5 fps` (`Y-SSIM ≈ 0.821`) **TX-Saturating FEC** benchmark, and theoretical QFD adaptive GOP curve.
 - [uav50_gop1_crf26_eval.json](results/uav50_gop1_crf26_eval.json): Supplemental `H.265 (GOP=1, CRF=26)` evaluation.
+- [uav50_gop2_crf36_smooth.json](results/uav50_gop2_crf36_smooth.json): `UAVdataset50` `H.265 (GOP=2, CRF=36)` High-Smoothness baseline (`avg=1,497.5 B`, `I=2,944.0 B`, `P=50.9 B`, `Y-SSIM=0.7346`).
+- [uav50_19traces_and_fec_opt.json](results/uav50_19traces_and_fec_opt.json): Burst-loss `L` statistics across 19 field traces (`PSR < 98%` degraded median `L = 4.31`, mean `4.63`; `PSR ≥ 98%` plateau mean `1.37`), `(PSR, L=4.31)` FEC optimization landscape, and real-trace `r_opt` vs. `r_sat = 50.2` comparison.
 - [uav50_raw_cache.json](results/uav50_raw_cache.json) & [uav50_matched_raw_cache.json](results/uav50_matched_raw_cache.json): Per-video cached frame sizes & Y-SSIMs across all 50 videos (`30 fps` and `5 fps`).
 
 ### Figures (`figures/` and mirrored to `../report/images/`)
@@ -23,6 +27,9 @@ This directory stores the scripts, numerical results, generated figures, verifie
 - [uav50_matched_gop_nofec.png](figures/uav50_matched_gop_nofec.png): SSIM-matched (`Y-SSIM ≈ 0.820`) `30 fps` `H.265` without FEC (`r=0`) across PSR `50%–100%` and `11/29` traces.
 - [uav50_5fps_tx_saturation_fec.png](figures/uav50_5fps_tx_saturation_fec.png): Verification of near-field TX headroom, `5 fps` TX-saturating RS FEC + `RIFE 6× (→ 30 fps)`, Gilbert ($L=4.21$) curves, and GOP block freeze latency.
 - [uav50_qfd_theoretical_adaptive_gop.png](figures/uav50_qfd_theoretical_adaptive_gop.png): **Purely Theoretical** QFD Distance/RSSI/PSR model and resulting adaptive H.265 GOP switching envelope.
+- [uav50_modes_visual.png](figures/uav50_modes_visual.png): Visual quality comparison (`Original` vs. `GOP=2 CRF=31.3 Quality` vs. `GOP=2 CRF=36.0 Smoothness`) on `UAVdataset50` (Section 4.2).
+- [uav50_19traces_env_L.png](figures/uav50_19traces_env_L.png): Site/environment PSR divergence (`11/29` vs. `12/06`, `19` runs) and consecutive packet-loss burst length `L` distribution (`L = 4.31` degraded median) (Section 6.5.1–6.5.2).
+- [uav50_fec_psr_l_and_rsat.png](figures/uav50_fec_psr_l_and_rsat.png): Constant-`L=4.31` `(PSR, r)` optimization landscape + `19`-trace `r_opt` vs. `r_sat` verification (`5 fps GOP=5 + RIFE 6×`) (Section 6.5.3–6.5.4).
 - *(Earlier un-matched CRF=32 baseline plots archived in `figures/`: [uav50_gop_sweep_curves.png](figures/uav50_gop_sweep_curves.png), [uav50_1129_traces_gop.png](figures/uav50_1129_traces_gop.png)).*
 
 ---
@@ -79,11 +86,11 @@ Because `libx265` CRF also scales with `-r 5` (`200 ms` delta), CRFs were re-cal
 3. **Modified AVIF (`CustomDiffAVIF`) Conclusion:** Retains lower MDU (`6,097.9 B`) than native `AV1 GOP=30` (`29,960.5 B`), but loses to all-intra `AVIF` (`5,262.0 B` vs. `5,610.2 B`) because it requires higher `Q` to compensate for motion-warping, SkyMask boundary losses, and `92.0%` full-frame resets across dynamic UAV flights.
 4. **QFD Adaptive GOP Framing — Purely Theoretical:** Treated strictly as a theoretical model mapping `RSSI → Distance → PSR` (using QFD's piecewise-linear knee-point equations, `D_knee ≈ 1,265 m` at `RSSI_knee = -55.4 dBm`, without claiming experimental verification of continuous RSSI-distance accuracy; experimental theory-vs-reality validation left for future work).
 
-### To Be Decided (Before Editing `report/專題報告書_v2.tex`)
-1. **Exact Adaptive GOP Switching Policy Thresholds under Theoretical QFD:**
-   - Because near-field survival is ~100% for all `GOP ≥ 2` under TX-saturating FEC, longer GOPs are unnecessary close in and add MDU buffer delay (`GOP=2`: `0.4s`, `GOP=5`: `1.0s`, `GOP=10`: `2.0s`).
-   - Proposed 3-zone theoretical schedule to confirm:
-     - **Near-field plateau ($D \le 1,265\text{ m}$ / $\text{RSSI} \ge -55.4\text{ dBm}$):** `GOP=2` or `GOP=3` (`0.4–0.6s` latency, `23%–35%` FEC, `27.8–29.0 RIFE fps`)
-     - **Mid-field transition ($1.3–2.5\text{ km}$ / $\text{RSSI} \approx -55.4\text{ to }-67.4\text{ dBm}$):** `GOP=5` (`1.0s` latency, `44.3%` FEC, `~24–29 RIFE fps`)
-     - **Far-field weak link ($D > 2.5\text{ km}$ / $\text{RSSI} < -67.4\text{ dBm}$):** `GOP=10` (`2.0s` latency, `51.9%` FEC inside single `226 ≤ 255` RS block, sustains `~19–25 RIFE fps` down to `3.8–4.2 km`; cap at `GOP=10` and avoid `GOP=30`).
-2. **Go-ahead to apply all finalized `UAVdataset50` text, tables, and figures into [report/專題報告書_v2.tex](../report/%E5%B0%88%E9%A1%8C%E5%A0%B1%E5%91%8A%E6%9B%B8_v2.tex) and recompile the PDF.**
+5. **Distance-Decoupled `(PSR, L=4.31)` Optimization & `r_opt` vs. `r_sat` Co-Design (Sections 6.5.1–6.5.4):**
+   - Across `19` field runs (`11/29` `0.86–3.9 km` + `12/06` `2.6–12.3 km`), PSR is non-proportional to distance across different sites/times (`4.9 km` at `99.32%`, `12.3 km #2` at `94.31%` vs. `8.5 km #4` at `45.43%`).
+   - Mean burst loss length in degraded runs (`PSR < 98%`, `n=10`) converges around **`median L = 4.31` (`mean = 4.63`)**, while `PSR ≥ 98%` runs (`n=9`) average **`L = 1.37`**.
+   - Lookup `r_model` computed strictly from `(PSR, L=4.31)` matches per-trace hindsight `r_opt` within **`0.0–0.9 RIFE fps`** across all 19 traces without knowing distance.
+   - Comparing sufficient/optimal FEC against `113 pps` saturating capacity (`r_sat = 50.2 pkts/GOP` at `avg_k = 63.2`): in `15/19` traces `r_suff < r_sat` (headroom can be reinvested to lower CRF / raise quality), whereas in `4/19` severe-interference traces (`11/29 3.9 km`, `12/06 8.5 km #3/#4`, `12/06 12.3 km #1`) `r_suff ≥ r_sat` signals a physical bandwidth bottleneck requiring `r_opt` or longer GOP (`GOP=10`).
+
+### Completed Milestones
+- Standardized Sections `4.1`–`4.4`, `6.2`, `6.3`, and `6.5.1`–`6.5.5` in [report/專題報告書_v2.tex](../report/%E5%B0%88%E9%A1%8C%E5%A0%B1%E5%91%8A%E6%9B%B8_v2.tex) onto `UAVdataset50` (`480×270`), unified `923 MHz` carrier frequency references, and recompiled [report/專題報告書_v2.pdf](../report/%E5%B0%88%E9%A1%8C%E5%A0%B1%E5%91%8A%E6%9B%B8_v2.pdf).
