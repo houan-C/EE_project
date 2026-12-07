@@ -51,9 +51,9 @@ def main():
     newl = [t for t in traces if "12/06" in t["location"]]
 
     axes[0].scatter([parse_km(t["distance"]) for t in ruif], [t["psr"] for t in ruif],
-                    s=85, marker="^", color="#c0392b", edgecolor="#2c3e50", zorder=5, label="11/29 瑞芳海岸（日間測試）")
+                    s=85, marker="^", color="#c0392b", edgecolor="#2c3e50", zorder=5, label="11/29 瑞芳海岸")
     axes[0].scatter([parse_km(t["distance"]) for t in newl], [t["psr"] for t in newl],
-                    s=75, marker="o", color="#2980b9", edgecolor="#2c3e50", zorder=5, label="12/06 新測試場（夜間低干擾，至 12.3 km）")
+                    s=75, marker="o", color="#2980b9", edgecolor="#2c3e50", zorder=5, label="12/06 福隆海岸（至 12.3 km）")
     for t in ruif:
         off_xy = (-32, -16) if "1.5" in t["distance"] else (8, -6)
         axes[0].annotate(f"{t['distance']}\n({t['psr']:.1f}%)", (parse_km(t["distance"]), t["psr"]),
@@ -64,7 +64,7 @@ def main():
                          bbox=dict(boxstyle="round,pad=0.22", facecolor="#ebf5fb", edgecolor="#2980b9", alpha=0.85))
     axes[0].set_xlabel("實測距離 (km)", fontsize=10.5)
     axes[0].set_ylabel("封包成功率 PSR (%)", fontsize=10.5)
-    axes[0].set_title("(a) 不同地點與時間點下：距離與 PSR 非線性單調關係", fontsize=11, fontweight="bold")
+    axes[0].set_title("(a) 不同測試場域下：距離與 PSR 非線性單調關係", fontsize=11, fontweight="bold")
     axes[0].set_xlim(0, 13.5)
     axes[0].set_ylim(38, 106)
     axes[0].grid(True, linestyle="--", alpha=0.45)
@@ -73,7 +73,7 @@ def main():
     axes[1].scatter([t["psr"] for t in ruif], [t["mean_L"] for t in ruif],
                     s=85, marker="^", color="#c0392b", edgecolor="#2c3e50", zorder=5, label="11/29 瑞芳海岸")
     axes[1].scatter([t["psr"] for t in newl], [t["mean_L"] for t in newl],
-                    s=75, marker="o", color="#2980b9", edgecolor="#2c3e50", zorder=5, label="12/06 新測試場")
+                    s=75, marker="o", color="#2980b9", edgecolor="#2c3e50", zorder=5, label="12/06 福隆海岸")
     axes[1].axvspan(98, 102, color="#2ecc71", alpha=0.10)
     axes[1].axvspan(40, 98, color="#f39c12", alpha=0.07)
     axes[1].axhline(L_rep, color="#e67e22", linestyle="--", linewidth=1.9,
@@ -88,12 +88,12 @@ def main():
     axes[1].grid(True, linestyle="--", alpha=0.45)
     axes[1].legend(fontsize=8.3, loc="upper right")
 
-    fig.suptitle("11/29 與 12/06 共 19 組外場實測序列分析：環境時間影響與連掉包長度 L 統計規律", fontsize=12, fontweight="bold", y=1.02)
+    fig.suptitle("11/29 瑞芳海岸與 12/06 福隆海岸共 19 組外場實測序列：環境影響與連掉包長度 L 規律", fontsize=12, fontweight="bold", y=1.02)
     plt.tight_layout()
     save_dual(fig, "uav50_19traces_env_L.png")
 
     # ------------------------------------------------------------------
-    # Fig B: Constant-L (PSR, r) Curves + L sensitivity + 19 Traces r_opt vs r_sat
+    # Fig B: Constant-L (PSR, r) Curves + L sensitivity + Constant r_sat≈50 Boost on 19 Traces
     # ------------------------------------------------------------------
     fig, axes = plt.subplots(2, 2, figsize=(13.6, 9.5))
 
@@ -109,13 +109,11 @@ def main():
                         label=f"PSR={float(p)*100:.0f}% (r_knee={rk}, r_opt={ropt})")
         axes[0, 0].scatter([ropt], [r_map[str(ropt)]["eff_rife_fps"]], s=55, color=p_colors[p], edgecolor="black", zorder=6)
 
-    axes[0, 0].axvline(r_sat, color="black", linestyle="--", linewidth=1.8, label=f"TX 飽和冗餘 r_sat ≈ {r_sat:.0f} (113 pps)")
-    axes[0, 0].axvspan(0, r_sat, color="#2ecc71", alpha=0.06)
-    axes[0, 0].axvspan(r_sat, 165, color="#e74c3c", alpha=0.06)
-    axes[0, 0].text(25, 4.0, "r_opt < r_sat\n存在頻寬餘裕\n可調低CRF升畫質", ha="center", fontsize=8.2, color="#1e8449",
-                    bbox=dict(boxstyle="round,pad=0.25", facecolor="white", alpha=0.85, edgecolor="#27ae60"))
-    axes[0, 0].text(84, 26.0, "r_opt > r_sat\n鏈路頻寬為瓶頸\n應採 r_opt 或高壓縮", ha="center", fontsize=8.2, color="#922b21",
-                    bbox=dict(boxstyle="round,pad=0.25", facecolor="white", alpha=0.9, edgecolor="#c0392b"))
+    axes[0, 0].axvline(r_sat, color="#145a32", linestyle="--", linewidth=2.2, label=f"實務單一定值 r_sat ≈ {r_sat:.0f} (113 - 63.2)")
+    axes[0, 0].axvspan(r_sat - 6, r_sat + 6, color="#27ae60", alpha=0.10)
+    axes[0, 0].text(114, 24.5, "單向傳輸無 RX 回傳\n無法動態查表 r(PSR)\n→ 改採飽和冗餘 r ≈ 50\n兼具近距無損與遠距峰值",
+                    ha="center", fontsize=8.3, color="#145a32",
+                    bbox=dict(boxstyle="round,pad=0.3", facecolor="white", alpha=0.92, edgecolor="#27ae60"))
     axes[0, 0].set_title(f"(a) 固定 L = {L_rep:.2f} 下各 PSR 之冗餘度 r vs RIFE 有效幀率 (GOP=5)", fontsize=11, fontweight="bold")
     axes[0, 0].set_xlabel("每個 GOP 附加 RS 冗餘封包數 r", fontsize=10)
     axes[0, 0].set_ylabel("RIFE 6× 有效輸出 FPS (上限 30)", fontsize=10)
@@ -131,7 +129,7 @@ def main():
         ys = [r_map[str(r)]["eff_rife_fps"] for r in rs]
         ropt = L_sens[lv]["0.85"]["r_opt"]
         axes[0, 1].plot(rs, ys, linewidth=2.0, color=l_colors[lv], label=f"L = {lv} (r_opt = {ropt})")
-    axes[0, 1].axvline(r_sat, color="black", linestyle="--", linewidth=1.6, label=f"r_sat = {r_sat:.0f}")
+    axes[0, 1].axvline(r_sat, color="#145a32", linestyle="--", linewidth=1.8, label=f"單一定值 r_sat ≈ {r_sat:.0f}")
     axes[0, 1].set_title("(b) 不同連掉包長度 L 對最佳化曲線之敏感度比較（PSR = 85%）", fontsize=11, fontweight="bold")
     axes[0, 1].set_xlabel("每個 GOP 附加 RS 冗餘封包數 r", fontsize=10)
     axes[0, 1].set_ylabel("RIFE 6× 有效輸出 FPS", fontsize=10)
@@ -145,38 +143,36 @@ def main():
     tx_idx = np.arange(len(tr_sorted))
     short_names = [f"{t['distance'].replace(' (#','#').replace(')','')} ({t['psr']:.0f}%)" for t in tr_sorted]
 
-    y_r0 = [t["fps5_g5_r0"]["rife_fps"] for t in tr_sorted]
-    y_rmod = [t["fps5_g5_rmodel"]["rife_fps"] for t in tr_sorted]
-    y_ropt = [t["fps5_g5_ropt"]["rife_fps"] for t in tr_sorted]
-    y_rsat = [t["fps5_g5_rsat"]["rife_fps"] for t in tr_sorted]
+    y_r0 = np.array([t["fps5_g5_r0"]["rife_fps"] for t in tr_sorted])
+    y_ropt = np.array([t["fps5_g5_ropt"]["rife_fps"] for t in tr_sorted])
+    y_rsat = np.array([t["fps5_g5_rsat"]["rife_fps"] for t in tr_sorted])
 
-    axes[1, 0].plot(tx_idx, y_r0, marker="x", linestyle=":", color="#7f8c8d", linewidth=1.7, label="無 FEC (r = 0)")
-    axes[1, 0].plot(tx_idx, y_rsat, marker="^", linestyle="--", color="#27ae60", linewidth=1.9, label=f"TX 飽和 FEC (r_sat ≈ {r_sat:.0f})")
-    axes[1, 0].plot(tx_idx, y_rmod, marker="s", color="#2980b9", linewidth=2.2, label=f"固定 L={L_rep:.2f} 查表最佳 r_model(PSR)")
-    axes[1, 0].plot(tx_idx, y_ropt, marker="o", linestyle="none", markersize=6.5, markerfacecolor="none", markeredgecolor="#c0392b", markeredgewidth=1.6, label="實測序列事後真實最佳 r_opt")
+    axes[1, 0].plot(tx_idx, y_r0, marker="x", linestyle=":", color="#7f8c8d", linewidth=1.8, label="無 FEC (r = 0)")
+    axes[1, 0].plot(tx_idx, y_rsat, marker="^", markersize=6.5, color="#27ae60", linewidth=2.4, label=f"單一固定飽和 FEC (r_sat ≈ {r_sat:.0f}，無須 RX 回傳)")
+    axes[1, 0].plot(tx_idx, y_ropt, marker="o", linestyle="none", markersize=6.8, markerfacecolor="none", markeredgecolor="#c0392b", markeredgewidth=1.6, label="理論上界（已知 PSR 事後最佳 r_opt）")
     axes[1, 0].set_xticks(tx_idx)
     axes[1, 0].set_xticklabels(short_names, rotation=45, ha="right", fontsize=7.5)
     axes[1, 0].set_ylabel("RIFE 6× 有效輸出 FPS", fontsize=10)
-    axes[1, 0].set_ylim(0, 32)
-    axes[1, 0].set_title("(c) 套用固定 L 模型查表 vs 實測最佳 r vs TX 飽和於 19 組實錄序列", fontsize=11, fontweight="bold")
+    axes[1, 0].set_ylim(0, 32.5)
+    axes[1, 0].set_title("(c) 19 組實錄序列下：單一固定 FEC (r_sat ≈ 50) 與無 FEC 及理論上界比較", fontsize=11, fontweight="bold")
     axes[1, 0].grid(True, linestyle="--", alpha=0.45)
     axes[1, 0].legend(fontsize=8.2, loc="lower right")
 
-    rsuff_vals = [t["fps5_g5_ropt"]["r_suff"] for t in tr_sorted]
-    rmod_vals = [t["fps5_g5_rmodel"]["r_model"] for t in tr_sorted]
-    bar_cols = ["#c0392b" if v >= r_sat else "#3498db" for v in rsuff_vals]
-    axes[1, 1].bar(tx_idx - 0.16, rsuff_vals, width=0.32, color=bar_cols, edgecolor="#2c3e50", label="實測門檻 r_suff（達 98% 極值）")
-    axes[1, 1].bar(tx_idx + 0.16, rmod_vals, width=0.32, color="#95a5a6", alpha=0.85, edgecolor="#2c3e50", label=f"理論查表 r_model(PSR, L={L_rep:.2f})")
-    axes[1, 1].axhline(r_sat, color="#27ae60", linestyle="--", linewidth=2.0, label=f"TX 飽和冗餘門檻 r_sat ≈ {r_sat:.0f}")
+    boost = np.maximum(0.0, y_rsat - y_r0)
+    axes[1, 1].bar(tx_idx, y_r0, width=0.62, color="#bdc3c7", edgecolor="#566573", label="無 FEC 基準 FPS (r = 0)")
+    axes[1, 1].bar(tx_idx, boost, bottom=y_r0, width=0.62, color="#2ecc71", edgecolor="#1e8449", label="加入固定 r ≈ 50 FEC 之淨幀率提升 (+FPS)")
+    for i_b, (b0, bg, tot) in enumerate(zip(y_r0, boost, y_rsat)):
+        if bg >= 5.0:
+            axes[1, 1].text(i_b, tot + 0.6, f"+{bg:.1f}", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#145a32")
     axes[1, 1].set_xticks(tx_idx)
     axes[1, 1].set_xticklabels(short_names, rotation=45, ha="right", fontsize=7.5)
-    axes[1, 1].set_ylabel("所需 RS 冗餘封包數 r", fontsize=10)
-    axes[1, 1].set_ylim(0, 102)
-    axes[1, 1].set_title("(d) 19 組實錄序列之 r_opt vs r_sat 判別（藍色可升畫質／紅色為頻寬瓶頸）", fontsize=11, fontweight="bold")
+    axes[1, 1].set_ylabel("RIFE 6× 有效輸出 FPS", fontsize=10)
+    axes[1, 1].set_ylim(0, 33.5)
+    axes[1, 1].set_title("(d) 固定飽和 FEC (r_sat ≈ 50) 對 19 組實測序列之幀率淨提升效果", fontsize=11, fontweight="bold")
     axes[1, 1].grid(axis="y", linestyle="--", alpha=0.45)
-    axes[1, 1].legend(fontsize=8.2, loc="upper right")
+    axes[1, 1].legend(fontsize=8.2, loc="upper left")
 
-    fig.suptitle("UAVdataset50 (480×270, 5 fps TX + RIFE 6×) 基於固定 L 與 PSR 之 FEC 最佳化及實錄驗證", fontsize=12.5, fontweight="bold", y=0.99)
+    fig.suptitle("UAVdataset50 (480×270, 5 fps TX + RIFE 6×) 基於固定 L 與 PSR 之單一固定 r_sat ≈ 50 FEC 實錄驗證", fontsize=12.5, fontweight="bold", y=0.99)
     plt.tight_layout(rect=[0, 0, 1, 0.96])
     save_dual(fig, "uav50_fec_psr_l_and_rsat.png")
     print("Generated uav50_19traces_env_L.png and uav50_fec_psr_l_and_rsat.png")
