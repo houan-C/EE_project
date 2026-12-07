@@ -35,7 +35,8 @@ This directory stores the scripts, numerical results, generated figures, verifie
 | `WebP (Q=15)` | 6,251.6 B | 6,251.6 B | 0.8203 | Intra-only baseline |
 | `AVIF (Q=34)` | 5,262.0 B | 5,262.0 B | 0.8236 | Best pure intra still-image compression |
 | `AV1 (GOP=30, CRF=55)` | 998.4 B | 29,960.5 B | 0.8225 | 30-frame MDU fragility under packet loss |
-| `CustomDiffAVIF (GOP=30, Q=35)` | 5,610.2 B | 6,097.9 B | 0.8280 | **92.0% full resets**; low MDU beats AV1 on blast radius, but needs higher `Q` to offset mask/warp losses, so loses to intra `AVIF` |
+| `CustomDiffAVIF (GOP=30, Q=34)` *(same-Q)* | 5,111.3 B | 5,565.9 B | 0.8178 | **91.8% resets**; `-2.9%` vs. `AVIF Q=34` at identical `Q`, but loses SSIM (`0.8178 < 0.8236`) due to mask/warp distortion |
+| `CustomDiffAVIF (GOP=30, Q=35)` *(SSIM-matched)* | 5,610.2 B | 6,097.9 B | 0.8280 | **92.0% full resets**; low MDU beats `AV1` (`29,960.5 B`), but higher `Q` to recover SSIM loses to intra `AVIF` (`5,262.0 B`) |
 | `H.265 (GOP=1, CRF=26)` | 6,157.5 B | 6,157.5 B | 0.8215 | Intra-only H.265 |
 | `H.265 (GOP=30, CRF=32)` | **800.9 B** | 24,023.1 B | 0.8206 | **7.0× smaller** than CustomDiffAVIF; large 30-frame MDU motivates FEC + GOP adaptation |
 

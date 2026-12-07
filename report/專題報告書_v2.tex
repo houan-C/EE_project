@@ -151,9 +151,9 @@
     \item \textbf{第一章　緒論}：說明研究動機、背景，以及系統面臨之技術挑戰與最終設計目標。
     \item \textbf{第二章　系統架構設計}：展示系統架構圖，概述發送端（TX）至接收端（RX）的流程，以及軟硬體協同運作之架構。
     \item \textbf{第三章　硬體射頻通訊與天線設計}：針對 $920\text{ MHz}$ 通訊頻段，詳述帶通濾波器之選用、功率放大器（PA）與低雜訊放大器（LNA）的微帶線阻抗匹配實作，以及為長距離通訊打造的 12 單元八木天線設計。
-    \item \textbf{第四章　發送端 (TX)：影像編碼演進與邊緣運算}：說明發送端從 WebP、單張 AVIF、AVIF 動態差分（含全局運動補償 GMC 與天空遮罩 Sky Mask）到 H.265 GOP1／GOP2 的編碼演進與選擇依據、H.265 GOP2 的兩種壓縮模式、封包層前向錯誤更正（FEC）之設計，以及結合 YOLOv10n 目標偵測與 AES-GCM 資安加密之封裝機制。
+    \item \textbf{第四章　發送端 (TX)：影像編碼演進與邊緣運算}：以 \texttt{UAVdataset50} 公開空拍資料集（$480\times 270$，剝除容器檔頭）比較 WebP、單張 AVIF、AV1 原生差分、自研 AVIF 動態差分與 H.265 不同 GOP 的單幀與最小獨立解碼單元（MDU）資料量特性，說明動態差分捨棄與採用 H.265 之原因、封包層前向錯誤更正（FEC）之 TX 飽和冗餘設計，以及 YOLOv10n 與 AES-GCM 資安加密封裝機制。
     \item \textbf{第五章　接收端 (RX)：AI 模型影像重建與人機介面}：說明地面站如何利用 TensorRT 雙引擎進行影像還原，探討 Real-ESRGAN 空間超解析度、RIFE 光流補幀、視訊增強管線順序分析與「關鍵幀 SR + 低解析度光流高階形變」混合加速模型之實作，並展示以 Qt Framework 開發之整合式人機監控介面。
-    \item \textbf{第六章　系統整合實驗與效能分析}：展示不同距離下之訊號強度（RSSI）與封包成功率，評估動態差分與 Sky Mask 的資料量節省、AI 重構與混合加速管線在 RTX 2060 TensorRT FP16 下之推論時間與畫質表現，並以瑞芳海岸逐封包實測之掉包序列，模擬 FEC 與實際影片傳輸之幀數與觀看品質。
+    \item \textbf{第六章　系統整合實驗與效能分析}：展示不同距離下之訊號強度（RSSI）與封包成功率，於 \texttt{UAVdataset50} 上比較「無 AI 補幀、無 FEC」與「$5\text{ fps}$ TX + RIFE $6\times$ + TX 飽和式 FEC」兩種架構下各 GOP 在隨機掉包、Gilbert 突發掉包及 11/29 瑞芳實測序列之存活率與有效幀率反轉機制，並提出純理論 QFD 自適應 GOP 切換架構；接續評估 AI 重構與混合加速管線在 RTX 2060 TensorRT FP16 下之推論效能，以及瑞芳海岸實測序列之實際觀看品質。
     \item \textbf{第七章　參考文獻}。
 \end{itemize}
 
@@ -353,58 +353,56 @@
 % ==============================================================================
 \chapter{發送端 (TX)：影像編碼演進與邊緣運算}
 
-發送端受限於載重與電池功耗，無法搭載耗能且重型的運算設備，所以本系統在 TX 端採用輕量化架構。影像編碼方式歷經 WebP、單張 AVIF、AVIF 動態差分到 H.265 的演進，最後在相同畫質下選定 H.265 GOP2，提供高畫質與高流暢兩種壓縮模式，並加上封包層前向錯誤更正（FEC），使影像在長距離連續掉包下仍能維持較高的幀數。
+發送端受限於載重與電池功耗，無法搭載耗能且重型的運算設備，所以本系統在 TX 端採用輕量化架構。影像編碼方式歷經 WebP、單張 AVIF、AVIF 動態差分（含與 AV1 原生差分對照）到 H.265 的演進。本章首先於公開空拍資料集 \texttt{UAVdataset50} 上比較各編碼器在等畫質條件下的單幀資料量與「最小獨立解碼單元資料量（Minimum Decodable Unit, MDU）」，進而說明選定 H.265 搭配封包層前向錯誤更正（FEC）與接收端混合 AI 增強管線、以及結合純理論 QFD 自適應 GOP 切換之設計依據。
 
 \section{影像編碼方案之演進與選擇}
-本系統的影像編碼方式共經過五個階段：WebP、單張 AVIF、AVIF 動態差分、H.265 GOP1 與 H.265 GOP2。為了公平比較，所有方案都在相同條件下評估：兩段空拍影片（\texttt{fly\_1}、\texttt{fly\_2}）縮為 $320\times 180$，調整各編碼器的品質參數，使整段影片的平均 SSIM 都固定在 $0.895$（AVIF 動態差分以接收端重建出來的畫面計算），再將每幀大小放進第~\ref{sec:fec_sim} 節的實測通道，以第~\ref{sec:fec_design} 節的 FEC 模擬每秒能成功解碼的幀數（有效 FPS）。結果如表~\ref{tab:codec_evolution}。
+本系統的影像編碼測試涵蓋六種配置：WebP（單張）、單張 AVIF、AV1 原生差分壓縮（\texttt{libaom-av1}, \texttt{GOP=30}）、自研 AVIF 動態差分（GMC + Sky Mask, \texttt{GOP=30}）、H.265（\texttt{GOP=1}）與 H.265（\texttt{GOP=30}）。為取代早期僅針對極少數懸停片段（\texttt{fly\_1}／\texttt{fly\_2}）的主觀測試，改採更具代表性且具連續機身運動的公開基準資料集 \textbf{UAVdataset50（共 50 部空拍影片，合計 29,999 幀）}。所有影片均按機載端預處理規則動態縮放為原始解析度的 $1/4$（即由 $1920\times 1080$ 降為 $480\times 270$，$30\text{ fps}$），並以全域固定編碼參數將各編碼器對齊至 \textbf{H.265 \texttt{CRF=32}（\texttt{GOP=30}）之資料集平均亮度結構相似性（$Y\text{-SSIM} \approx 0.822$）}。
+
+為確保比較聚焦於編碼演算法本身的壓縮率而非封裝格式差異，本實驗統一剝除接收端可依固定協定參數重建之容器與冗餘標頭：WebP 扣除 20-byte RIFF／VP8 檔頭；單張 AVIF 與自研差分 AVIF 提取 \texttt{mdat} 內純 AV1 OBU 位元流（動態差分補丁保留 $6\text{ B}$ 位移座標，全畫格重置則為 $0\text{ B}$）；AV1 與 H.265 關閉重複標頭及編碼器 SEI 資訊（\texttt{info=0:repeat-headers=0}），並以 \texttt{ffprobe} 量測純淨封包酬載大小。本節略去易受通道設定牽動的有效幀率（將於第~\ref{sec:uav50_gop_fec} 節搭配掉包模型與 FEC 詳述），僅列出衡量編碼效能的兩個關鍵指標：\textbf{平均每幀資料量（Bytes）}與\textbf{最小獨立解碼單元資料量（MDU, Bytes）}——後者定義為「在完全不參考先前封包下，成功獨立解出該畫面群（1 個 GOP）所需累積之總位元組數」。結果彙整如表~\ref{tab:codec_evolution} 與圖~\ref{fig:codec_mdu_cmp}。
 
 \begin{table}[H]
     \centering
     \small
-    \caption{各階段編碼方式在 SSIM 0.895 下之比較（FPS 為 \texttt{fly\_1}／\texttt{fly\_2}，各取最佳冗餘包數 $r$）}
+    \caption{UAVdataset50（50 部影片、29,999 幀、$480\times 270$，已剝除容器檔頭）各編碼演算法比較}
     \label{tab:codec_evolution}
     \resizebox{\textwidth}{!}{%
-    \begin{tabular}{@{}clccc@{}}
+    \begin{tabular}{@{}clcccc@{}}
         \toprule
-        階段 & 編碼方式 & 平均每幀大小（\texttt{fly\_1}／\texttt{fly\_2}） & 1.5 km 有效 FPS & 3.9 km 有效 FPS \\ \midrule
-        1 & WebP（v1.0） & 631 B／1,346 B & 27.2／15.2 & 14.0／6.5 \\
-        2 & 單張 AVIF（v2.0） & 726 B／1,375 B & 25.9／14.7 & 11.5／6.3 \\
-        3 & AVIF 動態差分（v3.x） & 494 B／1,109 B & 21.5／19.1 & 10.1／9.2 \\
-        4 & H.265 GOP1 & 429 B／1,167 B & 27.6／17.1 & 15.9／7.3 \\
-        5 & \textbf{H.265 GOP2（採用）} & \textbf{230 B／624 B} & \textbf{28.2／27.1} & \textbf{20.1／13.8} \\ \bottomrule
+        階段 & 編碼方式（全域參數設定） & 平均每幀大小 (Bytes) & 最小獨立解碼單元 MDU (Bytes) & 平均 $Y$-SSIM & 備註 \\ \midrule
+        1 & WebP（單張，\texttt{Q=15}） & 6,251.6 & 6,251.6 & 0.8203 & 幀內獨立解碼 \\
+        2 & 單張 AVIF（\texttt{Q=34, speed=10}） & 5,262.0 & 5,262.0 & 0.8236 & 最佳純靜態單幀壓縮 \\
+        3a & AV1 原生差分（\texttt{GOP=30, CRF=55}） & 998.4 & 29,960.5 & 0.8225 & 30 幀高依賴 MDU \\
+        3b & 自研動態差分 AVIF（\texttt{GOP=30, Q=35}） & 5,610.2 & 6,097.9 & 0.8280 & 全景重置率 \textbf{92.0\%}（同 \texttt{Q=34} 時為 5,111.3 B） \\
+        4 & H.265（\texttt{GOP=1, CRF=26}） & 6,157.5 & 6,157.5 & 0.8215 & 全關鍵幀獨立解碼 \\
+        5 & \textbf{H.265（\texttt{GOP=30, CRF=32}）} & \textbf{800.9} & 24,023.1 & 0.8206 & \textbf{單幀最小}（僅 AVIF 之 15\%）；高 MDU 需搭配短 GOP／FEC \\ \bottomrule
     \end{tabular}%
     }
 \end{table}
 
-表中 AVIF 動態差分的每幀大小為總資料量除以全部來源幀數（略過不傳的幀以 0 計），其 FPS 為畫面更新次數，其中多數更新只是局部的 BBOX 區域；其餘方案每次更新都是完整畫面。各階段的演進說明如下：
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{WebP $\rightarrow$ 單張 AVIF}：兩者都是逐張壓縮的靜態影像格式，每張都能獨立解碼，掉了一張不會影響下一張。本團隊先前以 BD-rate 比較 JPG、WebP 與 AVIF，AVIF 的 BD-rate 為 $-45.16\%$、WebP 為 $-24.97\%$（皆相對於 JPG），壓縮效率較佳，因此改用 AVIF。然而在本報告統一的條件下（$320\times 180$、SSIM $0.895$、AVIF 編碼速度 \texttt{speed=10}），單張 AVIF 並沒有比 WebP 小（\texttt{fly\_1} 多約 $15\%$、\texttt{fly\_2} 多約 $2\%$）。主要原因是 AVIF 每張影像都帶有較大的固定檔頭：以一張 $16\times 16$ 的純色影像測試，WebP 檔案為 $44\text{ bytes}$，AVIF 為 $306\text{ bytes}$，相差約 $260\text{ bytes}$。在高壓縮率下，每幀只有約 $600$–$1,400\text{ bytes}$，這段固定開銷就佔了相當比例，抵消了 AVIF 在影像資料本身的壓縮優勢；在壓縮率較低、每張影像較大時，檔頭佔的比例變小，AVIF 的壓縮效率才會明顯優於 WebP。
-    \item \textbf{單張 AVIF $\rightarrow$ AVIF 動態差分}：空拍畫面中相鄰兩幀大部分相同，因此改為只傳送有變化的區域（詳見第~\ref{sec:avif_diff} 節）。在相同 SSIM 下，每幀平均資料量比單張 AVIF 少 $32\%$（\texttt{fly\_1}）與 $19\%$（\texttt{fly\_2}）。
-    \item \textbf{AVIF 動態差分 $\rightarrow$ H.265}：H.265 的 P 幀同樣只編碼與前一幀的差異，但由編碼器在區塊層級完成，不需要另外偵測前景與貼回背景。在相同 SSIM 下，H.265 GOP1 的資料量已與 AVIF 動態差分相近，GOP2 只有其一半左右。此外，無人機持續移動時，動態差分的前景框常超過畫面的 $75\%$ 而改送整張畫面（以全部來源幀計，\texttt{fly\_1} 約 $35\%$、\texttt{fly\_2} 約 $61\%$ 為整張畫面），節省效果有限。
-    \item \textbf{GOP1 $\rightarrow$ GOP2}：GOP2 以 I、P 兩幀為一組，每兩幀只有一張完整的 I 幀，相同 SSIM 下平均每幀資料量約為 GOP1 的一半，在 $1.5\text{ km}$ 與 $3.9\text{ km}$ 的有效 FPS 都是五個方案中最高的。
-\end{itemize}
-
-為確認 H.265 GOP2 與 AVIF 動態差分的比較不只適用於這一份實測序列，另以 Gilbert 模型（平均連續掉包 $4.21$ 包，與 $3.9\text{ km}$ 實測相同）產生封包成功率 $20\%$–$100\%$ 的通道，兩者在每個成功率下各自取最佳 $r$（$r \le 15$）比較，結果如圖~\ref{fig:gop2_vs_avif}。在 $20\%$–$100\%$ 的範圍內，GOP2 的 FPS 皆高於 AVIF 動態差分；只有 \texttt{fly\_2} 在隨機掉包、成功率 $10\%$ 時 AVIF 略高（$0.34$ 對 $0.13\text{ fps}$），但此時兩者都已幾乎無法觀看。
-
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.85\textwidth]{report/images/image13.png}
-    \caption{不同封包成功率下 H.265 GOP2 與 AVIF 動態差分之 FPS（各成功率取最佳 $r$）}
-    \label{fig:gop2_vs_avif}
+    \includegraphics[width=0.95\textwidth]{report/images/uav50_table41_mdu.png}
+    \caption{UAVdataset50 各編碼演算法平均單幀資料量與最小獨立解碼單元資料量（MDU）比較}
+    \label{fig:codec_mdu_cmp}
 \end{figure}
 
-綜合以上結果，本系統最後採用 H.265 GOP2，提供第~\ref{sec:h265_enc} 節的兩種壓縮模式，並以第~\ref{sec:fec_design} 節的封包層 FEC 對抗長距離的連續掉包。
+由表~\ref{tab:codec_evolution} 與圖~\ref{fig:codec_mdu_cmp} 可歸納出決定本系統編碼路線的三大核心物理結論：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{WebP $\rightarrow$ 單張 AVIF（剝除容器後重現真實優勢）}：在剝除近 $260$–$300\text{ B}$ 之 ISOBMFF 檔頭後，單張 AVIF（$5,262.0\text{ B}$）確實優於 WebP（$6,251.6\text{ B}$，節省 $15.8\%$）與 H.265 \texttt{GOP=1}（$6,157.5\text{ B}$），驗證其靜態幀內編碼效率居冠。
+    \item \textbf{自研動態差分 AVIF 之定位與極限}：在相同壓縮參數（\texttt{Q=34}）下，自研動態差分因引入背景位移對齊與遮罩略過而略省位元（平均 $5,111.3\text{ B}$、MDU $5,565.9\text{ B}$，低於單張 AVIF \texttt{Q=34} 的 $5,262.0\text{ B}$），且其 MDU（$6,097.9\text{ B}$）明顯小於原生 \texttt{AV1 GOP=30}（$29,960.5\text{ B}$），理論上能限縮掉包連坐範圍；然而，天空遮罩略過與畫面仿射平移／雙線性形變所帶來的有損計算誤差（\texttt{Q=34} 時 $Y$-SSIM 降為 $0.8178$）迫使編碼器須調高畫質至 \texttt{Q=35} 方可補回相同 SSIM，導致其實際資料量（$5,610.2\text{ B}$）反而在等畫質下敗給單張 AVIF，更因真實 UAV 飛行視角劇烈移動觸發高達 $92.0\%$ 的 $>75\%$ 全景重置，完全無法與成熟幀間演算法抗衡。
+    \item \textbf{H.265 壓縮優勢與「低平均大小 vs. 高 MDU」之雙面刃}：原生 H.265（\texttt{GOP=30}）直接以編碼器內建之區塊級運動估測達到平均每幀僅 \textbf{$800.9\text{ B}$}（較單張 AVIF 節省 $84.8\%$、較自研差分 AVIF 節省 $85.7\%$），亦小於即時設定下之 \texttt{libaom-av1}（$998.4\text{ B}$）。然而圖~\ref{fig:codec_mdu_cmp}(b) 亦揭示了低平均位元組背後的潛在陷阱：在 \texttt{GOP=30} 下，單一最小獨立解碼單元高達 \textbf{$24,023.1\text{ B}$}（相當於逾 $108$ 個 $222\text{ B}$ RF 封包）。當無線鏈路存在非 $100\%$ 封包成功率時，一旦其中單一封包遺失即可能牽連該 GOP 後續所有依賴影格無法解碼，反而重挫接收端有效幀率。這正是本系統必須壓低 GOP 或搭配封包層飽和 FEC 保護的核心原因——關於 GOP 長度對抗隨機／Gilbert 突發掉包之精細權衡，以及結合接收端 AI 補幀後發生的策略反轉，將於第~\ref{sec:uav50_gop_fec} 節進行完整量化驗證。
+\end{itemize}
 
 \section{H.265 編碼}
 \label{sec:h265_enc}
-H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zerolatency} 調校，以降低機載端的運算量與編碼延遲。輸入影像先以 \texttt{INTER\_AREA} 縮為 $320\times 180$，GOP 長度設為 2（I、P 交替，不使用 B 幀，並關閉場景切換偵測），每一組 I+P 都能獨立解碼，某一組遺失不會影響後續畫面。
+H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zerolatency} 調校，以降低機載端的運算量與編碼延遲。輸入影像先以 \texttt{INTER\_AREA} 縮為原始解析度之 $1/4$（第~\ref{sec:uav50_gop_fec} 節基準實驗為 $480\times 270$；實地 FEC 驗證架構為 $320\times 180$），並關閉 B 幀與場景切換偵測（\texttt{bframes=0:scenecut=0}），確保每個 GOP 皆以含完整參數集（VPS/SPS/PPS）的 I 幀開頭而能獨立解碼，某一組遺失不會影響後續 GOP。
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{畫質控制}：以 CRF（Constant Rate Factor）控制畫質。CRF 固定時，編碼器會依畫面內容自動分配位元數：畫面越複雜，每幀資料量越大，畫質（SSIM）也會隨影片內容而不同，因此 SSIM 無法直接設定，只能在編碼後量測。
-    \item \textbf{關閉編碼器資訊}：\texttt{x265} 預設會在每個關鍵幀寫入一段編碼器資訊（SEI），每次約 $2.3\text{ KB}$，解碼時用不到。GOP2 每兩幀就有一個關鍵幀，此資訊會比影像本身還大，因此以 \texttt{info=0} 關閉。
-    \item \textbf{與 FEC 的搭配}：P 幀依賴前一張 I 幀，因此以 I+P 兩幀為一個 FEC 區塊，兩幀一起還原或一起遺失（見第~\ref{sec:fec_design} 節）。
+    \item \textbf{畫質控制與 GOP-CRF 相依性}：以 CRF 控制感知畫質。實驗確認在固定 CRF 下，\texttt{x265} 會因 GOP 長度與目標幀率不同而改變 I／P 幀量化偏移（如 \texttt{GOP=1} 與 \texttt{GOP=2} 在相同 CRF 下的實際 SSIM 並不相同），因此在進行跨 GOP 比較或自適應切換時須依各 GOP 分別校準 CRF（詳見第~\ref{sec:uav50_gop_fec} 節）。
+    \item \textbf{關閉編碼器資訊}：\texttt{x265} 預設會在每個關鍵幀寫入約 $2.3\text{ KB}$ 的 SEI 編碼器資訊（解碼無用）。在短 GOP（如 GOP 2）下此標頭甚至大於影格本身，因此實作與評測皆以 \texttt{info=0} 關閉。
+    \item \textbf{GOP 區塊化與 FEC 協同}：同一個 GOP 內的 $G$ 幀打包為單一抹除碼（FEC）區塊共同傳輸與保護（見第~\ref{sec:fec_design} 節）。
 \end{itemize}
 
-\textbf{兩種壓縮模式}：由於畫質與幀數無法兼得，本系統以兩個固定的 CRF 值定義兩種壓縮模式（表~\ref{tab:h265_modes}）：「高畫質模式」（CRF 34）保留較多細節；「高流暢模式」（CRF 38）每幀資料量約為高畫質模式的 $60\%$，以換取較高的幀數。同一個 CRF 下，畫面較複雜的 \texttt{fly\_2} 每幀資料量較大、SSIM 也較低，例如 CRF 34 時 \texttt{fly\_1} 的 SSIM 為 $0.927$、\texttt{fly\_2} 為 $0.909$。圖~\ref{fig:h265_visual} 為兩種模式的畫面比較：高流暢模式下遠處建物與路面細節明顯較模糊；高畫質模式較清楚，但畫面中較小的目標（例如 \texttt{fly\_2} 路上騎腳踏車的人）在兩種模式下都不易辨識。兩種模式在不同距離下的表現見第~\ref{sec:fec_sim} 節。
+於早期 $320\times 180$ 實地鏈路驗證（第~\ref{sec:fec_sim} 節）中，本系統先以固定 GOP 2 並定義「高畫質（CRF 34）」與「高流暢（CRF 38）」兩種模式驗證可行性（表~\ref{tab:h265_modes}、圖~\ref{fig:h265_visual}）；後續並於第~\ref{sec:uav50_gop_fec} 節進一步擴展至多 GOP 與 $5\text{ fps}$ AI 協同之飽和 FEC 策略分析。
 
 \begin{table}[H]
     \centering
@@ -427,100 +425,15 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
     \label{fig:h265_visual}
 \end{figure}
 
-\section{AVIF 動態差分編碼}
+\section{AVIF 動態差分編碼（架構回顧與淘汰結論）}
 \label{sec:avif_diff}
-本節說明編碼演進第三階段所使用的 AVIF 動態差分編碼，其與 H.265 的比較見第~4.1 節。為達成極限頻寬壓縮，TX 端導入了以下輕量化的背景動態差分提取演算法：
+為嘗試突破靜態逐幀壓縮之頻寬瓶頸，本研究前期曾實作以單張 AVIF 為基底的「全局運動補償（GMC）＋ 天空遮罩（Sky Mask）」局部動態差分編碼演算法。其核心流程依序為：(1) 擷取 Shi-Tomasi 地面角點並以 Lucas-Kanade 稀疏光流法搭配 RANSAC 仿射變換與 EMA 平滑濾波（$\alpha=0.3$–$0.4$）估算全域相機位移 $(dx, dy)$，將接收端既有背景進行仿射對齊 $\widetilde{I}_{\text{bg}}$；(2) 於 HSV 色彩空間結合影像上方 $40\%$–$70\%$ 高度先驗權重建立 Sky Mask，區分地面低門檻（$T_{\text{ground}} \ge 15$）與天空高門檻（$T_{\text{sky}}=50$）以避免雲層微動誤報；(3) 僅裁切含動態目標之 Bounding Box 區域編碼為 AVIF 補丁與 $6\text{ B}$ 位移座標發送，當更新面積超過全畫面 $75\%$ 或間隔達預設上限時觸發全畫格重置。
 
-\subsection{全局運動補償 (GMC) 與相機位移估算}
-空拍過程中無人機的移動會導致「全畫面背景都在位移」，若直接進行影格相減，會誤判整張影像都在變化。因此，系統必須先求得相機的全局運動向量，將歷史背景進行位移對齊。
-
-\begin{enumerate}[leftmargin=1.5em]
-    \item \textbf{灰階前處理與亮度恆定假設}：
-    為降低傳送端的運算負載，輸入影像會先進行灰階化處理，將三通道（RGB）壓縮為單通道亮度，讓資料量降低 $66\%$。此外，光流法的核心是基於\textbf{亮度恆定假設}，即空間中同一物體在極短時間內其灰階強度維持不變：
-    \begin{equation}
-        I(x,y,t) = I(x+\Delta x, y+\Delta y, t+\Delta t).
-    \end{equation}
-    經一階泰勒展開後，可推導出光流約束方程式：
-    \begin{equation}
-        I_x u + I_y v + I_t = 0,
-    \end{equation}
-    其中 $I_x, I_y, I_t$ 分別為影像對空間座標與時間之偏微分，而 $(u, v)$ \textbf{為單一像素點的局部移動速度向量}。然而，單一方程式無法解出 $(u, v)$ 兩個未知數。
-
-    \item \textbf{局部特徵解與 Lucas-Kanade 演算法}：
-    為解決上述方程式，且避免「全畫面都在計算」這個耗時的問題，系統採用 Shi-Tomasi 角點偵測演算法，僅提取影像中具備高辨識度（如角落、邊緣）的「特徵點」。接著，利用 \textbf{Lucas-Kanade (LK) 稀疏光流法}，假設特徵點周圍局部視窗內的像素皆具有相同的移動速度，藉由最小平方法解出該特徵點的位移向量 $(u_i, v_i)$。據此，我們可以得到前一幀特徵點 $(x_i, y_i)$ 在當前幀的新位置：
-    \begin{equation}
-        (x'_i, y'_i) = (x_i + u_i, y_i + v_i).
-    \end{equation}
-
-    \item \textbf{RANSAC 仿射矩陣估計與全局相機位移 $(dx, dy)$}：
-    上述 LK 演算法求出的是「各個特徵點的局部位移」，但這些位移主要是由\textbf{鏡頭（無人機）本身的運動}所引起。為了將局部的 $(x_i, y_i) \rightarrow (x'_i, y'_i)$ 轉換關係統整為代表相機全域運動的數學模型，系統引入了二維仿射變換矩陣（Affine Transformation Matrix）：
-    \begin{equation}
-        \begin{bmatrix} x' \\ y' \end{bmatrix}
-        =
-        \begin{bmatrix} a & b \\ c & d \end{bmatrix}
-        \begin{bmatrix} x \\ y \end{bmatrix}
-        +
-        \begin{bmatrix} dx \\ dy \end{bmatrix}.
-    \end{equation}
-    在此矩陣中，$\begin{bmatrix} a & b \\ c & d \end{bmatrix}$ 代表相機的微小旋轉與縮放，而 $\begin{bmatrix} dx \\ dy \end{bmatrix}$ \textbf{就是我們要求的相機全局平移向量}。為剔除移動中前景物體產生的異常特徵點，系統結合了 \textbf{RANSAC（隨機抽樣一致演算法）}，透過多輪迭代與投票，從眾多特徵點中計算出最能代表「靜態背景」的最佳仿射矩陣，從而精準擷取出相機的真正\textbf{全域位移量} $(dx, dy)$。
-
-    \item \textbf{EMA 指數移動平均平滑與全域累積位移}：
-    為避免某一幀因光影閃爍或 LK 演算法誤差跳出異常大的位移量 $(dx, dy)$，系統導入了\textbf{指數移動平均（EMA, Exponential Moving Average）濾波器}進行防抖處理：
-    \begin{equation}
-        V_{\text{smooth}}(t) = \alpha \cdot V_{\text{current}}(t) + (1 - \alpha) \cdot V_{\text{smooth}}(t - 1).
-    \end{equation}
-    實作中將平滑權重設定為 $\alpha = 0.3$，確保相機位移的更新能溫和地向新目標靠攏，平衡歷史運動慣性與當前感測數據。同時，TX 端在背景對齊時會維護全域累積位移量：
-    \begin{equation}
-        \texttt{total\_camera\_dx} \mathrel{+}= \texttt{smooth\_flow\_dx}.
-    \end{equation}
-    此機制如同狀態備份，確保若長距離傳輸偶發遺失單一影格時，接收端（RX）能透過全域累積座標重新對齊背景，防止誤差無限疊加。
-\end{enumerate}
-
-\subsection{色彩與高度先驗天空遮罩 (Sky Mask)}
-在空拍無人機的畫面中，天空區域佔據大部分，但雲彩受風向與光影影響極易產生細微偽動態，若進行傳輸將白白耗費本就有限的頻寬。系統在 \textbf{HSV 色彩空間}中分離色相（Hue）、飽和度（Saturation）與明度（Value），藉此有效辨識各種天氣下的天空：
+然而，經第~4.1 節於 \texttt{UAVdataset50} 全面評測後，本系統最終決定將此演算法降為過渡方案並全面轉向原生 H.265，原因如下：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{陰天／灰白雲層}：以低飽和度與高明度特徵定義，條件為 $S < 80$ 且 $V > 140$。
-    \item \textbf{晴朗藍天}：鎖定藍色色相區間（$H \in [100, 130]$）。
+    \item \textbf{優勢（較低 MDU 與同 \texttt{Q} 下小幅節流）}：相較於原生 \texttt{AV1 GOP=30}（MDU 高達 $29,960.5\text{ B}$），自研動態差分保有較小的最小獨立解碼單元（\texttt{Q=35} 下 MDU 為 $6,097.9\text{ B}$），且於相同品質設定（\texttt{Q=34}）下平均每幀為 $5,111.3\text{ B}$，確實優於單張 \texttt{AVIF Q=34}（$5,262.0\text{ B}$）。
+    \item \textbf{劣勢（補償後反敗於全幀 AVIF，且大幅落後 H.265）}：由於天空遮罩跳過細節、背景仿射形變平移與雙線性插值會引入額外有損重建失真，使 \texttt{Q=34} 下的平均 $Y$-SSIM 跌至 $0.8178$（低於單張 AVIF 的 $0.8236$）。為追平相同 $Y$-SSIM 而將品質升至 \texttt{Q=35} 後，每幀資料量膨脹至 $5,610.2\text{ B}$，不僅在同畫質下反輸單張全幀 AVIF，在無人機持續移動場景更因 $92.0\%$ 影格觸發 $>75\%$ 全景重置，使其位元率高達 \texttt{H.265 GOP=30}（$800.9\text{ B}$）的 $7.0$ 倍。
 \end{itemize}
-為避免地面相似顏色的物件（如白色車頂、藍色鐵皮屋）被誤判為天空，進一步引入\textbf{高度先驗權重矩陣（Position Prior）}：
-\begin{equation}
-    W_{\text{sky}}(y) =
-    \begin{cases}
-        1.0, & \dfrac{y}{H} \le 0.40 \quad (\text{頂部 } 40\%\text{ 完全信任為天空}) \\[6pt]
-        1.0 - \dfrac{\frac{y}{H} - 0.40}{0.30}, & 0.40 < \dfrac{y}{H} \le 0.70 \quad (\text{權重隨高度遞減}) \\[6pt]
-        0.0, & \dfrac{y}{H} > 0.70 \quad (\text{底部 } 30\%\text{ 強制判定非天空})
-    \end{cases}
-\end{equation}
-其中 $y$ 為垂直像素座標，$H$ 為影像總高度，且此天空遮罩會每 30 幀更新一次以降低開銷。
-
-\subsection{地面與天空分離閾值及局部動態差分提取}
-在完成 GMC 運動對齊與 Sky Mask 計算後，系統會計算當前影格 $I_t(x, y)$ 與經位移補償之歷史背景 $\widetilde{I}_{\text{bg}}(x, y)$ 的絕對差分矩陣：
-\begin{equation}
-    D(x, y) = \big| I_t(x, y) - \widetilde{I}_{\text{bg}}(x, y) \big|.
-\end{equation}
-
-\begin{enumerate}[leftmargin=1.5em]
-    \item \textbf{分離式自適應雙閾值二值化}：為解決「地面目標微小易漏檢，而天空補償誤差易誤報」的矛盾，系統在不同區域採用分離的判定門檻值：
-    \begin{equation}
-        M(x, y) =
-        \begin{cases}
-            255, & \text{if } (x, y) \in \text{Sky} \text{ 且 } D(x, y) > T_{\text{sky}} \; (T_{\text{sky}} = 50) \\
-            255, & \text{if } (x, y) \in \text{Ground} \text{ 且 } D(x, y) > T_{\text{ground}} \; (T_{\text{ground}} = 15) \\
-            0, & \text{otherwise}
-        \end{cases}
-    \end{equation}
-    \begin{itemize}[leftmargin=1.5em]
-        \item \textbf{地面敏感閾值（$T_{\text{ground}} = 15$）}：降低門檻，確保遠處如行人等小面積微弱動態目標能被靈敏捕捉。
-        \item \textbf{天空抑制閾值（$T_{\text{sky}} = 50$）}：大幅拉高門檻，忽略因光影變化在天空引起的微小補償殘差。
-    \end{itemize}
-
-    \item \textbf{輪廓篩選與補丁式 AVIF 編碼}：二值化遮罩經輪廓提取後，進行以下邏輯判斷：
-    \begin{itemize}[leftmargin=1.5em]
-        \item \textbf{雜訊過濾}：計算各輪廓包覆面積，濾除面積過小的零星雜訊點。
-        \item \textbf{全影格重置保護}：若動態 Bounding Box 面積總和超過全畫面之 \textbf{75\%}，或累計間隔達 \textbf{180 幀}，系統強制觸發傳送一張完整的 Full AVIF Keyframe，以重新校準全域背景。
-        \item \textbf{局部補丁編碼}：對於合格之動態目標，系統僅將該 Bounding Box 範圍內之原始彩色區域進行裁切，打包成獨立的 AVIF 影像區塊發送。接收端接收後，只需將解碼出的區塊疊加至已經對齊的背景座標上，就可以在較低的資料量下完整還原動態場景。
-    \end{itemize}
-\end{enumerate}
 
 \section{封包層前向錯誤更正（FEC）設計}
 \label{sec:fec_design}
@@ -530,7 +443,7 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
     \item \textbf{區塊劃分}：H.265 GOP2 以 I+P 兩幀為一個區塊；GOP1、WebP 與單張 AVIF 以一幀為一個區塊；AVIF 動態差分以每次送出的一張整張畫面或局部區塊為一個區塊。
     \item \textbf{資料包數}：$k = \lceil (\text{幀大小} + 40) / 222 \rceil$，其中 $40\text{ bytes}$ 為每幀的標頭（$12\text{ bytes}$）與 AES-GCM 開銷（$28\text{ bytes}$），$222\text{ bytes}$ 為每個 $230\text{ bytes}$ 封包扣除封包標頭後可用的資料量。以 GOP2 為例，高畫質模式（CRF 34）下 \texttt{fly\_1} 每個區塊約 6 包、\texttt{fly\_2} 約 8 包；高流暢模式（CRF 38）下則分別約 4 包與 5 包。
     \item \textbf{發送排程}：通道每秒可送 113 包。發送端只送最新的區塊，前一個區塊尚未送完時拍到的畫面會被直接捨棄，避免延遲累積。
-    \item \textbf{冗餘包數 $r$ 的選擇}：$r$ 越大，區塊越不容易遺失，但每個區塊佔用的時間越長，每秒能送出的區塊越少。第~6.5.3 節的模擬顯示，$1.5\text{ km}$ 幾乎不需要冗餘，$3.9\text{ km}$ 的最佳 $r$ 為 2–4。
+    \item \textbf{冗餘包數 $r$ 的選擇與頻寬飽和策略}：$r$ 越大，區塊越不容易遺失，但每個區塊佔用的時間越長。於第~6.5.3 節 $320\times 180$、$30\text{ fps}$ 實地測試中，$1.5\text{ km}$ 幾乎不需要額外冗餘，$3.9\text{ km}$ 的最佳 $r$ 為 2–4；而當第~\ref{sec:uav50_gop_fec} 節結合接收端 RIFE 補幀將 TX 目標降至 $5\text{ fps}$ 時，則進一步採用將未用頻寬全數填滿 RS 冗餘包（飽和至 $113\text{ pkts/s}$）之設計，兼顧近場滿幀與遠距極限抗掉包能力（\texttt{GF($2^8$)} RS 單一碼字上限為 $N = k+r \le 255$）。
 \end{itemize}
 
 \section{邊緣端 YOLOv10n 目標偵測與資安加密封裝}
@@ -708,86 +621,114 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 
 根據表~\ref{tab:dist_rssi_psr} 實測數據，在 $0.5\text{ km}$ 以內，接收端 RSSI 維持在 $-47.0\text{ dBm}$ 以上，封包成功率（PSR）高達 $98.5\%$ 以上。直至 $1.0\text{ km}$ 處，RSSI 降至 $-50.0\text{ dBm}$，成功率仍能維持 $95.0\%$ 的高可用狀態。當距離突破 $1.5\text{ km}$ 後，空間路徑損耗顯著增加（PSR 降至 $77.5\%$），至 $4.0\text{ km}$ 時僅剩 $35.0\%$。雖然本系統實測之最遠通訊距離成功推進至 \textbf{$8.0\text{ km}$}，但訊號強度已不足以進行圖傳。
 
-\section{局部動態差分演算法與 Sky Mask 效能評估}
-為驗證「全局運動補償 (GMC)」與「天空遮罩 (Sky Mask)」對於節省傳輸頻寬的實質貢獻，我們針對三支不同的空拍影片進行實驗（解析度縮放 $\text{Ratio}=0.48$，AVIF 壓縮品質 $\text{Quality}=22$）。實驗採循序漸進的方式，分別評估純動態差分與加入天空遮罩後的效能表現。
+\section{\texorpdfstring{UAVdataset50}{UAVdataset50} GOP 長度、TX 飽和式 FEC 與理論 QFD 自適應切換分析}
+\label{sec:uav50_gop_fec}
+第~4.1 節指出，H.265 與 AV1 等差分壓縮雖可大幅壓低平均單幀大小，卻也會將解碼依賴放大至整個 GOP 的最小獨立解碼單元（MDU）。為徹底釐清低 GOP 與高 GOP 在真實無線鏈路下的取捨機制，本節改以具代表性之 \textbf{UAVdataset50（50 部多樣化無人機空拍影片，共 29,999 幀，$480\times 270$，已剝除 MP4／SEI 等容器檔頭）} 取代早期單純懸停測試片段，在 $920\text{ MHz}$ RF 實體頻寬（$113\text{ pkts/s}$、有效負載 $222\text{ B/pkt}$＋每幀 $40\text{ B}$ AES-GCM 標頭）下，完整對比\textbf{兩種操作體制}：\textbf{(1) 傳統無 AI 補幀且無 FEC（$r=0$，$30\text{ fps}$ 訊源）}，以及\textbf{(2) 結合接收端 RIFE $6\times$（TX 目標降為 $5\text{ fps} \rightarrow 30\text{ fps}$）與 TX 飽和式 RS FEC}，進而推導受理論 QFD 模型導引之自適應 GOP 切換準則。
 
-\subsection{第一階段：動態差分的節省表現（無 Sky Mask）}
-實驗進行時，會分別記錄有無動態差分演算法的每一幀壓縮大小，影片傳輸結束後繪製折線圖以利觀察比較（圖~\ref{fig:diff_no_sky}），並計算整段影片每一幀壓縮大小之總和與頻寬節省比例（表~\ref{tab:diff_no_sky}）。
+由於 \texttt{libx265} 的固定 CRF 會隨 GOP 長度與輸入幀率（\texttt{-r}）改變內部量化權重（例如同為 $\text{CRF}=32$、$30\text{ fps}$ 時，GOP 1 平均 $Y$-SSIM 驟降至 $0.7116$，而 GOP 5–30 為 $0.8206$–$0.8267$），本節對每個（幀率, GOP）組合皆分別校準專屬 CRF 值，確保所有測試皆在等畫質基準（$Y\text{-SSIM} \approx 0.820$–$0.823$）下進行公平比較。
 
-\begin{figure}[H]
-    \centering
-    \begin{subfigure}[b]{0.32\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{report/images/image16.png}
-        \caption{第一段影片實測結果}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[b]{0.32\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{report/images/image17.png}
-        \caption{第二段影片實測結果}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[b]{0.32\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{report/images/image18.png}
-        \caption{第三段影片實測結果}
-    \end{subfigure}
-    \caption{動態差分架構（無 Sky Mask）各影片資料量折線比較}
-    \label{fig:diff_no_sky}
-\end{figure}
+\subsection{體制一：無 AI 補幀且無 FEC（\texorpdfstring{$r=0$}{r=0}，30 fps 訊源）——符合直覺的傳統權衡}
+圖~\ref{fig:uav50_nofec} 與表~\ref{tab:uav50_nofec} 展示在等畫質校準（$Y\text{-SSIM} \approx 0.820$）、不啟用任何 FEC（$r=0$）與接收端無 AI 補幀時，各 GOP 於隨機獨立掉包（i.i.d., $L=1$）、Gilbert 突發掉包（$L=4.21$，取自 11/29 瑞芳 $3.9\text{ km}$ 實測統計）及三條 11/29 瑞芳實測掉包序列下的有效可解碼幀率表現。
 
 \begin{table}[H]
     \centering
-    \caption{第一階段動態差分（無 Sky Mask）傳輸資料量節省比例（平均：60.53\%）}
-    \label{tab:diff_no_sky}
-    \begin{tabular}{@{}lccc@{}}
+    \small
+    \caption{UAVdataset50 等畫質 H.265（$480\times 270$，無 FEC $r=0$，30 fps）各 GOP 效能比較}
+    \label{tab:uav50_nofec}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}ccccccccc@{}}
         \toprule
-        項目 & 第一段影片 & 第二段影片 & 第三段影片 \\ \midrule
-        節省的傳輸總大小 (\%) & 70.3\% & 54.0\% & 57.3\% \\ \bottomrule
-    \end{tabular}
+        GOP & 校準 CRF & $Y$-SSIM & 平均幀大小 (B) & 平均包數 / 幀 & MDU (B) & TX 上限 (fps) & 0.86 km FPS (存活率) & 1.5 km / 3.9 km FPS \\ \midrule
+        1 & 26.0 & 0.8215 & 6,157.5 & 28.42 & 6,157.5 & 3.98 & 3.88 (97.7\%) & 3.25 / 0.46 \\
+        2 & 31.3 & 0.8170 & 3,249.2 & 15.33 & 6,498.1 & 7.37 & 7.19 (97.5\%) & 5.97 / 0.83 \\
+        3 & 31.9 & 0.8190 & 2,399.3 & 11.49 & 7,197.3 & 9.83 & 9.56 (97.3\%) & 7.86 / 1.02 \\
+        5 & 32.0 & 0.8225 & 1,724.9 & 8.44 & 8,623.8 & 13.38 & 12.97 (96.9\%) & 10.47 / 1.22 \\
+        10 & 32.5 & 0.8190 & 1,111.3 & 5.67 & 11,111.9 & 19.92 & 19.16 (96.2\%) & 15.07 / \textbf{1.54} \\
+        30 & 32.0 & 0.8206 & \textbf{800.9} & \textbf{4.28} & 24,023.1 & \textbf{26.43} & \textbf{24.68} (93.4\%) & \textbf{17.38} / 1.10 \\ \bottomrule
+    \end{tabular}%
+    }
 \end{table}
-
-綜合三支影片，動態差分架構平均可節省 \textbf{60.53\%} 的資料量。
-
-\subsection{第二階段：在動態差分演算法的基礎上加入 Sky Mask}
-此階段的測試影片與第一階段實驗相同，以利直接觀察加入 Sky Mask 後的額外節省效果（圖~\ref{fig:diff_sky}、表~\ref{tab:diff_sky}）。
 
 \begin{figure}[H]
     \centering
-    \begin{subfigure}[b]{0.32\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{report/images/image19.png}
-        \caption{第一段影片實測結果}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[b]{0.32\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{report/images/image20.png}
-        \caption{第二段影片實測結果}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[b]{0.32\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{report/images/image21.png}
-        \caption{第三段影片實測結果}
-    \end{subfigure}
-    \caption{加入 Sky Mask 後各影片資料量折線比較}
-    \label{fig:diff_sky}
+    \includegraphics[width=0.98\textwidth]{report/images/uav50_matched_gop_nofec.png}
+    \caption{等畫質 H.265（$Y\text{-SSIM} \approx 0.820$，$30\text{ fps}$，無 FEC $r=0$）於隨機掉包、Gilbert 突發及 11/29 實測鏈路下之比較}
+    \label{fig:uav50_nofec}
 \end{figure}
+
+此體制下呈現直覺預期之物理特性：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{近端鏈路受制於 TX 傳送上限，高 GOP 佔優}：在 $480\times 270$ 等畫質編碼下，即使短 GOP 如 GOP 2 仍需平均 $15.33\text{ pkts/frame}$，受限於 $113\text{ pkts/s}$ 實體通道上限，最大發送速率僅能達 $7.37\text{ fps}$，尚未飽和 $30\text{ fps}$ 訊源上限。因此近端（$0.86\text{ km}$，$\text{PSR}=99.92\%$）瓶頸為無線頻寬而非鏈路掉包，壓縮效率最高的 \textbf{GOP 30 可推進至 $24.68\text{ fps}$}（GOP 2 僅 $7.19\text{ fps}$、GOP 1 僅 $3.88\text{ fps}$）。
+    \item \textbf{隨機掉包 vs. Gilbert 突發與遠距 MDU 連鎖風險}：在無 FEC 保護時，任一封包遺失即摧毀整段 MDU 後續預測鏈，故隨機掉包（$L=1$）下當 $\text{PSR} \le 90\%$ 所有設定皆跌至 $1\text{ fps}$ 以下；真實通道因突發聚集（$L=4.21$）使錯誤集中於少數區段，存活率顯著高於 i.i.d. 模型。然而於 $3.9\text{ km}$（$\text{PSR}=58.01\%$）處，GOP 30 因 MDU 膨脹至 $24.0\text{ KB}$（逾 108 封包），幀存活率驟跌至 $4.2\%$（$1.10\text{ fps}$），反遭中等 MDU 的 GOP 10（$1.54\text{ fps}$）超越；同時實測亦澄清早先單一懸停片段與理想化假設（如固定假設 All-Intra 僅需 $4$ 封包）與真實運動空拍之差異：真實空拍在等畫質下 GOP 1 單幀需高達 $28.42\text{ pkts}$，故純靠縮小至 GOP 1 並無法在無 FEC 的 $3.9\text{ km}$ 維持實用幀率（僅 $0.46\text{ fps}$）。
+\end{itemize}
+
+\subsection{體制二：結合 RIFE \texorpdfstring{$6\times$}{6x}（\texorpdfstring{$5\text{ fps}$ TX $\rightarrow$ $30\text{ fps}$}{5 fps TX -> 30 fps}）與 TX 飽和式 RS FEC——策略反轉之驗證}
+第~5.3 節與第~6.4.2 節驗證接收端混合加速管線可將低幀率輸入即時補幀至流暢輸出。若將發送端目標傳輸幀率設定為 \textbf{$5\text{ fps}$}（搭配接收端 RIFE $6\times$ 內插重建為 $30\text{ fps}$，亦即每幀時間間隔 $200\text{ ms}$，或可視需求將省下之頻寬配置於更高空間解析度與封包冗餘），則每秒總通道容量 $113\text{ pkts/s}$ 相當於每個 GOP 週期（$G/5$ 秒）擁有 $N_{\text{budget}} = \lfloor 113 \cdot G / 5 \rfloor$ 個封包時槽可用。以 \texttt{UAVdataset50} 實際 $5\text{ fps}$ 取樣間隔（$-r\;5$）並針對每個 GOP 重新校準 CRF 使 $Y\text{-SSIM} \approx 0.821$ 後，於表~\ref{tab:uav50_5fps_fec} 與圖~\ref{fig:uav50_5fps_fec} 驗證「將所有剩餘未用頻寬填滿 Reed-Solomon FEC 冗餘包（使傳送率飽和至 $113\text{ pkts/s}$）」之成效。其中考量第~\ref{sec:fec_design} 節 \texttt{GF($2^8$)} RS 單一碼字上限 $N \le 255$（\texttt{v4.1} 以 $1\text{ byte}$ 紀錄 \texttt{idx/k/r}），GOP $\le 10$（$N_{\text{budget}} \le 226 \le 255$）皆可置入單一 RS 區塊；惟 GOP 30（$N_{\text{budget}} = 678$ 包、$6.0\text{ s}$ 視窗）必須切分為 3 個子區塊，任一子區塊解碼失敗仍導致後續畫面連動失效。
 
 \begin{table}[H]
     \centering
-    \caption{第二階段加入 Sky Mask 後傳輸資料量節省比例（平均：62.57\%）}
-    \label{tab:diff_sky}
-    \begin{tabular}{@{}lccc@{}}
+    \small
+    \caption{UAVdataset50 $5\text{ fps}$ 訊源（等畫質 $Y\text{-SSIM} \approx 0.821$）結合 TX 飽和式 RS FEC 與 RIFE $6\times$ 實測}
+    \label{tab:uav50_5fps_fec}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}ccccccccc@{}}
         \toprule
-        項目 & 第一段影片 & 第二段影片 & 第三段影片 \\ \midrule
-        節省的傳輸總大小 (\%) & 73.3\% & 57.0\% & 57.4\% \\ \bottomrule
-    \end{tabular}
+        GOP & 5fps CRF & $Y$-SSIM & GOP 打包需求 (pps) & TX 飽和 FEC 冗餘比 & 0.86 km TX$\rightarrow$RIFE & 1.5 km TX$\rightarrow$RIFE & 3.9 km TX$\rightarrow$RIFE (對比 $r=0$) & 視窗／0.86 km 最大凍結 \\ \midrule
+        1 & 32.3 & 0.8199 & \textbf{141.0}（超載） & 5.7\% & $4.02 \rightarrow 24.1$ & $3.47 \rightarrow 20.8$ & $0.94 \rightarrow 5.7$（$0.53$） & $0.2\text{ s}$／$1.24\text{ s}$ \\
+        2 & 35.9 & 0.8227 & 94.6 & 22.9\% & $4.64 \rightarrow 27.8$ & $4.14 \rightarrow 24.8$ & $1.99 \rightarrow 11.9$（$0.49$） & \textbf{0.4 s}／\textbf{1.27 s} \\
+        3 & 36.0 & 0.8194 & 74.6 & 34.5\% & $4.84 \rightarrow 29.0$ & $4.39 \rightarrow 26.3$ & $2.42 \rightarrow 14.5$（$0.42$） & \textbf{0.6 s}／\textbf{1.56 s} \\
+        5 & 35.8 & 0.8215 & 63.2 & 44.3\% & $4.89 \rightarrow 29.4$ & $4.49 \rightarrow 26.9$ & $2.68 \rightarrow 16.1$（$0.27$） & $1.0\text{ s}$／$2.20\text{ s}$ \\
+        10 & 35.5 & 0.8222 & \textbf{54.5} & \textbf{51.9\%} & $\mathbf{4.93 \rightarrow 29.6}$ & $\mathbf{4.67 \rightarrow 28.0}$ & $\mathbf{3.12 \rightarrow 18.7}$（$0.14$） & $2.0\text{ s}$／$4.00\text{ s}$ \\
+        30 & 35.1 & 0.8228 & 49.4 & 56.3\%（3 子塊） & $4.80 \rightarrow 28.8$ & $4.40 \rightarrow 26.4$ & $2.69 \rightarrow 16.1$（$0.01$） & $6.0\text{ s}$／$12.00\text{ s}$ \\ \bottomrule
+    \end{tabular}%
+    }
 \end{table}
 
-綜合三支測試影片，完整導入 Sky Mask 的最終架構，其平均節省頻寬達 \textbf{62.57\%}，較未導入 Sky Mask 時多節省了約 \textbf{2\%} 的傳輸大小。
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{report/images/uav50_5fps_tx_saturation_fec.png}
+    \caption{$5\text{ fps}$ TX + RIFE $6\times$（$=30\text{ fps}$）搭配 TX 飽和式 FEC 之頻寬拆解、實測增益、Gilbert 曲線與凍結延遲}
+    \label{fig:uav50_5fps_fec}
+\end{figure}
+
+上述結果清楚印證了我們對近場頻寬餘裕的假設，並揭示\textbf{為何最佳 GOP 方向會與體制一恰好相反}：
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{近距離飽和驗證}：在 $5\text{ fps}$ 目標下，除純幀內 GOP 1（$141.0\text{ pps} > 113\text{ pps}$）依然超載而無法在 $100\%$ PSR 達成 $5\text{ fps}$ 外，\textbf{所有幀間編碼（GOP 2–30）的影像封包需求皆嚴格小於 $113\text{ pkts/s}$}（$49.4$ 至 $94.6\text{ pps}$）。原本若不加 FEC 將有 $16\%$–$56\%$ 的射頻時槽閒置（或用於填充無意義封包）；將這些剩餘時槽全數改為 RS 冗餘包後，近端（$0.86\text{ km}$）仍可維持 $4.64$–$4.93\text{ TX fps}$（經 RIFE 達 \textbf{$27.8$–$29.6\text{ fps}$}），\textbf{完全不犧牲近端流暢度，且 100\% 善用每一個可傳送的位元組}。
+    \item \textbf{為何遠距離改由高壓縮率長 GOP（GOP 10）勝出？}：當通道轉弱時，RS 抹除碼只要區塊掉包比例低於冗餘率 $r/n$ 即可整塊救回。因此\textbf{無 FEC 時}「大 MDU 呈指數死亡」的劣勢，在\textbf{固定 $113\text{ pps}$ 飽和 FEC 體制下被完全反轉}——壓縮率越高（資料需求越低）反而能換取越高比例的抗掉包冗餘（GOP 10 僅耗 $54.5\text{ pps}$，可配備高達 \textbf{$51.9\%$} 之 RS 冗餘），使 $3.9\text{ km}$ 有效幀率由無 FEC 的 $0.14\text{ TX fps}$ 暴增 $22$ 倍至 \textbf{$3.12\text{ TX fps}$（RIFE 重建達 $18.7\text{ fps}$，存活率 $63.2\%$）}；反觀 GOP 1 因幾乎無 FEC 空間（$5.7\%$）僅剩 $5.7\text{ RIFE fps}$。至於 GOP 30 因跨越 3 個 GF($2^8$) 子區塊，穩定度與吞吐皆略劣於單區塊上限的 GOP 10。
+    \item \textbf{為何近距離反而應維持短 GOP（GOP 2–3）？}：在 $5\text{ fps}$ 目標下，近端所有 $\text{GOP} \ge 2$ 皆已接近 $30\text{ RIFE fps}$ 滿幀，過高的 GOP 不再提升幀率，卻會將必須收齊才能送交解碼的 MDU 緩衝延遲等比放大：圖~\ref{fig:uav50_5fps_fec}(d) 顯示即使在 $0.86\text{ km}$ 滿訊號環境，GOP 10 與 GOP 30 的最大凍結分別高達 $4.00\text{ s}$ 與 $12.00\text{ s}$，對無人機第一視角操控完全不可接受；相對地，\textbf{GOP 2 與 GOP 3 僅需 $0.4$–$0.6\text{ s}$ 視窗（最大凍結 $1.27$–$1.56\text{ s}$）且已具 $22.9\%$–$34.5\%$ FEC 保護}，為近端最佳運作點。
+\end{enumerate}
+
+\subsection{基於理論 QFD 模型之自適應 H.265 GOP 切換架構（純理論模型）}
+為在無人機飛行距離變化時自動兼顧「近端低延遲」與「遠端高存活率」，本專題結合前期整理之 \textbf{QFD（Quality–FPS–Distance）理論架構}推導自適應 GOP 切換準則。\textbf{需特別說明的是，受限於目前戶外各距離之連續 RSSI 與封包成功率統計樣本仍不足以對路徑損耗參數進行完整實地統計驗證，本小節完全以純理論模型呈現其推導與切換邏輯；待後續完成更充裕的多距離外場量測後，再補齊理論預測與實測數據之量化比對。}
+
+依據理論 QFD 之對數路徑損耗與「分段線性＋$100\%$ 飽和平台轉折點（Knee-Point）」模型，無線鏈路在近距離高 SNR 區存在斜率 $\partial\,\text{PSR}/\partial\,\text{RSSI} \approx 0$ 之 $100\%$ 飽和平台；若以過渡衰減帶的兩組參考點（如 $1.5\text{ km}$ 處 $-58.4\text{ dBm} / 93.50\%$ 與 $3.8\text{ km}$ 處 $-74.8\text{ dBm} / 58.01\%$）在理論上校準路徑損耗指數 $n$ 與線性衰減斜率 $m$，其距離－RSSI－PSR 理論映射為：
+\begin{equation}
+    \text{RSSI}(D) = \text{RSSI}(D_a) - 10\,n\,\log_{10}\!\left(\frac{D}{D_a}\right), \qquad \text{PSR}(\text{RSSI}) = \text{clip}\!\Big(p_a + m\big(\text{RSSI} - \text{RSSI}_a\big),\; 0,\; 1\Big),
+\end{equation}
+其中理論轉折點 $\text{RSSI}_{\text{knee}} = \text{RSSI}_a + (1 - p_a)/m$ 對應飽和平台邊界 $D_{\text{knee}}$（在此參數示範下 $n = 4.06$、$m = 2.164\%/\text{dB}$，$\text{RSSI}_{\text{knee}} \approx -55.4\text{ dBm}$、$D_{\text{knee}} \approx 1,265\text{ m}$）。接收端僅需即時觀測回傳封包之 RSSI 並透過理論 QFD 反推等效距離 $D$ 與期望 $\text{PSR}(D)$，即可在 $5\text{ fps TX + 飽和 FEC}$ 架構下執行如圖~\ref{fig:uav50_qfd} 與表~\ref{tab:qfd_policy} 所示之三段式理論自適應 GOP 切換策略（或者於超近距視情況進一步切換回體制一之高 GOP 原生高幀率無 AI 模式）。
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{基於理論 QFD 距離與 RSSI 推估之自適應 H.265 GOP 切換準則（$5\text{ fps TX}$＋飽和 FEC＋RIFE $6\times$，純理論推導）}
+    \label{tab:qfd_policy}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lcccccc@{}}
+        \toprule
+        理論飛行區間 & 理論 RSSI 區間 & 理論預測 PSR & 切換目標 GOP & FEC 冗餘率 & MDU 延遲視窗 & 理論 RIFE 輸出 FPS ($L=4.21$) \\ \midrule
+        近距離平台區（$D \le 1.3\text{ km}$） & $\ge -55.4\text{ dBm}$ & $\approx 100\%$ & \textbf{GOP 2–3} & $22.9\%$–$34.5\%$ & \textbf{0.4–0.6 s} & $27.8$–$29.0\text{ fps}$ \\
+        中距衰減帶（$1.3$–$2.5\text{ km}$） & $-55.4$ 至 $-67.4\text{ dBm}$ & $74\%$–$99\%$ & \textbf{GOP 5} & $44.3\%$ & $1.0\text{ s}$ & $23.5$–$29.3\text{ fps}$ \\
+        遠距弱訊區（$D > 2.5\text{ km}$） & $< -67.4\text{ dBm}$ & $54\%$–$74\%$ & \textbf{GOP 10}（上限） & \textbf{51.9\%} & $2.0\text{ s}$ & $20.5$–$25.5\text{ fps}$ \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{report/images/uav50_qfd_theoretical_adaptive_gop.png}
+    \caption{純理論 QFD 模型推導之距離／RSSI／PSR 關係與自適應 H.265 GOP 切換包絡線（尚待外場實測進一步校驗）}
+    \label{fig:uav50_qfd}
+\end{figure}
 
 \section{接收端 AI 模型影像重建效能評估}
 
@@ -988,7 +929,7 @@ $0.86\text{ km}$ 幾乎沒有掉包（150 秒內僅掉 14 包），故以下只�
 
 \subsection{模擬方法}
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{編碼}：H.265 GOP2 依第~\ref{sec:h265_enc} 節的兩種壓縮模式（表~\ref{tab:h265_modes}）。為了與 GOP1 在相同畫質下比較，圖~\ref{fig:fec_fps_r}、表~\ref{tab:fec_opt_r}、表~\ref{tab:sim_39km}、表~\ref{tab:sim_ai_fec} 與表~\ref{tab:sim_avif_vs_h265} 另以固定 SSIM $0.895$ 的設定（與表~\ref{tab:codec_evolution} 相同）編碼。FEC 依第~\ref{sec:fec_design} 節設計。
+    \item \textbf{編碼}：H.265 GOP2 依第~\ref{sec:h265_enc} 節的兩種壓縮模式（表~\ref{tab:h265_modes}）。為了與 GOP1 在相同畫質下比較，圖~\ref{fig:fec_fps_r}、表~\ref{tab:fec_opt_r}、表~\ref{tab:sim_39km}、表~\ref{tab:sim_ai_fec} 與表~\ref{tab:sim_avif_vs_h265} 另以 $320\times 180$、固定 SSIM $0.895$ 的實測模擬基準編碼，以獨立評估單組 GOP2 搭配不同 $r$ 之實際畫面重建效果。FEC 依第~\ref{sec:fec_design} 節設計。
     \item \textbf{通道}：每秒 113 個時槽，實測序列中第 $i$ 個封包是否收到，即代表第 $i$ 個時槽的傳輸結果。
     \item \textbf{評估指標}：有效 FPS 為每秒成功還原的幀數。為避免結果受影片與掉包相對位置影響，實測序列以第 $0, 5, 10, \dots, 145$ 秒為起點環狀平移，各模擬一次（共 30 次）後取平均。
 \end{itemize}
@@ -1143,7 +1084,7 @@ $0.86\text{ km}$ 幾乎沒有掉包（150 秒內僅掉 14 包），故以下只�
 \begin{itemize}[leftmargin=1.5em]
     \item 以 11/29 實測通道模擬，$1.5\text{ km}$ 的掉包以持續數秒的斷訊為主，FEC 幾乎無效；$3.9\text{ km}$ 加入少量冗餘（$r = 1$–$4$）可使有效 FPS 提高 $24\%$–$60\%$，最長凍結縮短約三到五成。
     \item 兩種壓縮模式各有適用情況：$1.5\text{ km}$ 時高畫質模式（CRF 34）的觀看端 SSIM 較高；$3.9\text{ km}$ 時高流暢模式（CRF 38）的幀數較高，畫面較複雜的 \texttt{fly\_2} 觀看端 SSIM 也較好。
-    \item 在相同 SSIM 下，H.265 GOP2 的有效 FPS 高於 WebP、單張 AVIF、AVIF 動態差分與 GOP1；與 AVIF 動態差分相比，兩者觀看端 SSIM 相近，但 GOP2 的 FPS 較高，且加入 FEC 後差距更大。
+    \item 在相同 SSIM 下，H.265（於短距採用高 GOP 原生輸出或低延遲短 GOP 搭配 FEC＋AI 補幀、於遠距切換至高壓縮率長 GOP 配合飽和 FEC）整體效能全面優於 WebP、單張 AVIF 與 AVIF 動態差分；即使對比單一 $320\times 180$ 測試序列中的 \texttt{GOP=2} 實作，其有效 FPS 亦顯著高於 AVIF 動態差分與 GOP1。
 \end{itemize}
 
 % ==============================================================================
