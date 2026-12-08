@@ -142,7 +142,7 @@
 針對上述挑戰，本研究的\textbf{核心系統目標}為：捨棄傳統僅依賴電信網路或單一高頻模組的作法，提出一套「非對稱式軟硬體協同架構」：
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{硬體層面}：導入射頻功率放大器（PA）、低雜訊放大器（LNA）以及接收端的八木天線，從物理層面上補償長距離傳輸的空間路徑損耗。
-    \item \textbf{軟體層面}：經由 WebP、單張 AVIF、AVIF 動態差分到 H.265 的編碼演進，在相同畫質（SSIM）下選定資料量最小、實測通道下幀數最高的 H.265 GOP2，提供高畫質與高流暢兩種壓縮模式，並加入封包層前向錯誤更正（FEC）以抵抗連續掉包；同時將重度影像運算任務轉移至地面接收端（RX），整合經 NVIDIA TensorRT 加速之 Real-ESRGAN 超解析度模型與 RIFE 光流補幀模型，並透過管線順序最佳化與混合模型融合（關鍵幀超解析度搭配低解析度光流形變合成），在極端弱訊號與高倍數補幀需求下，將邊緣端傳回的低畫質、低幀率影像即時重構為高畫質高流暢監控畫面。
+    \item \textbf{軟體層面}：經由 WebP、單張 AVIF、AVIF 動態差分到 H.265 的編碼演進，選定低依賴延遲之固定群組 H.265 GOP3 作為全距離基礎架構，於固定通道佔比下提供高畫質（Quality）、平衡預設（Balanced）與高流暢（Performance）三種等頻寬模式，並結合填滿剩餘通道之定值飽和前向錯誤更正（FEC）抵抗連續掉包；同時將重度影像運算任務轉移至地面接收端（RX），整合經 NVIDIA TensorRT FP16 加速之 Real-ESRGAN（$480\times 270 \rightarrow 1920\times 1080$）與 RIFE 光流補幀模型，透過管線順序最佳化與混合模型融合（關鍵幀超解析度搭配低解析度光流高階形變合成），於極端弱訊號與高倍數補幀需求下即時重構為高解析度高流暢監控畫面。
 \end{itemize}
 
 \section{章節大綱}
@@ -151,9 +151,9 @@
     \item \textbf{第一章　緒論}：說明研究動機、背景，以及系統面臨之技術挑戰與最終設計目標。
     \item \textbf{第二章　系統架構設計}：展示系統架構圖，概述發送端（TX）至接收端（RX）的流程，以及軟硬體協同運作之架構。
     \item \textbf{第三章　硬體射頻通訊與天線設計}：針對 $923\text{ MHz}$ 通訊頻段，詳述帶通濾波器之選用、功率放大器（PA）與低雜訊放大器（LNA）的微帶線阻抗匹配實作，以及為長距離通訊打造的 12 單元八木天線設計。
-    \item \textbf{第四章　發送端 (TX)：影像編碼演進與邊緣運算}：以 \texttt{UAVdataset50} 公開空拍資料集（$480\times 270$，剝除容器檔頭）比較 WebP、單張 AVIF、AV1 原生差分、自研 AVIF 動態差分與 H.265 不同 GOP 的單幀與最小獨立解碼單元（MDU）資料量特性，說明動態差分捨棄與採用 H.265 之原因、封包層前向錯誤更正（FEC）之 TX 飽和冗餘設計，以及 YOLOv10n 與 AES-GCM 資安加密封裝機制。
-    \item \textbf{第五章　接收端 (RX)：AI 模型影像重建與人機介面}：說明地面站如何利用 TensorRT 雙引擎進行影像還原，探討 Real-ESRGAN 空間超解析度、RIFE 光流補幀、視訊增強管線順序分析與「關鍵幀 SR + 低解析度光流高階形變」混合加速模型之實作，並展示以 Qt Framework 開發之整合式人機監控介面。
-    \item \textbf{第六章　系統整合實驗與效能分析}：展示不同距離下之訊號強度（RSSI）與封包成功率，於 \texttt{UAVdataset50} 上比較「無 AI 補幀、無 FEC」與「$5\text{ fps}$ TX + RIFE $6\times$ + TX 飽和式 FEC」兩種架構下各 GOP 在隨機掉包、Gilbert 突發掉包及 11/29 瑞芳實測序列之存活率與有效幀率反轉機制，並提出純理論 QFD 自適應 GOP 切換架構；接續評估 AI 重構與混合加速管線在 RTX 2060 TensorRT FP16 下之推論效能，以及瑞芳海岸實測序列之實際觀看品質。
+    \item \textbf{第四章　發送端 (TX)：影像編碼演進與邊緣運算}：以自建多地貌空拍標準資料集 \texttt{UAVdataset50}（$480\times 270$，僅保留純視訊編碼酬載）比較 WebP、單張 AVIF、AV1 原生差分、自研 AVIF 動態差分與 H.265 不同 GOP 的單幀與最小獨立解碼單元（MDU）資料量特性，說明動態差分捨棄與採用 H.265 之原因、固定 GOP3 等頻寬三模式設計、封包層前向錯誤更正（FEC）之單向定值飽和策略，以及 YOLOv10n 與 AES-GCM 資安加密封裝機制。
+    \item \textbf{第五章　接收端 (RX)：AI 模型影像重建與人機介面}：說明地面站如何利用 TensorRT FP16 雙引擎進行 $480\times 270 \rightarrow 1920\times 1080$ 影像還原，探討 Real-ESRGAN 空間超解析度、RIFE 光流補幀、視訊增強管線順序分析與「關鍵幀 SR + 低解析度光流高階形變」混合加速模型之實作，並展示以 Qt Framework 開發之整合式人機監控介面。
+    \item \textbf{第六章　系統整合實驗與效能分析}：展示不同場域與距離下之訊號強度（RSSI）與封包成功率，於 \texttt{UAVdataset50} 上分析無 AI／無 FEC 與飽和 FEC 之 GOP 權衡，並說明因真實環境雜訊與地形干擾使純理論 QFD 距離切換受限而全距離統一採用固定 GOP3；接續以 RTX 2060 實測 $480\times 270 \rightarrow 1920\times 1080$ STVSR 加速效能，最後綜合 11/29 瑞芳海岸與 12/06 福隆海岸共 19 組實錄序列驗證單一定值飽和 FEC 的穩定增益。
     \item \textbf{第七章　參考文獻}。
 \end{itemize}
 
@@ -353,17 +353,17 @@
 % ==============================================================================
 \chapter{發送端 (TX)：影像編碼演進與邊緣運算}
 
-發送端受限於載重與電池功耗，無法搭載耗能且重型的運算設備，所以本系統在 TX 端採用輕量化架構。影像編碼方式歷經 WebP、單張 AVIF、AVIF 動態差分（含與 AV1 原生差分對照）到 H.265 的演進。本章首先於公開空拍資料集 \texttt{UAVdataset50} 上比較各編碼器在等畫質條件下的單幀資料量與「最小獨立解碼單元資料量（Minimum Decodable Unit, MDU）」，進而說明選定 H.265 搭配封包層前向錯誤更正（FEC）與接收端混合 AI 增強管線、以及結合純理論 QFD 自適應 GOP 切換之設計依據。
+發送端受限於載重與電池功耗，無法搭載耗能且重型的運算設備，所以本系統在 TX 端採用輕量化架構。影像編碼方式歷經 WebP、單張 AVIF、AVIF 動態差分（含與 AV1 原生差分對照）到 H.265 的演進。本章首先於本團隊自建之多樣地貌空拍標準資料集 \texttt{UAVdataset50} 上比較各編碼器在等畫質條件下的單幀資料量與「最小獨立解碼單元資料量（Minimum Decodable Unit, MDU）」，進而說明選定 H.265 固定 GOP3 等頻寬三模式、搭配單向飽和前向錯誤更正（FEC）與接收端混合 AI 增強管線之設計依據。
 
 \section{影像編碼方案之演進與選擇}
-本系統的影像編碼測試涵蓋六種配置：WebP（單張）、單張 AVIF、AV1 原生差分壓縮（\texttt{libaom-av1}, \texttt{GOP=30}）、自研 AVIF 動態差分（GMC + Sky Mask, \texttt{GOP=30}）、H.265（\texttt{GOP=1}）與 H.265（\texttt{GOP=30}）。為取代早期僅針對極少數懸停片段（\texttt{fly\_1}／\texttt{fly\_2}）的主觀測試，改採更具代表性且具連續機身運動的公開基準資料集 \textbf{UAVdataset50（共 50 部空拍影片，合計 29,999 幀）}。所有影片均按機載端預處理規則動態縮放為原始解析度的 $1/4$（即由 $1920\times 1080$ 降為 $480\times 270$，$30\text{ fps}$），並以全域固定編碼參數將各編碼器對齊至 \textbf{H.265 \texttt{CRF=32}（\texttt{GOP=30}）之資料集平均亮度結構相似性（$Y\text{-SSIM} \approx 0.822$）}。
+本系統的影像編碼測試涵蓋六種配置：WebP（單張）、單張 AVIF、AV1 原生差分壓縮（\texttt{libaom-av1}, \texttt{GOP=30}）、自研 AVIF 動態差分（GMC + Sky Mask, \texttt{GOP=30}）、H.265（\texttt{GOP=1}）與 H.265（\texttt{GOP=30}）。為確保全篇報告採用具備代表性且尺度一致之基準，本研究將各章節評估統一於本團隊自行採集建立的標準測試資料集 \textbf{UAVdataset50}——收錄海洋、河川、山岳、都市、森林等多元環境空拍飛行片段（共 50 部 $1920\times 1080$ 影片，合計 29,999 幀）。所有影片均按機載端預處理規則動態縮放為原始解析度的 $1/4$（即由 $1920\times 1080$ 降為 \textbf{$480\times 270$}，$30\text{ fps}$），並以全域固定編碼參數將各編碼器對齊至 \textbf{H.265 \texttt{CRF=32}（\texttt{GOP=30}）之資料集平均亮度結構相似性（$Y\text{-SSIM} \approx 0.822$）}。
 
-為確保比較聚焦於編碼演算法本身的壓縮率而非封裝格式差異，本實驗統一剝除接收端可依固定協定參數重建之容器與冗餘標頭：WebP 扣除 20-byte RIFF／VP8 檔頭；單張 AVIF 與自研差分 AVIF 提取 \texttt{mdat} 內純 AV1 OBU 位元流（動態差分補丁保留 $6\text{ B}$ 位移座標，全畫格重置則為 $0\text{ B}$）；AV1 與 H.265 關閉重複標頭及編碼器 SEI 資訊（\texttt{info=0:repeat-headers=0}），並以 \texttt{ffprobe} 量測純淨封包酬載大小。本節略去易受通道設定牽動的有效幀率（將於第~\ref{sec:uav50_gop_fec} 節搭配掉包模型與 FEC 詳述），僅列出衡量編碼效能的兩個關鍵指標：\textbf{平均每幀資料量（Bytes）}與\textbf{最小獨立解碼單元資料量（MDU, Bytes）}——後者定義為「在完全不參考先前封包下，成功獨立解出該畫面群（1 個 GOP）所需累積之總位元組數」。結果彙整如表~\ref{tab:codec_evolution} 與圖~\ref{fig:codec_mdu_cmp}。
+為確保比較聚焦於編碼演算法本身的壓縮率而非封裝格式差異，本實驗預先移除解碼非必需、或接收端可依固定協定與佔位（Placeholder）重建之容器包裝及冗餘標頭資訊，僅量測真正屬於視訊編碼核心之純淨位元流大小。本節略去易受通道設定牽動的有效幀率（將於第~\ref{sec:uav50_gop_fec} 節搭配掉包模型與 FEC 詳述），僅列出衡量編碼效能的兩個關鍵指標：\textbf{平均每幀資料量（Bytes）}與\textbf{最小獨立解碼單元資料量（MDU, Bytes）}——後者定義為「在完全不參考先前封包下，成功獨立解出該畫面群（1 個 GOP）所需累積之總位元組數」。結果彙整如表~\ref{tab:codec_evolution} 與圖~\ref{fig:codec_mdu_cmp}。
 
 \begin{table}[H]
     \centering
     \small
-    \caption{UAVdataset50（50 部影片、29,999 幀、$480\times 270$，已剝除容器檔頭）各編碼演算法比較}
+    \caption{UAVdataset50（50 部多地貌影片、29,999 幀、$480\times 270$，純視訊編碼酬載）各編碼演算法比較}
     \label{tab:codec_evolution}
     \resizebox{\textwidth}{!}{%
     \begin{tabular}{@{}clcccc@{}}
@@ -388,38 +388,60 @@
 
 由表~\ref{tab:codec_evolution} 與圖~\ref{fig:codec_mdu_cmp} 可歸納出決定本系統編碼路線的三大核心物理結論：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{WebP $\rightarrow$ 單張 AVIF（剝除容器後重現真實優勢）}：在剝除近 $260$–$300\text{ B}$ 之 ISOBMFF 檔頭後，單張 AVIF（$5,262.0\text{ B}$）確實優於 WebP（$6,251.6\text{ B}$，節省 $15.8\%$）與 H.265 \texttt{GOP=1}（$6,157.5\text{ B}$），驗證其靜態幀內編碼效率居冠。
+    \item \textbf{WebP $\rightarrow$ 單張 AVIF（去除容器開銷後重現真實優勢）}：在移除非視訊編碼之固定封裝標頭後，單張 AVIF（$5,262.0\text{ B}$）確實優於 WebP（$6,251.6\text{ B}$，節省 $15.8\%$）與 H.265 \texttt{GOP=1}（$6,157.5\text{ B}$），驗證其靜態幀內編碼效率居冠。
     \item \textbf{自研動態差分 AVIF 之定位與極限}：在相同壓縮參數（\texttt{Q=34}）下，自研動態差分因引入背景位移對齊與遮罩略過而略省位元（平均 $5,111.3\text{ B}$、MDU $5,565.9\text{ B}$，低於單張 AVIF \texttt{Q=34} 的 $5,262.0\text{ B}$），且其 MDU（$6,097.9\text{ B}$）明顯小於原生 \texttt{AV1 GOP=30}（$29,960.5\text{ B}$），理論上能限縮掉包連坐範圍；然而，天空遮罩略過與畫面仿射平移／雙線性形變所帶來的有損計算誤差（\texttt{Q=34} 時 $Y$-SSIM 降為 $0.8178$）迫使編碼器須調高畫質至 \texttt{Q=35} 方可補回相同 SSIM，導致其實際資料量（$5,610.2\text{ B}$）反而在等畫質下敗給單張 AVIF，更因真實 UAV 飛行視角劇烈移動觸發高達 $92.0\%$ 的 $>75\%$ 全景重置，完全無法與成熟幀間演算法抗衡。
     \item \textbf{H.265 壓縮優勢與「低平均大小 vs. 高 MDU」之雙面刃}：原生 H.265（\texttt{GOP=30}）直接以編碼器內建之區塊級運動估測達到平均每幀僅 \textbf{$800.9\text{ B}$}（較單張 AVIF 節省 $84.8\%$、較自研差分 AVIF 節省 $85.7\%$），亦小於即時設定下之 \texttt{libaom-av1}（$998.4\text{ B}$）。然而圖~\ref{fig:codec_mdu_cmp}(b) 亦揭示了低平均位元組背後的潛在陷阱：在 \texttt{GOP=30} 下，單一最小獨立解碼單元高達 \textbf{$24,023.1\text{ B}$}（相當於逾 $108$ 個 $222\text{ B}$ RF 封包）。當無線鏈路存在非 $100\%$ 封包成功率時，一旦其中單一封包遺失即可能牽連該 GOP 後續所有依賴影格無法解碼，反而重挫接收端有效幀率。這正是本系統必須壓低 GOP 或搭配封包層飽和 FEC 保護的核心原因——關於 GOP 長度對抗隨機／Gilbert 突發掉包之精細權衡，以及結合接收端 AI 補幀後發生的策略反轉，將於第~\ref{sec:uav50_gop_fec} 節進行完整量化驗證。
 \end{itemize}
 
 \section{H.265 編碼}
 \label{sec:h265_enc}
-H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zerolatency} 調校，以降低機載端的運算量與編碼延遲。輸入影像先以 \texttt{INTER\_AREA} 縮為原始解析度之 $1/4$（第~\ref{sec:uav50_gop_fec} 節基準實驗為 $480\times 270$；實地 FEC 驗證架構為 $320\times 180$），並關閉 B 幀與場景切換偵測（\texttt{bframes=0:scenecut=0}），確保每個 GOP 皆以含完整參數集（VPS/SPS/PPS）的 I 幀開頭而能獨立解碼，某一組遺失不會影響後續 GOP。
+H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zerolatency} 調校，以降低機載端的運算量與編碼延遲。全系統實驗皆統一以原始 $1920\times 1080$ 影像經 \texttt{INTER\_AREA} 縮放為 $1/4$ 解析度（\textbf{$480\times 270$}）作為編碼輸入標準，並關閉 B 幀與場景切換偵測（\texttt{bframes=0:scenecut=0}），確保每個 GOP 皆以含完整參數集（VPS/SPS/PPS）的 I 幀開頭而能獨立解碼，某一組遺失不會影響後續 GOP。
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{畫質控制與 GOP-CRF 相依性}：以 CRF 控制感知畫質。實驗確認在固定 CRF 下，\texttt{x265} 會因 GOP 長度與目標幀率不同而改變 I／P 幀量化偏移（如 \texttt{GOP=1} 與 \texttt{GOP=2} 在相同 CRF 下的實際 SSIM 並不相同），因此在進行跨 GOP 比較或自適應切換時須依各 GOP 分別校準 CRF（詳見第~\ref{sec:uav50_gop_fec} 節）。
-    \item \textbf{關閉編碼器資訊}：\texttt{x265} 預設會在每個關鍵幀寫入約 $2.3\text{ KB}$ 的 SEI 編碼器資訊（解碼無用）。在短 GOP（如 GOP 2）下此標頭甚至大於影格本身，因此實作與評測皆以 \texttt{info=0} 關閉。
-    \item \textbf{GOP 區塊化與 FEC 協同}：同一個 GOP 內的 $G$ 幀打包為單一抹除碼（FEC）區塊共同傳輸與保護（見第~\ref{sec:fec_design} 節）。
+    \item \textbf{畫質控制與 GOP-CRF 相依性}：以 CRF 控制感知畫質。實驗確認在固定 CRF 下，\texttt{x265} 會因 GOP 長度與目標幀率不同而改變 I／P 幀量化偏移（如 \texttt{GOP=1} 與 \texttt{GOP=3} 在相同 CRF 下的實際 SSIM 並不相同），因此在進行跨 GOP 比較或參數調整時須依實際（FPS, GOP）重新校準 CRF（詳見第~\ref{sec:uav50_gop_fec} 節）。
+    \item \textbf{移除非解碼必要之重複標頭}：實作與評測皆關閉預設寫入的編碼器資訊（\texttt{info=0}），免除短 GOP 下的額外標頭負擔。
+    \item \textbf{GOP 區塊化與固定全域群組（GOP=3）}：由於第~\ref{sec:fec_sim} 節實測證實距離僅為影響封包成功率的次要因素、無法跨場域藉距離精準反推 PSR 以動態切換 GOP，本系統統一選用固定短群組 \textbf{\texttt{GOP=3}} 作為全距離共通架構，兼顧 $0.6\text{ s}$ 低依賴延遲與充足 FEC 餘裕（見第~\ref{sec:fec_design} 節）。
 \end{itemize}
 
-於早期 $320\times 180$ 實地鏈路驗證（第~\ref{sec:fec_sim} 節）中，本系統先以固定 GOP 2 定義「高畫質（CRF 34）」與「高流暢（CRF 38）」驗證實務架構；為去除早期少數懸停片段偏差，以下改以標準資料集 \textbf{UAVdataset50（50 部影片，$480\times 270$，剝除 SEI 與容器開銷）} 於 \texttt{GOP=2} 對照「高畫質模式（CRF 31.3，$Y\text{-SSIM}=0.8170$）」與「高流暢模式（CRF 36，$Y\text{-SSIM}=0.7346$）」（表~\ref{tab:h265_modes}、圖~\ref{fig:h265_visual}）。高流暢模式平均每幀為 $1,497.5\text{ B}$，約為高畫質模式（$3,249.2\text{ B}$）的 $46.1\%$，可釋出大量封包額度給 FEC 或提升傳輸速率；兩種模式在不同 PSR 與實測鏈路下的表現見第~\ref{sec:fec_sim} 節。
+在 \texttt{GOP=3} 架構下，系統預設採用\textbf{平衡模式（Balanced）}——以 $5\text{ fps}$ TX（經 RIFE $6\times$ 重建至 $30\text{ fps}$）搭配 \texttt{CRF=36.0}（$Y\text{-SSIM}=0.8194$）。經 \texttt{UAVdataset50} 全體 50 部影片（$480\times 270$）量化驗證，此平衡設定平均每秒消耗 \textbf{$74.65\text{ pps}$} 有效視訊酬載（佔 $923\text{ MHz}$ 實體速率上限 $113\text{ pps}$ 之 $66.1\%$），保留固定約 $34.5\%$（約 $38.4\text{ pps}$）的通道額度配賦給定值飽和 FEC。為滿足不同飛航任務需求而不擾動後續通道與 FEC 抗衰減結論，本研究進一步在圖~\ref{fig:isobw_crf_fps}(a) 繪製\textbf{固定影像頻寬佔比}（$\approx 75\text{ pps}$）下的 \textbf{CRF–FPS 等頻寬權衡曲線}，並定義三種可直接切換且共用相同 FEC 餘裕的運作模式（表~\ref{tab:h265_modes}、圖~\ref{fig:isobw_crf_fps}–\ref{fig:h265_visual}）：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{高畫質模式（Quality）}：將 TX 傳送幀率調降至 $3.0\text{ fps}$，換取 CRF 調降至 \textbf{$34.61$}（$Y\text{-SSIM}$ 躍升至 \textbf{$0.8548$}）。為維持與真實關鍵幀一致的高畫質銳利度，RX 端維持固定 \textbf{RIFE $6\times$}（不盲目拉高插幀倍率以免過多合成幀沖淡畫質），輸出為 \textbf{$18\text{ fps}$} 高細節監控畫面。
+    \item \textbf{平衡模式（Balanced，預設基準）}：$5.0\text{ fps}$ 搭配 \textbf{$\text{CRF}=36.00$}（$Y\text{-SSIM}=0.8194$），經 RIFE $6\times$ 後輸出標準 \textbf{$30\text{ fps}$} 串流，作為第~\ref{sec:fec_sim} 節 FEC 實測驗證基準。
+    \item \textbf{高流暢模式（Performance）}：將 TX 傳送幀率提高至 $7.5\text{ fps}$，對應調升至 \textbf{$\text{CRF}=37.22$}（$Y\text{-SSIM}$ 仍保有 \textbf{$0.7858$} 之穩健可用水準），經 RIFE $6\times$ 後輸出高更新率 \textbf{$45\text{ fps}$} 畫面以因應高速機身運動。
+\end{itemize}
+如圖~\ref{fig:isobw_crf_fps}(b) 所示，三種模式之視訊酬載嚴格鎖定在 $74.0$–$75.1\text{ pps}$（總頻寬 $65.5\%$–$66.5\%$），保留幾乎相同的 $34.5\%$–$35.2\%$ RS FEC 空間；因此使用端可依當下需求自由切換畫質與流暢度，無需更動任何下游 FEC 結論。
 
 \begin{table}[H]
     \centering
-    \caption{UAVdataset50（50 部影片、$480\times 270$）H.265 GOP2 兩種壓縮模式平均統計}
+    \small
+    \caption{UAVdataset50（50 部影片、$480\times 270$）\texttt{H.265 GOP=3} 等頻寬（$\approx 75\text{ pps}$）三模式與 CRF–FPS 曲線統計}
     \label{tab:h265_modes}
-    \begin{tabular}{@{}lcccccc@{}}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lccccccc@{}}
         \toprule
-        資料集 & 模式 & CRF & $Y$-SSIM & 平均每幀大小 & I 幀平均大小 & P 幀平均大小 \\ \midrule
-        \texttt{UAVdataset50} & 高畫質 & 31.3 & 0.8170 & 3,249.2 B & 6,397.4 B & 100.8 B \\
-        \texttt{UAVdataset50} & 高流暢 & 36.0 & 0.7346 & 1,497.5 B & 2,944.0 B & 50.9 B \\ \bottomrule
-    \end{tabular}
+        運作模式 & TX FPS & RIFE $6\times$ 輸出 & CRF & 平均 $Y$-SSIM & 平均每幀大小 & 平均酬載速率 (佔 113 pps) & 剩餘飽和 FEC 比例 \\ \midrule
+        曲線低幀端參考 & 2.00 fps & 12.0 fps & 33.30 & 0.8816 & 8,458.7 B & 75.30 pps (66.6\%) & 34.3\% \\
+        曲線參考點 & 2.50 fps & 15.0 fps & 34.02 & 0.8664 & 6,635.7 B & 75.08 pps (66.4\%) & 34.4\% \\
+        \textbf{高畫質（Quality）} & \textbf{3.00 fps} & \textbf{18.0 fps} & \textbf{34.61} & \textbf{0.8548} & 5,480.4 B & 75.10 pps (66.5\%) & 34.7\% \\
+        曲線參考點 & 3.75 fps & 22.5 fps & 35.23 & 0.8399 & 4,368.6 B & 75.09 pps (66.5\%) & 34.4\% \\
+        \textbf{平衡預設（Balanced）} & \textbf{5.00 fps} & \textbf{30.0 fps} & \textbf{36.00} & \textbf{0.8194} & 3,279.7 B & 74.65 pps (66.1\%) & \textbf{34.5\%} \\
+        曲線參考點 & 6.00 fps & 36.0 fps & 36.52 & 0.8069 & 2,707.0 B & 75.24 pps (66.6\%) & 34.1\% \\
+        \textbf{高流暢（Performance）} & \textbf{7.50 fps} & \textbf{45.0 fps} & \textbf{37.22} & \textbf{0.7858} & 2,114.7 B & 74.04 pps (65.5\%) & 35.2\% \\
+        曲線高幀端參考 & 10.00 fps & 60.0 fps & 38.04 & 0.7609 & 1,577.4 B & 74.33 pps (65.8\%) & 33.6\% \\ \bottomrule
+    \end{tabular}%
+    }
 \end{table}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.92\textwidth]{report/images/uav50_modes_visual.png}
-    \caption{UAVdataset50 兩種壓縮模式之視覺畫質比較（上：\texttt{\#01}，中：\texttt{\#20}，下：\texttt{\#20} 局部放大）}
+    \includegraphics[width=0.96\textwidth]{report/images/uav50_isobw_crf_fps.png}
+    \caption{UAVdataset50（$480\times 270$, \texttt{GOP=3}）等頻寬下之 CRF–FPS 關係曲線與三模式頻寬佔比驗證}
+    \label{fig:isobw_crf_fps}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{report/images/uav50_modes_visual.png}
+    \caption{UAVdataset50 等頻寬三種運作模式（高畫質／平衡預設／高流暢）視覺畫質比較（上：\texttt{\#01}，中：\texttt{\#20}，下：\texttt{\#20} 局部放大）}
     \label{fig:h265_visual}
 \end{figure}
 
@@ -438,10 +460,10 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 第~\ref{sec:fec_sim} 節的實測顯示，長距離下的掉包常是連續的一段，而一張畫面通常需要好幾個封包，只要其中一包遺失整張就無法解碼。因此本系統在封包層加入前向錯誤更正：發送端在每個區塊後加上冗餘封包，接收端只要收到足夠的封包即可還原，不需要回傳要求重送。
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{編碼方式}：每個區塊由 $k$ 個資料包與 $r$ 個冗餘包組成，採用 MDS 抹除碼，只要區塊內遺失的封包不超過 $r$ 個，即可完整還原。
-    \item \textbf{區塊劃分}：H.265 GOP2 以 I+P 兩幀為一個區塊；GOP1、WebP 與單張 AVIF 以一幀為一個區塊；AVIF 動態差分以每次送出的一張整張畫面或局部區塊為一個區塊。
-    \item \textbf{資料包數}：$k = \lceil \sum_{j=0}^{G-1}(\text{幀大小}_j + 40) / 222 \rceil$，其中 $40\text{ bytes}$ 為每幀標頭（$12\text{ bytes}$）與 AES-GCM 開銷（$28\text{ bytes}$），$222\text{ bytes}$ 為每個 $230\text{ bytes}$ RF 封包扣除 $8\text{ B}$ 封包標頭後可用的資料量。以 \texttt{UAVdataset50}（$480\times 270$）為例，\texttt{GOP=2} 高畫質模式（CRF 31.3）每個區塊平均約 $30$ 包、高流暢模式（CRF 36）約 $14$ 包；若改用 $5\text{ fps}$ 訊源與 \texttt{GOP=5}（CRF 35.8），平均資料包為 $k \approx 63.2$ 包／GOP（對應飽和冗餘 $r_{\text{sat}} \approx 50.2$ 包）。
+    \item \textbf{區塊劃分}：全系統統一以 \texttt{H.265 GOP3} 三幀為一個保護區塊；早期的 GOP1、WebP 與單張 AVIF 則以一幀為一個區塊。
+    \item \textbf{資料包數}：$k = \lceil \sum_{j=0}^{G-1}(\text{幀大小}_j + 40) / 222 \rceil$，其中 $40\text{ bytes}$ 為每幀標頭（$12\text{ bytes}$）與 AES-GCM 開銷（$28\text{ bytes}$），$222\text{ bytes}$ 為每個 $230\text{ bytes}$ RF 封包扣除 $8\text{ B}$ 封包標頭後可用的資料量。以 \texttt{UAVdataset50}（$480\times 270$）之 \texttt{GOP=3} 平衡預設模式（$5\text{ fps}$, $\text{CRF}=36.0$）為例，每個 $0.6\text{ s}$ 區塊平均資料包為 $k \approx 44.8\text{ 包/GOP}$（每秒約 $74.7\text{ pps}$，對應飽和冗餘 $r_{\text{sat}} \approx 23.6\text{ 包/GOP}$，約 $34.5\%$）；切換至等頻寬高畫質（$3\text{ fps}$, $k \approx 75.1$）或高流暢（$7.5\text{ fps}$, $k \approx 29.6$）時，均維持相同約 $66\%$ 影像頻寬佔比與約 $34\%$–$35\%$ 飽和 FEC 保護比率。
     \item \textbf{發送排程}：通道每秒可送 113 包。發送端只送最新的區塊，前一個區塊尚未送完時拍到的畫面會被直接捨棄，避免延遲累積。
-    \item \textbf{冗餘包數 $r$ 的選擇與單向頻寬飽和策略}：$r$ 越大，區塊越不容易遺失，但每個區塊佔用的時間越長。雖然第~6.5.3 節分析顯示理論最佳冗餘 $r_{\text{opt}}$ 嚴格取決於即時 PSR，但由於本系統屬於\textbf{單向圖傳鏈路}，TX 端無法即時回知 RX 端實際 PSR 與環境干擾；因此當 \texttt{5 fps GOP=5}（CRF 35.8，平均 $k \approx 63.2$ 包）之影像壓縮品質已達可接受水準時，實務系統不採用難以即時獲取資訊的 PSR 查表，而是直接將「$113\text{ pps}$ 總通道頻寬扣除 $100\%$ PSR 影像酬載」之剩餘空間全數配置為單一固定常數等級的飽和冗餘（\textbf{$r_{\text{sat}} \approx 50$ 包／GOP}，並維持 $\text{GF}(2^8)$ RS 單碼字上限 $N = k+r \le 255$），確保近場流暢度毫無減損且遠場具備強大抗突發掉包能力。
+    \item \textbf{冗餘包數 $r$ 的選擇與單向頻寬飽和策略}：$r$ 越大，區塊越不容易遺失，但每個區塊佔用的時間越長。雖然第~6.5.3 節分析顯示理論最佳冗餘 $r_{\text{opt}}$ 嚴格取決於即時 PSR，但由於本系統屬於\textbf{單向圖傳鏈路}，TX 端無法即時回知 RX 端實際 PSR 與環境干擾；因此當 \texttt{5 fps GOP=3}（$\text{CRF}=36.0$，$k \approx 44.8$ 包）之影像壓縮品質已達可接受水準時，實務系統不採用難以即時獲取資訊的 PSR 查表，而是直接將「$113\text{ pps}$ 總通道頻寬扣除 $100\%$ PSR 影像酬載」之剩餘空間全數配置為單一固定比例等級的飽和冗餘（\textbf{$r_{\text{sat}} \approx 24\text{ 包/GOP}$，即約 $34.5\%$ 保護冗餘}，並滿足 $\text{GF}(2^8)$ RS 單碼字上限 $N = k+r \le 255$），確保近場流暢度毫無減損且遠場具備強大抗突發掉包能力。
 \end{itemize}
 
 \section{邊緣端 YOLOv10n 目標偵測與資安加密封裝}
@@ -457,19 +479,19 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \chapter{接收端 (RX)：AI 模型影像重建與人機介面}
 
 \section{超解析度重建：Real-ESRGAN}
-在極限頻寬下，傳輸端將原始輸入降至低解析度（如 AVIF 模式下之 $320\times 240$ 或 H.265 模式下之 $320\times 180$）進行編碼，此低解析度畫面若直接輸出，細節將嚴重失真。因此接收端導入 \textbf{Real-ESRGAN}（\texttt{realesr-general-x4v3}）超解析度模型：
+在極限頻寬下，傳輸端將原始 $1920\times 1080$ 輸入動態縮放為 $1/4$ 低解析度（\textbf{$480\times 270$}）進行編碼，此低解析度畫面若直接放大輸出，細節將嚴重失真。因此接收端導入 \textbf{Real-ESRGAN}（\texttt{realesr-general-x4v3}）超解析度模型：
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{特徵提取與紋理合成}：模型利用深層卷積與上採樣架構學習自然景物的高頻紋理分佈，針對空拍畫面中的地面植被、建物輪廓與邊緣進行特徵重建，並抑制低碼率編碼所帶來的塊狀偽影（Artifacts）。
-    \item \textbf{四倍解析度放大}：模型將 $320\times 240$（或 $320\times 180$）低解析度張量作為輸入，在接收端 GPU 上實現 $4\times$ 即時放大，輸出 $1280\times 960$（或 $1280\times 720$）高畫質影像。
-    \item \textbf{TensorRT FP16 低延遲推論}：將 ONNX 模型重塑為對應解析度並轉為 FP16 精度編譯為 TensorRT 引擎（於 NVIDIA RTX 2060、TensorRT 11.5.0.63 下實測），單幀 $320\times 180 \rightarrow 1280\times 720$ 推論時間僅約 $7.2\text{ ms}$（$320\times 240$ 亦小於 $10\text{ ms}$），確保畫質提升的同時不影響即時串流。
+    \item \textbf{四倍解析度放大}：模型將 $480\times 270$ 低解析度張量作為輸入，在接收端 GPU 上實現 $4\times$ 即時放大，完整還原為 \textbf{$1920\times 1080$（Full HD）} 高畫質影像。
+    \item \textbf{TensorRT FP16 低延遲推論}：將 ONNX 模型重塑為 $480\times 270$ 靜態輸入並轉為 FP16 精度編譯為 TensorRT 引擎（\texttt{realesr-general-x4v3\_480x270\_fp16.engine}，於 NVIDIA RTX 2060、TensorRT 11.5.0.63 下實測），單幀 $480\times 270 \rightarrow 1920\times 1080$ 推論時間僅約 $16.5$–$17.9\text{ ms}$，遠低於 $5\text{ fps}$ 關鍵幀輸入週期（$200\text{ ms}$），確保畫質大幅重建的同時仍具備充裕即時餘裕。
 \end{itemize}
 
 \section{光流補幀重建：RIFE}
-遠距離弱訊號時，傳輸幀率可能受限於 $5$–$10\text{ FPS}$（例如 $6\text{ FPS}$），導致操作員在地面站觀察監控畫面時產生明顯的視覺停頓與操作延遲。因此在時間維度導入 \textbf{RIFE}（Real-Time Intermediate Flow Estimation, \texttt{flownet.onnx}）雙向光流補幀引擎：
+遠距離弱訊號或受頻寬配置限制時，平衡模式下的傳輸幀率為 $5\text{ FPS}$（高畫質模式為 $3\text{ FPS}$），若直接顯示將產生明顯的視覺停頓感。因此在時間維度導入 \textbf{RIFE}（Real-Time Intermediate Flow Estimation, \texttt{flownet.onnx}）雙向光流補幀引擎：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{任意時刻雙向光流估算}：RIFE 採用由粗到細的 5 階金字塔結構 IFNet（包含特徵編碼器 \texttt{cnn0..cnn3} 與多尺度光流區塊 \texttt{block0..block4}），能夠根據時間戳輸入 \texttt{timestep} $t \in (0, 1)$，直接估算中間時刻之雙向光流場（例如 $K=1$ 時取 $t=0.5$ 使幀率 $2\times$；$K=4$ 時取 $t \in \{0.2, 0.4, 0.6, 0.8\}$ 使幀率 $5\times$）。由於最粗金字塔層降採樣至 $1/16$ 且內部具 $4\times$ 特徵對齊，輸入高度須補齊為 \textbf{64 的倍數}（$180 \rightarrow 192$、$720 \rightarrow 768$）。
+    \item \textbf{任意時刻雙向光流估算}：RIFE 採用由粗到細的 5 階金字塔結構 IFNet（包含特徵編碼器 \texttt{cnn0..cnn3} 與多尺度光流區塊 \texttt{block0..block4}），能夠根據時間戳輸入 \texttt{timestep} $t \in (0, 1)$，直接估算中間時刻之雙向光流場（例如 $K=1$ 時取 $t=0.5$ 使幀率 $2\times$；於本系統預設 $5\text{ FPS} \rightarrow 30\text{ FPS}$ 則採 $K=5$、$t \in \{1/6, 2/6, 3/6, 4/6, 5/6\}$ 使幀率 $6\times$）。由於最粗金字塔層降採樣至 $1/16$ 且內部具 $4\times$ 特徵對齊，輸入寬高皆須補齊為 \textbf{64 的倍數}（低解析度 $480\times 270 \rightarrow 512\times 320$、高解析度 $1920\times 1080 \rightarrow 1920\times 1088$）。
     \item \textbf{自適應特徵融合（Warping \& Fusion）}：網路最後利用預測的雙向光流對前後兩幀進行向後變形（Backward Warp），並透過卷積預測出軟遮罩（Soft Mask）進行混合，消除物體快速運動產生的重影（Ghosting）與空洞。
-    \item \textbf{金字塔尺度綁定修正（關鍵實作發現）}：在檢視 \texttt{flownet.onnx} 計算圖後發現，模型帶有五個額外 \texttt{int64} 尺度輸入（\texttt{onnx::Cast\_2} 至 \texttt{onnx::Cast\_6}），對應 IFNet 各階金字塔縮放倍率 $[16, 8, 4, 2, 1]$。早期版本程式碼皆誤傳入全 $1$（$[1,1,1,1,1]$），導致跨尺度光流向量比例失準；修正為正確的 $[16, 8, 4, 2, 1]$ 後，於 $320\times 180$ 實測中間幀 PSNR 由 $31.545\text{ dB}$ 提升至 \textbf{$32.717\text{ dB}$}（\textbf{$+1.17\text{ dB}$}），SSIM 由 $0.8894$ 提升至 \textbf{$0.9222$}（\textbf{$+0.0328$}）。
+    \item \textbf{金字塔尺度綁定修正（關鍵實作發現）}：在檢視 \texttt{flownet.onnx} 計算圖後發現，模型帶有五個額外 \texttt{int64} 尺度輸入（\texttt{onnx::Cast\_2} 至 \texttt{onnx::Cast\_6}），對應 IFNet 各階金字塔縮放倍率 $[16, 8, 4, 2, 1]$。早期版本程式碼誤傳入全 $1$（$[1,1,1,1,1]$），導致跨尺度光流向量比例失準；修正為正確的 $[16, 8, 4, 2, 1]$ 後，於 \texttt{UAVdataset50} 5 部代表性片段（$480\times 270$）實測單幀內插 PSNR 由 $41.907\text{ dB}$ 提升至 \textbf{$42.178\text{ dB}$}（\textbf{$+0.27\text{ dB}$}），SSIM 由 $0.9689$ 提升至 \textbf{$0.9695$}。
 \end{itemize}
 
 \section{視訊增強管線最佳化與混合模型加速設計}
@@ -490,31 +512,31 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
     ]
     % Pipeline A: SR -> RIFE
     \node[font=\footnotesize\bfseries, anchor=west] (lblA) at (0, 2.7) {(a) \texttt{SR $\rightarrow$ RIFE}：對關鍵幀做 1 次 SR，但 RIFE 需處理 $16\times$ 高解析度像素};
-    \node[iobox] (inA) at (1.0, 1.9) {LR 關鍵幀\\$320\times 180$};
-    \node[srbox, right=0.7cm of inA] (srA) {Real-ESRGAN ($4\times$)\\$N$ 次 ($7.2\text{ ms}$/幀)};
-    \node[rifebox, right=0.7cm of srA] (rifeA) {RIFE (HR $1280\times 768$)\\$K(N-1)$ 次 ($16.1\text{ ms}$/幀)};
-    \node[iobox, right=0.7cm of rifeA] (outA) {HR 高幀率輸出\\$1280\times 720$};
+    \node[iobox] (inA) at (1.0, 1.9) {LR 關鍵幀\\$480\times 270$};
+    \node[srbox, right=0.7cm of inA] (srA) {Real-ESRGAN ($4\times$)\\$N$ 次 ($17.9\text{ ms}$/幀)};
+    \node[rifebox, right=0.7cm of srA] (rifeA) {RIFE (HR $1920\times 1088$)\\$K(N-1)$ 次 ($37.1$–$40.9\text{ ms}$/次)};
+    \node[iobox, right=0.7cm of rifeA] (outA) {HR 高幀率輸出\\$1920\times 1080$};
     \draw[arr] (inA) -- (srA);
     \draw[arr] (srA) -- (rifeA);
     \draw[arr] (rifeA) -- (outA);
 
     % Pipeline B: RIFE -> SR
     \node[font=\footnotesize\bfseries, anchor=west] (lblB) at (0, 0.8) {(b) \texttt{RIFE $\rightarrow$ SR}：RIFE 於低解析度運算最快，但 SR 須對補幀結果重複運算 $(K+1)$ 倍};
-    \node[iobox] (inB) at (1.0, 0.0) {LR 關鍵幀\\$320\times 180$};
-    \node[rifebox, right=0.7cm of inB] (rifeB) {RIFE (LR $320\times 192$)\\$K(N-1)$ 次 ($1.7\text{ ms}$/幀)};
-    \node[srbox, right=0.7cm of rifeB] (srB) {Real-ESRGAN ($4\times$)\\$(K+1)N-K$ 次 ($7.3\text{ ms}$/幀)};
-    \node[iobox, right=0.7cm of srB] (outB) {HR 高幀率輸出\\$1280\times 720$};
+    \node[iobox] (inB) at (1.0, 0.0) {LR 關鍵幀\\$480\times 270$};
+    \node[rifebox, right=0.7cm of inB] (rifeB) {RIFE (LR $512\times 320$)\\$K(N-1)$ 次 ($3.5\text{ ms}$/次)};
+    \node[srbox, right=0.7cm of rifeB] (srB) {Real-ESRGAN ($4\times$)\\$(K+1)N-K$ 次 ($17.9\text{ ms}$/幀)};
+    \node[iobox, right=0.7cm of srB] (outB) {HR 高幀率輸出\\$1920\times 1080$};
     \draw[arr] (inB) -- (rifeB);
     \draw[arr] (rifeB) -- (srB);
     \draw[arr] (srB) -- (outB);
 
     % Pipeline C: Hybrid
     \node[font=\footnotesize\bfseries, anchor=west] (lblC) at (0, -1.15) {(c) \textbf{混合式模型融合 (Hybrid)}：僅對關鍵幀做 1 次 SR，低解析度算光流放大 $4\times$ 直接形變 HR 關鍵幀};
-    \node[iobox] (inC) at (1.0, -2.55) {LR 關鍵幀\\$320\times 180$};
-    \node[srbox] (srC) at (5.0, -1.9) {Real-ESRGAN ($4\times$)\\僅關鍵幀 $N$ 次 ($7.2\text{ ms}$)};
-    \node[rifebox] (flowC) at (5.0, -3.2) {RIFE FlowNet (LR $320\times 192$)\\輸出光流 $\mathbf{F}_{\text{LR}}$ 與遮罩 ($1.6\text{ ms}$)};
-    \node[warpbox] (warpC) at (10.5, -2.55) {雙線性放大 $4\times$ ($\mathbf{F}_{\text{HR}} = 4\,\mathcal{U}_4(\mathbf{F}_{\text{LR}})$)\\+ GPU \texttt{grid\_sample} 形變融合 ($1.3\text{ ms}$)};
-    \node[iobox, right=0.6cm of warpC] (outC) {HR 高幀率\\$1280\times 720$};
+    \node[iobox] (inC) at (1.0, -2.55) {LR 關鍵幀\\$480\times 270$};
+    \node[srbox] (srC) at (5.0, -1.9) {Real-ESRGAN ($4\times$)\\僅關鍵幀 $N$ 次 ($16.5$–$17.9\text{ ms}$)};
+    \node[rifebox] (flowC) at (5.0, -3.2) {RIFE FlowNet (LR $512\times 320$)\\輸出光流 $\mathbf{F}_{\text{LR}}$ 與遮罩 ($4.0\text{ ms}$)};
+    \node[warpbox] (warpC) at (10.5, -2.55) {雙線性放大 $4\times$ ($\mathbf{F}_{\text{HR}} = 4\,\mathcal{U}_4(\mathbf{F}_{\text{LR}})$)\\+ GPU \texttt{grid\_sample} 形變融合 ($3.2\text{ ms}$)};
+    \node[iobox, right=0.6cm of warpC] (outC) {HR 高幀率\\$1920\times 1080$};
     \draw[arr] (inC.east) -- ++(0.45, 0) |- (srC.west);
     \draw[arr] (inC.east) -- ++(0.45, 0) |- (flowC.west);
     \draw[arr] (srC.east) -- ++(0.55, 0) |- ([yshift=0.15cm]warpC.west);
@@ -527,29 +549,29 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \end{figure}
 
 \subsection{執行順序分析：\texorpdfstring{\texttt{SR $\rightarrow$ RIFE} 與 \texttt{RIFE $\rightarrow$ SR}}{SR -> RIFE 與 RIFE -> SR} 之比較}
-設輸入低解析度關鍵幀數量為 $N$（$W\times H = 320\times 180$），空間放大倍率 $s = 4$（$1280\times 720$，像素量為 $16\times$），每對相鄰關鍵幀間插入 $K$ 張中間幀（總輸出幀數為 $(K+1)N - K$，幀率提升 $(K+1)\times$）。兩種串接順序之計算複雜度為：
+設輸入低解析度關鍵幀數量為 $N$（$W\times H = 480\times 270$），空間放大倍率 $s = 4$（$1920\times 1080$，像素量為 $16\times$），每對相鄰關鍵幀間插入 $K$ 張中間幀（總輸出幀數為 $(K+1)N - K$，幀率提升 $(K+1)\times$）。兩種串接順序之計算複雜度為：
 \begin{align}
     T_{\text{SR}\rightarrow\text{RIFE}}(N, K) &\approx N\, t_{\text{SR}}(W\times H) + K(N-1)\, t_{\text{RIFE}}(sW\times sH), \\
     T_{\text{RIFE}\rightarrow\text{SR}}(N, K) &\approx K(N-1)\, t_{\text{RIFE}}(W\times H) + \big((K+1)N - K\big)\, t_{\text{SR}}(W\times H).
 \end{align}
-儘管 \texttt{RIFE $\rightarrow$ SR} 必須對插補幀多執行 $K$ 倍次數的 Real-ESRGAN，但因 RIFE 若在超解析度後的 $1280\times 768$ 解析度運行，需處理多達 $16\times$ 的像素量，單次推論耗時高達 $16.09\text{ ms}$；相較之下，在低解析度 $320\times 192$ 執行 RIFE 僅需 $1.69\text{ ms}$，而執行一次 $320\times 180$ Real-ESRGAN 僅需約 $7.2\text{ ms}$。由於
+儘管 \texttt{RIFE $\rightarrow$ SR} 必須對插補幀多執行 $K$ 倍次數的 Real-ESRGAN，但因 RIFE 若在超解析度後的 $1920\times 1088$ 解析度運行，需處理高達 $16\times$ 的像素量，單次推論耗時高達 $37.07\text{ ms}$（$K=5$ 更達每張 $40.87\text{ ms}$）；相較之下，在低解析度 $512\times 320$ 執行 RIFE 僅需 $3.52$–$3.55\text{ ms}$，而執行一次 $480\times 270$ Real-ESRGAN 約需 $17.9\text{ ms}$。由於
 \begin{equation}
-    t_{\text{RIFE}}(1280\times 768) - t_{\text{RIFE}}(320\times 192) > t_{\text{SR}}(320\times 180),
+    t_{\text{RIFE}}(1920\times 1088) - t_{\text{RIFE}}(512\times 320) > t_{\text{SR}}(480\times 270),
 \end{equation}
-\textbf{\texttt{RIFE $\rightarrow$ SR} 在所有插幀倍數下皆顯著快於 \texttt{SR $\rightarrow$ RIFE}}（$K=1$ 快 $1.43\times$–$1.47\times$；$K=4$ 快 $1.70\times$）。同時在畫質層面，先對原始 $320\times 180$ 畫面計算光流可避免被 Real-ESRGAN 合成的高頻紋理誤導運動估計，使重建影像的 PSNR 提高約 $0.99\text{ dB}$、SSIM 提高 $0.0266$。
+\textbf{\texttt{RIFE $\rightarrow$ SR} 在所有插幀倍數下皆顯著快於 \texttt{SR $\rightarrow$ RIFE}}（$K=1$ 快 $1.83\times$；$K=5$ 快 $1.75\times$）。同時在畫質層面，先對原始 $480\times 270$ 畫面計算光流可避免被 Real-ESRGAN 合成的高頻紋理誤導運動估計，使重建影像在所有測試倍數下的 SSIM 均穩居於 \texttt{SR $\rightarrow$ RIFE} 之上。
 
-此外，針對多幀內插（$K > 1$）之擴展性，由於 \texttt{flownet.onnx} 將特徵編碼器與五階光流金字塔封裝於單一計算圖中且 \texttt{timestep} 維度為 $[1]$，每插入一張中間幀皆須獨立執行一次 RIFE 前向傳播，因此\textbf{僅就 RIFE 而言，插入 2 張中間幀（$K=2$）之耗時約為插入 1 張（$K=1$）的 $1.95\times$–$2.08\times$}；然而在完整的 \texttt{RIFE $\rightarrow$ SR} 管線中，原始關鍵幀仍只需做一次 SR，使得 $K=2$ 的總運算時間僅增為 $K=1$ 的 \textbf{$1.546\times$}（非 $2\times$）。
+此外，針對多幀內插（$K > 1$）之擴展性，由於 \texttt{flownet.onnx} 將特徵編碼器與五階光流金字塔封裝於單一計算圖中且 \texttt{timestep} 維度為 $[1]$，每插入一張中間幀皆須獨立執行一次 RIFE 前向傳播，因此\textbf{僅就 RIFE 而言，插入 $K$ 張中間幀之耗時呈現嚴格線性 $O(K)$ 成長}（於 $512\times 320$ 中 $K=5$ 為 $K=1$ 之 $4.96\times$；$1920\times 1088$ 則達 $5.51\times$）；然而在完整的 \texttt{RIFE $\rightarrow$ SR} 管線中，原始關鍵幀仍只需做一次 SR，使得 $K=2$ 的總運算時間增為 $K=1$ 的 $1.63\times$。
 
 \subsection{混合式模型融合最佳化（\texorpdfstring{Hybrid Keyframe-SR + LR-Flow $\rightarrow$ HR-Warp}{Hybrid Keyframe-SR + LR-Flow -> HR-Warp}）}
-上述 \texttt{RIFE $\rightarrow$ SR} 雖已勝過 \texttt{SR $\rightarrow$ RIFE}，但在高倍數補幀場景（例如從 $6\text{ FPS}$ 透過 $K=4$ 補至 $30\text{ FPS}$）下，每組關鍵幀區間仍必須重複執行 $K+1 = 5$ 次 Real-ESRGAN，導致 SR 佔去超過 $84\%$ 的總 GPU 計算時間。
+上述 \texttt{RIFE $\rightarrow$ SR} 雖已大幅勝過無法即時的 \texttt{SR $\rightarrow$ RIFE}，但在本系統預設 $5\text{ FPS} \xrightarrow{6\times} 30\text{ FPS}$（$K=5$）高倍數補幀場景下，每組關鍵幀區間仍必須重複執行 $K+1 = 6$ 次 Real-ESRGAN（佔去超過 $86\%$ 的端到端 GPU AI 計算時間，對 Full HD 串流構成沉重負擔）。
 
-為結合兩者優勢（\textbf{關鍵幀只需做一次 SR}，且\textbf{光流只需在低解析度計算}），本研究深入解析 \texttt{models/flownet.onnx} 的計算圖末端結構，發現其最後輸出影像 \texttt{2787} 僅由兩個中間張量——四通道雙向光流場 \texttt{onnx::Slice\_2553}（$\mathbf{F}_{\text{LR}} \in \mathbb{R}^{1\times 4\times H_{\text{pad}}\times W}$）與單通道遮罩對數機率 \texttt{onnx::Sigmoid\_2552}（$L_{\text{LR}} \in \mathbb{R}^{1\times 1\times H_{\text{pad}}\times W}$）——經 \texttt{GridSample}（\texttt{bilinear}, \texttt{border}, \texttt{align\_corners=True}）與線性混合而得。
+為結合兩者優勢（\textbf{關鍵幀只需做一次 SR}，且\textbf{光流只需在低解析度計算}），本研究深入解析 \texttt{models/flownet.onnx} 的計算圖末端結構，發現其最後輸出影像 \texttt{2787} 僅由兩個中間張量——四通道雙向光流場 \texttt{onnx::Slice\_2553}（$\mathbf{F}_{\text{LR}} \in \mathbb{R}^{1\times 4\times H_{\text{pad}}\times W_{\text{pad}}}$）與單通道遮罩對數機率 \texttt{onnx::Sigmoid\_2552}（$L_{\text{LR}} \in \mathbb{R}^{1\times 1\times H_{\text{pad}}\times W_{\text{pad}}}$）——經 \texttt{GridSample}（\texttt{bilinear}, \texttt{border}, \texttt{align\_corners=True}）與線性混合而得。
 
-據此，我們將 \texttt{flownet.onnx} 計算圖裁切至 (\texttt{onnx::Slice\_2553}, \texttt{onnx::Sigmoid\_2552}) 並編譯為輕量化的 TensorRT FP16 光流引擎（\texttt{flownet\_320x192\_flow\_fp16.engine}），建構\textbf{混合式模型融合管線}：
+據此，我們將 \texttt{flownet.onnx} 計算圖裁切至 (\texttt{onnx::Slice\_2553}, \texttt{onnx::Sigmoid\_2552}) 並編譯為輕量化的 TensorRT FP16 光流引擎（\texttt{flownet\_512x320\_flow\_fp16.engine}），建構\textbf{混合式模型融合管線}：
 \begin{enumerate}[leftmargin=1.5em]
-    \item \textbf{關鍵幀單次空間重建}：僅對實際傳送到達的關鍵幀 $I_t^{\text{LR}}$ 執行一次 Real-ESRGAN，取得高解析度關鍵幀 $I_t^{\text{HR}} \in \mathbb{R}^{1\times 3\times 720\times 1280}$。
-    \item \textbf{低解析度光流與遮罩估算}：針對每個時刻 $t_j = j / (K+1)$，直接以低解析度關鍵幀對 $(I_{t-1}^{\text{LR}}, I_t^{\text{LR}})$ 於 $320\times 192$ 推論出雙向光流 $\mathbf{F}_{\text{LR}}$ 與軟遮罩 $M_{\text{LR}} = \sigma(L_{\text{LR}})$，略去原本在低解析度上的變形計算。
-    \item \textbf{光流 $4\times$ 線性放大與高解析度形變合成}：裁切出有效的 $320\times 180$ 區域後，於 GPU 上將光流場與遮罩雙線性插值放大 $4\times$ 至 $1280\times 720$，並將像素位移向量數值等比例乘以 $4.0$ 以對齊高解析度座標尺度，直接對 $I_{t-1}^{\text{HR}}$ 與 $I_t^{\text{HR}}$ 進行向後形變與混合：
+    \item \textbf{關鍵幀單次空間重建}：僅對實際傳送到達的關鍵幀 $I_t^{\text{LR}}$ 執行一次 Real-ESRGAN，取得高解析度關鍵幀 $I_t^{\text{HR}} \in \mathbb{R}^{1\times 3\times 1080\times 1920}$。
+    \item \textbf{低解析度光流與遮罩估算}：針對每個時刻 $t_j = j / (K+1)$，直接以低解析度關鍵幀對 $(I_{t-1}^{\text{LR}}, I_t^{\text{LR}})$ 於 $512\times 320$ 推論出雙向光流 $\mathbf{F}_{\text{LR}}$ 與軟遮罩 $M_{\text{LR}} = \sigma(L_{\text{LR}})$，略去原本在低解析度上的變形計算。
+    \item \textbf{光流 $4\times$ 線性放大與高解析度形變合成}：裁切出有效的 $480\times 270$ 區域後，於 GPU 上將光流場與遮罩雙線性插值放大 $4\times$ 至 $1920\times 1080$，並將像素位移向量數值等比例乘以 $4.0$ 以對齊高解析度座標尺度，直接對 $I_{t-1}^{\text{HR}}$ 與 $I_t^{\text{HR}}$ 進行向後形變與混合：
     \begin{equation}
         I_{t_j}^{\text{HR}} = M^{\text{HR}} \odot \mathcal{W}\!\left(I_{t-1}^{\text{HR}},\; 4\,\mathcal{U}_4(\mathbf{F}_{t_j \rightarrow 0})\right) + \big(1 - M^{\text{HR}}\big) \odot \mathcal{W}\!\left(I_t^{\text{HR}},\; 4\,\mathcal{U}_4(\mathbf{F}_{t_j \rightarrow 1})\right),
     \end{equation}
@@ -560,7 +582,7 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \begin{equation}
     T_{\text{Hybrid}}(N, K) \approx N\, t_{\text{SR}}(W\times H) + K(N-1)\Big(t_{\text{Flow}}(W\times H) + t_{\text{Warp}}(sW\times sH)\Big),
 \end{equation}
-成功消除了對插補幀執行 $K$ 次超解析度的龐大開銷，於 $K=4$ 場景下相較 \texttt{RIFE $\rightarrow$ SR} 額外取得 \textbf{$2.48\times$ 的加速效果}（相較原始 \texttt{SR $\rightarrow$ RIFE} 更高達 \textbf{$4.22\times$}）。
+成功消除了對插補幀執行 $K$ 次超解析度的龐大開銷，於 $K=5$（$5 \rightarrow 30\text{ fps}$）實測下相較 \texttt{RIFE $\rightarrow$ SR} 取得 \textbf{$2.510\times$ 的加速效果}（相較原始 \texttt{SR $\rightarrow$ RIFE} 更高達 \textbf{$4.396\times$}）。
 
 \section{Qt 接收端介面設計}
 接收端軟體採用 Qt Framework 進行開發，兼顧跨平台高效能渲染和多執行緒併發處理。
@@ -593,7 +615,7 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \section{實驗環境與測試條件設定}
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{硬體配置}：傳輸端（TX）搭載 SPF5189Z 功率放大器與全向性天線；地面接收（RX）端配置 12 單元八木天線與 QPL9547 低雜訊放大器，並串接 $923\text{ MHz}$ 帶通濾波器。地面端 AI 推論平台採用 NVIDIA GeForce RTX 2060（6\,GB GDDR6，Driver 615.78.08 / CUDA 13.4 UMD，TensorRT 11.5.0.63 FP16）。
-    \item \textbf{軟體配置}：TX 端以 H.265 編碼，於第~\ref{sec:fec_sim} 節以標準資料集 \texttt{UAVdataset50}（$480\times 270$）對照 \texttt{GOP=2} 高畫質（CRF 31.3）與高流暢（CRF 36.0）模式，以及 \texttt{5 fps GOP=5}（CRF 35.8）＋封包層 FEC 基準方案；RX 端部署經 NVIDIA TensorRT 優化之 Real-ESRGAN 與 RIFE 雙推論引擎及第~\ref{sec:stvsr_opt} 節之混合光流形變管線。
+    \item \textbf{軟體配置}：TX 端以 H.265 固定群組 \texttt{GOP=3} 編碼，於標準資料集 \texttt{UAVdataset50}（$480\times 270$）採等頻寬（$\approx 75\text{ pps}$）三模式——預設\textbf{平衡模式（$5\text{ fps}$, $\text{CRF}=36.0$）}、高畫質模式（$3\text{ fps}$, $\text{CRF}=34.61$）與高流暢模式（$7.5\text{ fps}$, $\text{CRF}=37.22$），搭配固定飽和式封包層 FEC（$\approx 34.5\%$ 冗餘，填滿 $113\text{ pps}$）；RX 端部署經 NVIDIA TensorRT 優化之 Real-ESRGAN（$480\times 270 \rightarrow 1920\times 1080$）與 RIFE $6\times$ 雙推論引擎及第~\ref{sec:stvsr_opt} 節之混合光流形變管線。
     \item \textbf{測試區間與場地}：初步距離測試地點選擇在陽明山與觀音山附近，地勢開闊且較少遮蔽物，但位於城市邊緣故環境雜訊較多；距離從 $0.05\text{ km}$ 逐步拉遠至 $8.0\text{ km}$，於各節點紀錄接收訊號強度（RSSI）與封包成功率（PSR）。後續逐封包測試則於瑞芳海岸進行。
 \end{itemize}
 
@@ -619,9 +641,9 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 
 根據表~\ref{tab:dist_rssi_psr} 該場次實測數據，在 $0.5\text{ km}$ 以內接收端 RSSI 維持在 $-47.0\text{ dBm}$ 以上（PSR $> 98.5\%$），$4.0\text{ km}$ 時僅剩 $35.0\%$，雖然極限連線推進至 \textbf{$8.0\text{ km}$} 但已不足以穩定圖傳。然而須特別指出，無線鏈路表現極度受限於\textbf{場地環境背景雜訊與當時段無線電干擾}；例如同一組硬體在 12/06 福隆海岸實測時，距離延展至 $4.9\text{ km}$ 仍可維持 $99.3\%$、最遠 $12.3\text{ km}$ 仍測得 $94.3\%$ 之 PSR。因此不同場域與時段之距離測試數據不可混同於單一系統距離效能表比較，本報告將於第~\ref{sec:fec_sim} 節以 19 組多場地實測序列進一步拆解環境誤差，並改以與地點無關之 \textbf{PSR 與平均連掉包長度 $L$} 分析最佳化設計基準。
 
-\section{\texorpdfstring{UAVdataset50}{UAVdataset50} GOP 長度、TX 飽和式 FEC 與理論 QFD 自適應切換分析}
+\section{\texorpdfstring{UAVdataset50}{UAVdataset50} GOP 長度權衡、飽和式 FEC 與固定群組設計}
 \label{sec:uav50_gop_fec}
-第~4.1 節指出，H.265 與 AV1 等差分壓縮雖可大幅壓低平均單幀大小，卻也會將解碼依賴放大至整個 GOP 的最小獨立解碼單元（MDU）。為徹底釐清低 GOP 與高 GOP 在真實無線鏈路下的取捨機制，本節改以具代表性之 \textbf{UAVdataset50（50 部多樣化無人機空拍影片，共 29,999 幀，$480\times 270$，已剝除 MP4／SEI 等容器檔頭）} 取代早期單純懸停測試片段，在 $923\text{ MHz}$ RF 實體頻寬（$113\text{ pkts/s}$、有效負載 $222\text{ B/pkt}$＋每幀 $40\text{ B}$ AES-GCM 標頭）下，完整對比\textbf{兩種操作體制}：\textbf{(1) 傳統無 AI 補幀且無 FEC（$r=0$，$30\text{ fps}$ 訊源）}，以及\textbf{(2) 結合接收端 RIFE $6\times$（TX 目標降為 $5\text{ fps} \rightarrow 30\text{ fps}$）與 TX 飽和式 RS FEC}，進而推導受理論 QFD 模型導引之自適應 GOP 切換準則。
+第~4.1 節指出，H.265 與 AV1 等差分壓縮雖可大幅壓低平均單幀大小，卻也會將解碼依賴放大至整個 GOP 的最小獨立解碼單元（MDU）。為徹底釐清低 GOP 與高 GOP 在真實無線鏈路下的取捨機制，本節以自建多地貌標準測試資料集 \textbf{UAVdataset50（50 部多樣化空拍影片，共 29,999 幀，$480\times 270$，純視訊編碼酬載）} 在 $923\text{ MHz}$ RF 實體頻寬（$113\text{ pkts/s}$、有效負載 $222\text{ B/pkt}$＋每幀 $40\text{ B}$ AES-GCM 標頭）下，完整對比\textbf{兩種操作體制}：\textbf{(1) 傳統無 AI 補幀且無 FEC（$r=0$，$30\text{ fps}$ 訊源）}，以及\textbf{(2) 結合接收端 RIFE $6\times$（TX 降為 $5\text{ fps} \rightarrow 30\text{ fps}$）與 TX 飽和式 RS FEC}，並結合純理論 QFD 模型討論環境因素下最終選定全距離固定短群組 \texttt{GOP=3} 之工程決策。
 
 由於 \texttt{libx265} 的固定 CRF 會隨 GOP 長度與輸入幀率（\texttt{-r}）改變內部量化權重（例如同為 $\text{CRF}=32$、$30\text{ fps}$ 時，GOP 1 平均 $Y$-SSIM 驟降至 $0.7116$，而 GOP 5–30 為 $0.8206$–$0.8267$），本節對每個（幀率, GOP）組合皆分別校準專屬 CRF 值，確保所有測試皆在等畫質基準（$Y\text{-SSIM} \approx 0.820$–$0.823$）下進行公平比較。
 
@@ -693,30 +715,30 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \begin{enumerate}[leftmargin=1.5em]
     \item \textbf{近距離飽和驗證}：在 $5\text{ fps}$ 目標下，除純幀內 GOP 1（$141.0\text{ pps} > 113\text{ pps}$）依然超載而無法在 $100\%$ PSR 達成 $5\text{ fps}$ 外，\textbf{所有幀間編碼（GOP 2–30）的影像封包需求皆嚴格小於 $113\text{ pkts/s}$}（$49.4$ 至 $94.6\text{ pps}$）。原本若不加 FEC 將有 $16\%$–$56\%$ 的射頻時槽閒置（或用於填充無意義封包）；將這些剩餘時槽全數改為 RS 冗餘包後，近端（$0.86\text{ km}$）仍可維持 $4.64$–$4.93\text{ TX fps}$（經 RIFE 達 \textbf{$27.8$–$29.6\text{ fps}$}），\textbf{完全不犧牲近端流暢度，且 100\% 善用每一個可傳送的位元組}。
     \item \textbf{為何遠距離改由高壓縮率長 GOP（GOP 10）勝出？}：當通道轉弱時，RS 抹除碼只要區塊掉包比例低於冗餘率 $r/n$ 即可整塊救回。因此\textbf{無 FEC 時}「大 MDU 呈指數死亡」的劣勢，在\textbf{固定 $113\text{ pps}$ 飽和 FEC 體制下被完全反轉}——壓縮率越高（資料需求越低）反而能換取越高比例的抗掉包冗餘（GOP 10 僅耗 $54.5\text{ pps}$，可配備高達 \textbf{$51.9\%$} 之 RS 冗餘），使 $3.9\text{ km}$ 有效幀率由無 FEC 的 $0.14\text{ TX fps}$ 暴增 $22$ 倍至 \textbf{$3.12\text{ TX fps}$（RIFE 重建達 $18.7\text{ fps}$，存活率 $63.2\%$）}；反觀 GOP 1 因幾乎無 FEC 空間（$5.7\%$）僅剩 $5.7\text{ RIFE fps}$。至於 GOP 30 因跨越 3 個 GF($2^8$) 子區塊，穩定度與吞吐皆略劣於單區塊上限的 GOP 10。
-    \item \textbf{為何近距離反而應維持短 GOP（GOP 2–3）？}：在 $5\text{ fps}$ 目標下，近端所有 $\text{GOP} \ge 2$ 皆已接近 $30\text{ RIFE fps}$ 滿幀，過高的 GOP 不再提升幀率，卻會將必須收齊才能送交解碼的 MDU 緩衝延遲等比放大：圖~\ref{fig:uav50_5fps_fec}(d) 顯示即使在 $0.86\text{ km}$ 滿訊號環境，GOP 10 與 GOP 30 的最大凍結分別高達 $4.00\text{ s}$ 與 $12.00\text{ s}$，對無人機第一視角操控完全不可接受；相對地，\textbf{GOP 2 與 GOP 3 僅需 $0.4$–$0.6\text{ s}$ 視窗（最大凍結 $1.27$–$1.56\text{ s}$）且已具 $22.9\%$–$34.5\%$ FEC 保護}，為近端最佳運作點。
+    \item \textbf{為何實務應選定固定短群組（\texttt{GOP=3}）？}：在 $5\text{ fps}$ 目標下，近端所有 $\text{GOP} \ge 2$ 皆已接近 $30\text{ RIFE fps}$ 滿幀，過高的 GOP 雖僅微幅提升極弱訊號極限，卻會將必須收齊才能解碼的 MDU 緩衝延遲等比放大：圖~\ref{fig:uav50_5fps_fec}(d) 顯示即使在 $0.86\text{ km}$ 滿訊號環境，\texttt{GOP 10} 與 \texttt{GOP 30} 的最大凍結分別高達 $4.00\text{ s}$ 與 $12.00\text{ s}$，對無人機第一視角操控並不理想；相對地，\textbf{\texttt{GOP=3}（$\text{CRF}=36.0$）僅需 $0.6\text{ s}$ 低延遲視窗（最大凍結僅 $1.56\text{ s}$）且已可配賦高達 $34.5\%$（$\approx 38.4\text{ pps}$）的飽和 FEC 保護}，在近場 $29.0\text{ fps}$ 與遠場 $14.5\text{ fps}$ 間取得最佳均衡，成為後續全系統預設基準架構。
 \end{enumerate}
 
-\subsection{基於理論 QFD 模型之自適應 H.265 GOP 切換架構（純理論模型）}
-為在無人機飛行距離變化時自動兼顧「近端低延遲」與「遠端高存活率」，本專題結合前期整理之 \textbf{QFD（Quality–FPS–Distance）理論架構}推導自適應 GOP 切換準則。\textbf{需特別說明的是，受限於目前戶外各距離之連續 RSSI 與封包成功率統計樣本仍不足以對路徑損耗參數進行完整實地統計驗證，本小節完全以純理論模型呈現其推導與切換邏輯；待後續完成更充裕的多距離外場量測後，再補齊理論預測與實測數據之量化比對。}
-
-依據理論 QFD 之對數路徑損耗與「分段線性＋$100\%$ 飽和平台轉折點（Knee-Point）」模型，無線鏈路在近距離高 SNR 區存在斜率 $\partial\,\text{PSR}/\partial\,\text{RSSI} \approx 0$ 之 $100\%$ 飽和平台；若以過渡衰減帶的兩組參考點（如 $1.5\text{ km}$ 處 $-58.4\text{ dBm} / 93.50\%$ 與 $3.8\text{ km}$ 處 $-74.8\text{ dBm} / 58.01\%$）在理論上校準路徑損耗指數 $n$ 與線性衰減斜率 $m$，其距離－RSSI－PSR 理論映射為：
+\subsection{理論 QFD 模型之物理限制與全距離固定 \texorpdfstring{\texttt{GOP=3}}{GOP=3} 決策}
+前期設計曾嘗試結合 \textbf{QFD（Quality–FPS–Distance）理論模型}，期望依距離反推之通道狀態自動切換短 GOP（近距低延遲）與長 GOP（遠距高保護）。然而該模型存在本質性前提限制：其對數路徑損耗與分段線性 PSR 映射方程式，本質上係對\textbf{均質且無額外干擾的理想自由空間（Homogeneous, Noise-Free Space）}進行建模：
 \begin{equation}
-    \text{RSSI}(D) = \text{RSSI}(D_a) - 10\,n\,\log_{10}\!\left(\frac{D}{D_a}\right), \qquad \text{PSR}(\text{RSSI}) = \text{clip}\!\Big(p_a + m\big(\text{RSSI} - \text{RSSI}_a\big),\; 0,\; 1\Big),
+    \text{RSSI}(D) = \text{RSSI}(D_a) - 10\,n\,\log_{10}\!\left(\frac{D}{D_a}\right), \qquad \text{PSR}(\text{RSSI}) = \text{clip}\!\Big(p_a + m\big(\text{RSSI} - \text{RSSI}_a\big),\; 0,\; 1\Big).
 \end{equation}
-其中理論轉折點 $\text{RSSI}_{\text{knee}} = \text{RSSI}_a + (1 - p_a)/m$ 對應飽和平台邊界 $D_{\text{knee}}$（在此參數示範下 $n = 4.06$、$m = 2.164\%/\text{dB}$，$\text{RSSI}_{\text{knee}} \approx -55.4\text{ dBm}$、$D_{\text{knee}} \approx 1,265\text{ m}$）。接收端僅需即時觀測回傳封包之 RSSI 並透過理論 QFD 反推等效距離 $D$ 與期望 $\text{PSR}(D)$，即可在 $5\text{ fps TX + 飽和 FEC}$ 架構下執行如圖~\ref{fig:uav50_qfd} 與表~\ref{tab:qfd_policy} 所示之三段式理論自適應 GOP 切換策略（或者於超近距視情況進一步切換回體制一之高 GOP 原生高幀率無 AI 模式）。
+在理想化參數示範下（如 $n = 4.06$、$m = 2.164\%/\text{dB}$），模型可給出 $\text{RSSI}_{\text{knee}} \approx -55.4\text{ dBm}$、$D_{\text{knee}} \approx 1,265\text{ m}$ 與理論 GOP 切換包絡（表~\ref{tab:qfd_policy} 與圖~\ref{fig:uav50_qfd}）。
+
+\textbf{為何實務放棄距離動態切換、轉採全距離固定 \texttt{GOP=3}？} 誠如第~6.2 節與第~6.5.1 節於瑞芳海岸與福隆海岸共 19 組實測所揭露：\textbf{幾何距離僅是影響真實 PSR 的次要因子}；實際外場充斥著時變背景底噪、工業區／倉儲區周遭同頻段（如物聯網裝置）干擾以及海岸地形多路徑遮蔽等非均質因素——同一系統於不同場域可能在 $4.9\text{ km}$ 維持 $99.3\%$ 滿訊，亦可能於同一地點數分鐘內在 $45\%$ 至 $86\%$ 間劇烈震盪。在單向圖傳無 RX 回傳的系統限制下，既無法在發射端僅憑距離可靠估算當下 PSR，動態切換長 GOP 亦會無預警引入數秒級 MDU 凍結延遲。據此，本報告將表~\ref{tab:qfd_policy} 與圖~\ref{fig:uav50_qfd} 之 QFD 模型明確定位為「理想無干擾空間下的純理論參照上界」；在實務系統設計中，則選定具備 $0.6\text{ s}$ 低延遲與 $34.5\%$ 強健冗餘的\textbf{固定群組 \texttt{GOP=3}} 涵蓋全飛行距離（搭配第~\ref{sec:h265_enc} 節等頻寬三模式，不依距離任意切換 GOP）。
 
 \begin{table}[H]
     \centering
     \small
-    \caption{基於理論 QFD 距離與 RSSI 推估之自適應 H.265 GOP 切換準則（$5\text{ fps TX}$＋飽和 FEC＋RIFE $6\times$，純理論推導）}
+    \caption{純理論 QFD（假設均質無雜訊自由空間）推導之動態 GOP 參考包絡 vs. 實務全域固定決策（僅供理論對照）}
     \label{tab:qfd_policy}
     \resizebox{\textwidth}{!}{%
     \begin{tabular}{@{}lcccccc@{}}
         \toprule
-        理論飛行區間 & 理論 RSSI 區間 & 理論預測 PSR & 切換目標 GOP & FEC 冗餘率 & MDU 延遲視窗 & 理論 RIFE 輸出 FPS ($L=4.21$) \\ \midrule
-        近距離平台區（$D \le 1.3\text{ km}$） & $\ge -55.4\text{ dBm}$ & $\approx 100\%$ & \textbf{GOP 2–3} & $22.9\%$–$34.5\%$ & \textbf{0.4–0.6 s} & $27.8$–$29.0\text{ fps}$ \\
-        中距衰減帶（$1.3$–$2.5\text{ km}$） & $-55.4$ 至 $-67.4\text{ dBm}$ & $74\%$–$99\%$ & \textbf{GOP 5} & $44.3\%$ & $1.0\text{ s}$ & $23.5$–$29.3\text{ fps}$ \\
-        遠距弱訊區（$D > 2.5\text{ km}$） & $< -67.4\text{ dBm}$ & $54\%$–$74\%$ & \textbf{GOP 10}（上限） & \textbf{51.9\%} & $2.0\text{ s}$ & $20.5$–$25.5\text{ fps}$ \\ \bottomrule
+        理論均質空間區間 & 理論 RSSI 區間 & 理論預測 PSR & 理論參考 GOP & FEC 冗餘率 & MDU 延遲視窗 & 實務決策（考量環境雜訊與單向鏈路） \\ \midrule
+        近距離平台區（$D \le 1.3\text{ km}$） & $\ge -55.4\text{ dBm}$ & $\approx 100\%$ & GOP 2–3 & $22.9\%$–$34.5\%$ & $0.4$–$0.6\text{ s}$ & \textbf{全距離統一固定採用 GOP=3} \\
+        中距衰減帶（$1.3$–$2.5\text{ km}$） & $-55.4$ 至 $-67.4\text{ dBm}$ & $74\%$–$99\%$ & GOP 5 & $44.3\%$ & $1.0\text{ s}$ & \textbf{不依距離切換（距離無法預測干擾與 PSR）} \\
+        遠距弱訊區（$D > 2.5\text{ km}$） & $< -67.4\text{ dBm}$ & $54\%$–$74\%$ & GOP 10 & $51.9\%$ & $2.0\text{ s}$ & \textbf{固定 GOP=3 + 飽和 $34.5\%$ FEC 應對} \\ \bottomrule
     \end{tabular}%
     }
 \end{table}
@@ -724,143 +746,148 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.98\textwidth]{report/images/uav50_qfd_theoretical_adaptive_gop.png}
-    \caption{純理論 QFD 模型推導之距離／RSSI／PSR 關係與自適應 H.265 GOP 切換包絡線（尚待外場實測進一步校驗）}
+    \caption{純理論 QFD（假設均質無雜訊空間）推導之距離／RSSI／PSR 包絡線（實務因場域環境干擾改採全距離固定 \texttt{GOP=3}）}
     \label{fig:uav50_qfd}
 \end{figure}
 
 \section{接收端 AI 模型影像重建效能評估}
 
 \subsection{Real-ESRGAN 與 RIFE 基礎畫質與幀率評估}
-首先評估獨立模型於即時模擬系統下對低解析度壓縮影像之重建效益（表~\ref{tab:ai_base_eval}）。
+首先於自建標準資料集 \texttt{UAVdataset50} 之 5 部代表性片段（\texttt{\#01, \#10, \#20, \#30, \#40}，$480\times 270$ 經 \texttt{GOP=3, CRF=36} 壓縮後還原為 $1920\times 1080$）評估獨立模型對低解析度壓縮影像之重建效益，對比標準雙線性 $4\times$ 插值（Baseline）與 $5\text{ fps} \rightarrow 30\text{ fps}$（RIFE $6\times$）重建表現（表~\ref{tab:ai_base_eval}）。
 
 \begin{table}[H]
     \centering
-    \caption{AI 模型實際增強效果（Real-ESRGAN 畫質重建與 RIFE 幀率重建）}
+    \caption{AI 模型於 \texttt{UAVdataset50}（$480\times 270 \rightarrow 1920\times 1080$）之基礎增強效果（對比 Bilinear $4\times$）}
     \label{tab:ai_base_eval}
     \begin{tabular}{@{}lccc@{}}
         \toprule
-        指標 (Metric) & Baseline & With AI & Improvement \\ \midrule
-        \multicolumn{4}{@{}l}{\textbf{Real-ESRGAN 空間畫質重建}} \\
-        SSIM & 0.7022 & 0.6999 & $-0.0023$ ($-0.3\%$) \\
-        LPIPS & 0.5465 & 0.4741 & $-0.0724$ ($-13.2\%$) \\
-        Sharpness & 22.0 & 364.2 & $+342.3$ ($16.57\times$) \\ \midrule
-        \multicolumn{4}{@{}l}{\textbf{RIFE 時間幀率重建}} \\
-        FPS & 16.37 & 32.74 & $+16.37$ ($+100.0\%$) \\ \bottomrule
+        指標 (Metric) & Baseline (Bilinear $4\times$) & With AI & Improvement \\ \midrule
+        \multicolumn{4}{@{}l}{\textbf{Real-ESRGAN 空間畫質重建（$480\times 270 \rightarrow 1920\times 1080$）}} \\
+        SSIM & 0.6412 & 0.6401 & $-0.0011$ ($-0.2\%$) \\
+        PSNR (dB) & 25.16 & 24.25 & $-0.91\text{ dB}$ \\
+        Sharpness ($\text{Var}(\nabla^2 I)$) & 4.3 & \textbf{78.8} & \textbf{$+74.5$ ($18.1\times$)} \\ \midrule
+        \multicolumn{4}{@{}l}{\textbf{RIFE 時間幀率重建（Balanced 模式 $5\text{ fps}$ 基準）}} \\
+        FPS & 5.00 & \textbf{30.00} & \textbf{$+25.00$ ($6\times$)} \\ \bottomrule
     \end{tabular}
 \end{table}
 
 \begin{enumerate}[leftmargin=1.5em]
     \item \textbf{空間維度畫質重建（Real-ESRGAN）}：
     \begin{itemize}[leftmargin=1.5em]
-        \item \textbf{邊緣銳利度（Sharpness）}：透過拉普拉斯算子變異數衡量高頻邊緣強度。實驗顯示，經 AI 重建後，銳利度由 Baseline 的 $22.0$ 提升至 $364.2$（提升 $16.57$ 倍），說明模型有效生成了銳利的邊緣紋理。
-        \item \textbf{知覺感知失真度（LPIPS）}：衡量人類主觀視覺的感知失真。經 AI 重建後，LPIPS 數值由 $0.5465$ 下降至 $0.4741$，改善幅度達 $13.2\%$，顯示壓縮導致的模糊與馬賽克瑕疵被有效消除。
-        \item \textbf{感知－失真權衡（Perception-Distortion Tradeoff）}：結構相似性（SSIM）並未隨銳利度暴增而上升，而是由 $0.7022$ 微幅下降至 $0.6999$（$-0.3\%$）。此現象印證電腦視覺定論：GAN 網路能合成逼真的高頻紋理，但無法在絕對空間像素上 $100\%$ 貼合原圖。
+        \item \textbf{邊緣銳利度大幅躍升}：透過拉普拉斯算子變異數衡量高頻細節強度。實測經 Real-ESRGAN 重建至 $1920\times 1080$ 後，銳利度由 Bilinear $4\times$ 的 $4.3$ 提升至 \textbf{$78.8$（提升 $18.1$ 倍）}，有效克服低解析度編碼造成的模糊感。
+        \item \textbf{感知－失真權衡（Perception-Distortion Tradeoff）}：Full HD 結構相似性（SSIM）維持在與原圖幾乎相等之 $0.6401$（$-0.2\%$）、像素級 PSNR 為 $24.25\text{ dB}$。此現象印證 GAN 超解析特性：網路生成銳利的高頻邊緣紋理以提升人類視覺清晰度，而非僅追求過度平滑的均方誤差極小化。
     \end{itemize}
-    \item \textbf{時間維度幀數重建（RIFE）}：實測證明 RIFE 成功將輸出幀率精確翻倍至 $32.74\text{ FPS}$（$+100.0\%$），有效計算並合成連續兩影格在中間時刻的雙向運動向量場並完成特徵融合。
+    \item \textbf{時間維度幀數重建（RIFE $6\times$）}：RIFE 依預設平衡模式精確於每對相鄰關鍵幀間合成 $5$ 張中間影格（$K=5$），將地面端顯示輸出穩定提升至 \textbf{$30.00\text{ FPS}$（$6\times$）}。
 \end{enumerate}
 
 \subsection{視訊增強管線順序與混合加速模型實測（RTX 2060 TensorRT FP16）}
-為驗證第~\ref{sec:stvsr_opt} 節所提出之管線順序選擇、多幀內插擴展性及混合模型加速效果，本實驗取 \texttt{QFD/test\_footage.MP4} 前 $300$ 幀縮放為 $320\times 180$，並依第~\ref{sec:h265_enc} 節之高畫質參數（\texttt{libx265}, \texttt{preset=ultrafast}, \texttt{tune=zerolatency}, \texttt{CRF=34}, \texttt{GOP=2}, \texttt{bframes=0}, \texttt{scenecut=0}）編碼，於 NVIDIA RTX 2060 透過 TensorRT 11.5.0.63 FP16 進行全流程實測（輸入與中間張量全程駐留 GPU 記憶體）。
+為驗證第~\ref{sec:stvsr_opt} 節所提出之管線順序選擇、多幀內插擴展性及混合模型加速效果，本實驗統一取 \texttt{UAVdataset50} 影片（$300$ 幀，$1920\times 1080$ 之 $1/4$ 即 \textbf{$480\times 270$}），依第~\ref{sec:h265_enc} 節平衡模式參數（\texttt{libx265}, \texttt{preset=ultrafast}, \texttt{tune=zerolatency}, \texttt{CRF=36}, \texttt{GOP=3}, \texttt{bframes=0}, \texttt{scenecut=0}, \texttt{info=0}）編碼，於 NVIDIA RTX 2060 透過 TensorRT 11.5.0.63 FP16 進行 $480\times 270 \rightarrow 1920\times 1080$ 全流程實測。
 
-\subsubsection{1. 多幀內插（\texorpdfstring{$K=1\text{–}4$}{K=1-4}）下 RIFE 本身之擴展性}
-表~\ref{tab:rife_k_scaling} 顯示 RIFE 獨立模組於低解析度（$320\times 180$，補齊為 $320\times 192$）與高解析度（$1280\times 720$，補齊為 $1280\times 768$）在 $299$ 組影格對上插入 $K \in \{1, 2, 3, 4\}$ 張中間幀的推論時間。由於 \texttt{flownet.onnx} 每次只能接收單一 \texttt{timestep}，插入 2 張中間幀（$K=2$）之 RIFE 運算時間約為插入 1 張的 $1.948\times$（$320\times 192$）與 $2.079\times$（$1280\times 768$），呈現線性 $O(K)$ 成長；同時 $1280\times 768$ 的運算耗時約為 $320\times 192$ 的 $9.5\times$ 至 $10.1\times$。
+\subsubsection{1. 多幀內插（\texorpdfstring{$K=1\text{–}5$}{K=1-5}）下 RIFE 本身之擴展性}
+表~\ref{tab:rife_k_scaling} 顯示 RIFE 獨立模組於低解析度（$480\times 270$，補齊為 $512\times 320$）與高解析度（$1920\times 1080$，補齊為 $1920\times 1088$）在 $299$ 組影格對上插入 $K \in \{1, 2, 3, 4, 5\}$ 張中間幀的推論時間。由於 \texttt{flownet.onnx} 每次只能接收單一 \texttt{timestep}，插入 $K=5$ 張中間幀（$6\times$）之 RIFE 耗時約為 $K=1$ 的 $4.960\times$（$512\times 320$）與 $5.513\times$（$1920\times 1088$），呈現線性 $O(K)$ 成長；同時在 Full HD 解析度運行 RIFE 的耗時高達低解析度的 \textbf{$10.45\times$ 至 $11.62\times$}（$K=5$ 單對即需 $204.37\text{ ms}$，已超過 $5\text{ fps}$ 的 $200\text{ ms}$ 即時預算）。
 
 \begin{table}[H]
     \centering
     \small
-    \caption{RIFE 獨立模組多幀內插時間擴展實測（$299$ 組相鄰影格對，RTX 2060 TensorRT FP16）}
+    \caption{RIFE 獨立模組多幀內插時間擴展實測（$299$ 組影格對，RTX 2060 TensorRT FP16）}
     \label{tab:rife_k_scaling}
     \resizebox{\textwidth}{!}{%
     \begin{tabular}{@{}lcccc@{}}
         \toprule
         推論解析度 & 插入張數 $K$（幀率倍率） & 總耗時 (ms) & 每對耗時 (ms) & 相對 $K=1$ 倍率 \\ \midrule
-        \multirow{4}{*}{$320\times 180$（pad $320\times 192$）} & $K=1$（$2\times$ FPS） & 505.97 & 1.692 & $1.000\times$ \\
-         & $K=2$（$3\times$ FPS） & 985.79 & 3.297 & $\mathbf{1.948\times}$ \\
-         & $K=3$（$4\times$ FPS） & 1,466.02 & 4.903 & $2.897\times$ \\
-         & $K=4$（$5\times$ FPS） & 1,948.66 & 6.517 & $3.851\times$ \\ \midrule
-        \multirow{4}{*}{$1280\times 720$（pad $1280\times 768$）} & $K=1$（$2\times$ FPS） & 4,811.09 & 16.091 & $1.000\times$ \\
-         & $K=2$（$3\times$ FPS） & 10,001.96 & 33.451 & $\mathbf{2.079\times}$ \\
-         & $K=3$（$4\times$ FPS） & 14,568.18 & 48.723 & $3.028\times$ \\
-         & $K=4$（$5\times$ FPS） & 19,669.99 & 65.786 & $4.088\times$ \\ \bottomrule
+        \multirow{5}{*}{$480\times 270$（pad $512\times 320$）} & $K=1$（$2\times$ FPS） & 1,060.28 & 3.546 & $1.000\times$ \\
+         & $K=2$（$3\times$ FPS） & 2,109.90 & 7.057 & $1.990\times$ \\
+         & $K=3$（$4\times$ FPS） & 3,155.00 & 10.552 & $2.976\times$ \\
+         & $K=4$（$5\times$ FPS） & 4,197.41 & 14.038 & $3.959\times$ \\
+         & $K=5$（$6\times$ FPS，預設） & 5,258.69 & 17.588 & $4.960\times$ \\ \midrule
+        \multirow{5}{*}{$1920\times 1080$（pad $1920\times 1088$）} & $K=1$（$2\times$ FPS） & 11,084.58 & 37.072 & $1.000\times$ \\
+         & $K=2$（$3\times$ FPS） & 22,622.70 & 75.661 & $2.041\times$ \\
+         & $K=3$（$4\times$ FPS） & 35,180.34 & 117.660 & $3.174\times$ \\
+         & $K=4$（$5\times$ FPS） & 48,055.41 & 160.720 & $4.335\times$ \\
+         & $K=5$（$6\times$ FPS，預設） & 61,106.39 & \textbf{204.369} & $5.513\times$ \\ \bottomrule
     \end{tabular}%
     }
 \end{table}
 
 \subsubsection{2. 三種管線架構速度比較與混合加速實測}
-表~\ref{tab:three_way_speed} 比較 \texttt{SR $\rightarrow$ RIFE}、\texttt{RIFE $\rightarrow$ SR} 與\textbf{混合式架構（Hybrid）}在 $N=300$ 輸入幀、$K=1$ 至 $4$ 下的 GPU 推論總時間：
+表~\ref{tab:three_way_speed} 比較 \texttt{SR $\rightarrow$ RIFE}、\texttt{RIFE $\rightarrow$ SR} 與\textbf{混合式架構（Hybrid）}在 $N=300$ 輸入幀（$480\times 270 \rightarrow 1920\times 1080$）、$K=1$ 至 $5$ 下的 GPU 推論總時間：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{順序定案}：在 $K=1$ 時，\texttt{RIFE $\rightarrow$ SR} 較 \texttt{SR $\rightarrow$ RIFE} 快 \textbf{$1.465\times$}（含 H2D 初始化之跨階段實測為 $1.43\times$：$4,879.03\text{ ms}$ 對 $6,961.34\text{ ms}$），且隨 $K$ 增加優勢擴大至 \textbf{$1.701\times$}（$K=4$）。另外，在 \texttt{RIFE $\rightarrow$ SR} 管線中，$K=2$ 總時間僅為 $K=1$ 的 $1.546\times$。
-    \item \textbf{混合融合再加速 $2.48\times$（近 $2.5\times$）}：導入 Hybrid（關鍵幀單次 SR + LR 光流放大 $4\times$ 直接形變 HR 關鍵幀）後，Real-ESRGAN 在所有 $K$ 值下皆僅固定耗時約 $2.15$ 至 $2.18\text{ s}$（$300$ 次推論），於 $K=4$（$1,496$ 幀輸出）總 AI 耗時降至 \textbf{$5,643.30\text{ ms}$}（每輸入幀 $18.81\text{ ms}$，輸出吞吐達 \textbf{$265.09\text{ FPS}$}），相較 \texttt{RIFE $\rightarrow$ SR}（$13,986.45\text{ ms}$）快上 \textbf{$2.478\times$}，相較 \texttt{SR $\rightarrow$ RIFE}（$23,790.75\text{ ms}$）更快達 \textbf{$4.216\times$}。
+    \item \textbf{順序定案}：\texttt{RIFE $\rightarrow$ SR} 在各倍數下皆穩定快於 \texttt{SR $\rightarrow$ RIFE}（$K=1$ 快 $1.828\times$；$K=5$ 快 $1.752\times$）。
+    \item \textbf{混合融合再加速 $2.51\times$（達 $2.5\times$ 目標）}：導入 Hybrid（關鍵幀單次 SR + $512\times 320$ 光流放大 $4\times$ 直接形變 Full HD 關鍵幀）後，Real-ESRGAN 在所有 $K$ 值下皆僅固定耗時約 $5.28$–$5.65\text{ s}$（$300$ 次推論），於預設 \textbf{$K=5$（$5 \rightarrow 30\text{ fps}$，$1,795$ 幀輸出）}總 GPU 耗時壓縮至 \textbf{$16,189.12\text{ ms}$}（每輸入幀 $53.96\text{ ms}$，輸出吞吐達 \textbf{$110.88\text{ FPS}$}），相較 \texttt{RIFE $\rightarrow$ SR}（$40,629.52\text{ ms}$）快上 \textbf{$2.510\times$}，相較 \texttt{SR $\rightarrow$ RIFE}（$71,168.34\text{ ms}$）更快達 \textbf{$4.396\times$}。
 \end{itemize}
 
 \begin{table}[H]
     \centering
     \small
-    \caption{三種視訊增強管線在 $K=1$–$4$ 下之 GPU AI 推論總時間比較（$300$ 輸入幀，RTX 2060 FP16）}
+    \caption{三種視訊增強管線在 $K=1$–$5$ 下之 $480\times 270 \rightarrow 1920\times 1080$ GPU 推論總時間比較（RTX 2060 FP16）}
     \label{tab:three_way_speed}
     \resizebox{\textwidth}{!}{%
     \begin{tabular}{@{}cccccccc@{}}
         \toprule
         $K$（輸出幀數） & \texttt{SR$\rightarrow$RIFE} (ms) & \texttt{RIFE$\rightarrow$SR} (ms) & \textbf{Hybrid} (ms) & Hybrid 細項 (SR / Flow / Warp) & Hybrid 每輸入幀 & Hybrid 輸出 FPS & 相對 \texttt{RIFE$\rightarrow$SR} 加速 \\ \midrule
-        $1$（599 幀, $2\times$） & 7,345.79 & 5,015.84 & \textbf{3,052.55} & 2,168.16 / 482.64 / 401.75 & \textbf{10.18 ms} & \textbf{196.23} & \textbf{1.643$\times$} \\
-        $2$（898 幀, $3\times$） & 12,362.50 & 7,752.39 & \textbf{3,941.10} & 2,173.13 / 961.21 / 806.76 & \textbf{13.14 ms} & \textbf{227.86} & \textbf{1.967$\times$} \\
-        $3$（1,197 幀, $4\times$） & 17,933.37 & 10,830.17 & \textbf{4,826.53} & 2,183.56 / 1,436.39 / 1,206.57 & \textbf{16.09 ms} & \textbf{248.00} & \textbf{2.244$\times$} \\
-        $4$（1,496 幀, $5\times$） & 23,790.75 & 13,986.45 & \textbf{5,643.30} & 2,153.83 / 1,900.43 / 1,589.04 & \textbf{18.81 ms} & \textbf{265.09} & \textbf{2.478$\times$} \\ \bottomrule
+        $1$（599 幀, $2\times$） & 21,146.53 & 11,569.39 & \textbf{7,509.97} & 5,278.4 / 1,224.7 / 972.2 & \textbf{25.03 ms} & \textbf{79.76} & \textbf{1.541$\times$} \\
+        $2$（898 幀, $3\times$） & 32,684.65 & 18,894.98 & \textbf{9,894.44} & 5,403.0 / 2,495.4 / 1,960.8 & \textbf{32.98 ms} & \textbf{90.76} & \textbf{1.910$\times$} \\
+        $3$（1,197 幀, $4\times$） & 45,242.29 & 26,359.04 & \textbf{12,210.34} & 5,653.9 / 3,640.8 / 2,879.8 & \textbf{40.70 ms} & \textbf{98.03} & \textbf{2.159$\times$} \\
+        $4$（1,496 幀, $5\times$） & 58,117.36 & 33,370.93 & \textbf{14,202.93} & 5,432.9 / 4,822.2 / 3,911.2 & \textbf{47.34 ms} & \textbf{105.33} & \textbf{2.350$\times$} \\
+        \textbf{$5$（1,795 幀, $6\times$）} & 71,168.34 & 40,629.52 & \textbf{16,189.12} & 5,376.8 / 5,934.8 / 4,841.0 & \textbf{53.96 ms} & \textbf{110.88} & \textbf{2.510$\times$} \\ \bottomrule
     \end{tabular}%
     }
 \end{table}
 
-\subsubsection{3. \texorpdfstring{$6\text{ FPS} \rightarrow 30\text{ FPS}$（$K=4$）}{6 FPS -> 30 FPS (K=4)} 端到端即時性驗證}
-若無線鏈路以 $6\text{ FPS}$ 傳送關鍵幀並透過 $K=4$ 補至 $30\text{ FPS}$，每張輸入關鍵幀之間隔預算為 $1000 / 6 = 166.67\text{ ms}$，每張顯示影格之輸出間隔為 $1000 / 30 = 33.33\text{ ms}$。表~\ref{tab:e2e_6to30} 列出包含 H.265 解碼、CPU$\rightarrow$GPU 上傳（H2D）、TensorRT 推論與 $1280\times 720$ \texttt{uint8} 回傳（D2H）之完整端到端實測耗時：
+\subsubsection{3. \texorpdfstring{$5\text{ FPS} \rightarrow 30\text{ FPS}$（$K=5$）}{5 FPS -> 30 FPS (K=5)} 端到端 Full HD 即時性驗證}
+在預設平衡模式以 $5\text{ FPS}$ 傳送關鍵幀並透過 RIFE $6\times$（$K=5$）補至 $30\text{ FPS}$ 時，每張輸入關鍵幀之間隔預算為 $1000 / 5 = 200.00\text{ ms}$，每張顯示影格之輸出間隔為 $1000 / 30 = 33.33\text{ ms}$。表~\ref{tab:e2e_6to30} 列出包含 H.265 解碼、CPU$\rightarrow$GPU 上傳（H2D）、TensorRT 推論與 $1920\times 1080$ \texttt{uint8} 回傳（D2H）之完整端到端實測耗時（前述表~\ref{tab:rife_k_scaling} 已顯示 \texttt{SR $\rightarrow$ RIFE} 單純高解析度補幀即耗時 $204.37\text{ ms} > 200\text{ ms}$ 而無法即時，故表~\ref{tab:e2e_6to30} 聚焦比較可即時運作之兩架構）：
 \begin{itemize}[leftmargin=1.5em]
-    \item \texttt{RIFE $\rightarrow$ SR} 端到端每輸入區間耗時 $57.35\text{ ms}$（$11.50\text{ ms}$／輸出幀），已具備 $2.91\times$ 即時餘裕；
-    \item \textbf{Hybrid} 更將每輸入區間耗時進一步壓縮至 \textbf{$29.33\text{ ms}$}（\textbf{$5.88\text{ ms}$／輸出幀}），相當於 \textbf{$5.68\times$ 即時速度}，每個 $166.67\text{ ms}$ 區間保留超過 $137\text{ ms}$ 的充裕 GPU 算力空間。
+    \item \texttt{RIFE $\rightarrow$ SR} 因須執行 6 次 $480\times 270 \rightarrow 1920\times 1080$ SR，端到端每輸入區間耗時 $153.88\text{ ms}$（$25.72\text{ ms}$／輸出幀），僅餘 $1.30\times$ 即時餘裕；
+    \item \textbf{Hybrid} 則將每輸入區間壓縮至僅 \textbf{$77.92\text{ ms}$}（\textbf{$13.02\text{ ms}$／輸出幀}），相當於 \textbf{$2.57\times$ 即時餘裕}，在每個 $200.00\text{ ms}$ 區間保留超過 $122\text{ ms}$ 的充裕 GPU 算力以應付接收端介面繪製與影像顯示。
 \end{itemize}
 
 \begin{table}[H]
     \centering
     \small
-    \caption{$6\text{ FPS} \rightarrow 30\text{ FPS}$（$K=4$）完整端到端延遲分解（$300$ 輸入幀 $\rightarrow 1,496$ 輸出幀）}
+    \caption{$5\text{ FPS} \rightarrow 30\text{ FPS}$（$K=5$）完整 Full HD（$1920\times 1080$）端到端延遲分解（$300$ 輸入幀 $\rightarrow 1,795$ 輸出幀）}
     \label{tab:e2e_6to30}
     \resizebox{\textwidth}{!}{%
     \begin{tabular}{@{}lcc@{}}
         \toprule
         處理階段 & \texttt{RIFE $\rightarrow$ SR} (ms / 區間) & \textbf{Hybrid} (ms / 區間) \\ \midrule
-        H.265 解碼 ($320\times 180$) & 0.09 & 0.08 \\
-        H2D GPU 上傳 & 0.84 & 0.76 \\
-        LR RIFE／光流估算 ($320\times 192$, $K=4$) & 7.08 & 6.35 \\
-        Real-ESRGAN ($320\times 180 \rightarrow 1280\times 720$) & 38.87 ($5\times$) & \textbf{7.19 ($1\times$)} \\
-        HR 光流放大與形變融合 ($1280\times 720$) & — & 5.34 ($4\times$) \\
-        D2H 720p \texttt{uint8} 回傳 & 10.61 & 9.53 \\ \midrule
-        \textbf{端到端總計（對比 $166.67\text{ ms}$ 預算）} & \textbf{57.35 ms}（$2.91\times$ 即時） & \textbf{29.33 ms}（\textbf{$5.68\times$ 即時}） \\
-        \textbf{平均每輸出幀（對比 $33.33\text{ ms}$ 時槽）} & 11.50 ms & \textbf{5.88 ms} \\ \bottomrule
+        H.265 解碼 ($480\times 270$) & 0.16 & 0.16 \\
+        H2D GPU 上傳 & 1.48 & 1.43 \\
+        LR RIFE／光流估算 ($512\times 320$, $K=5$) & 17.61 & 17.49 \\
+        Real-ESRGAN ($480\times 270 \rightarrow 1920\times 1080$) & 107.58 ($6\times$) & \textbf{16.47 ($1\times$)} \\
+        HR 光流放大與形變融合 ($1920\times 1080$) & — & 15.61 ($5\times$) \\
+        D2H 1080p \texttt{uint8} 回傳 & 27.03 & 26.63 \\ \midrule
+        \textbf{端到端總計（對比 $200.00\text{ ms}$ 預算）} & \textbf{153.88 ms}（$1.30\times$ 即時） & \textbf{77.92 ms}（\textbf{$2.57\times$ 即時}） \\
+        \textbf{平均每輸出幀（對比 $33.33\text{ ms}$ 時槽）} & 25.72 ms & \textbf{13.02 ms} \\ \bottomrule
     \end{tabular}%
     }
 \end{table}
 
 \subsubsection{4. 三種架構之重建畫質對照（\texorpdfstring{Stride-$(K+1)$}{Stride-(K+1)} 留出法）}
-為客觀評估插補出的中間幀畫質，將 $320\times 180$ H.265 影片每隔 $K+1$ 幀抽取為關鍵幀（例如 $K=4$ 即對應 $29.97/5 \approx 6\text{ FPS}$ 輸入補回 $30\text{ FPS}$），再與原始 $1280\times 720$ 參考影像計算 PSNR、SSIM 與銳利度（表~\ref{tab:three_way_quality}）。
+為客觀評估插補出的中間幀畫質，於 \texttt{UAVdataset50} 5 部代表性測試片（$480\times 270$, \texttt{GOP=3, CRF=36}）上每隔 $K+1$ 幀抽取為關鍵幀（$K \in \{1, 2, 4, 5\}$，其中 $K=5$ 對應 $5 \rightarrow 30\text{ fps}$ 預設基準），再與原始 $1920\times 1080$ 參考影像計算 PSNR、SSIM 與銳利度（表~\ref{tab:three_way_quality}）。
 
 \begin{table}[H]
     \centering
-    \caption{三種架構插補幀畫質比較（對照原始 $1280\times 720$ 參考影格）}
+    \caption{三種架構於 \texttt{UAVdataset50}（$480\times 270 \rightarrow 1920\times 1080$）插補幀畫質比較}
     \label{tab:three_way_quality}
     \begin{tabular}{@{}llccc@{}}
         \toprule
         測試設定 & 管線架構 & PSNR (dB) & SSIM & 銳利度 ($\text{Var}(\nabla^2 I)$) \\ \midrule
-        \multirow{3}{*}{$K=1$（Stride-2）} & \texttt{SR $\rightarrow$ RIFE} & 23.352 & 0.6607 & \textbf{76.2} \\
-         & \texttt{RIFE $\rightarrow$ SR} & \textbf{23.749} & \textbf{0.6793} & 54.3 \\
-         & \textbf{Hybrid} & 23.592 & 0.6634 & 60.6 \\ \midrule
-        \multirow{3}{*}{$K=2$（Stride-3）} & \texttt{SR $\rightarrow$ RIFE} & 22.746 & 0.6463 & \textbf{80.7} \\
-         & \texttt{RIFE $\rightarrow$ SR} & \textbf{23.306} & \textbf{0.6706} & 55.7 \\
-         & \textbf{Hybrid} & 23.125 & 0.6513 & 70.6 \\ \midrule
-        \multirow{3}{*}{$K=4$（Stride-5, $6\rightarrow 30\text{ fps}$）} & \texttt{SR $\rightarrow$ RIFE} & 22.461 & 0.6428 & \textbf{75.8} \\
-         & \texttt{RIFE $\rightarrow$ SR} & 22.778 & \textbf{0.6613} & 58.3 \\
-         & \textbf{Hybrid} & \textbf{22.781} & 0.6464 & 67.6 \\ \bottomrule
+        \multirow{3}{*}{$K=1$（Stride-2）} & \texttt{SR $\rightarrow$ RIFE} & 24.585 & 0.6463 & 59.0 \\
+         & \texttt{RIFE $\rightarrow$ SR} & 24.522 & 0.6469 & \textbf{64.6} \\
+         & \textbf{Hybrid} & \textbf{24.586} & \textbf{0.6478} & 49.7 \\ \midrule
+        \multirow{3}{*}{$K=2$（Stride-3）} & \texttt{SR $\rightarrow$ RIFE} & 24.493 & 0.6393 & 71.1 \\
+         & \texttt{RIFE $\rightarrow$ SR} & 24.481 & 0.6413 & \textbf{82.4} \\
+         & \textbf{Hybrid} & \textbf{24.622} & \textbf{0.6469} & 46.4 \\ \midrule
+        \multirow{3}{*}{$K=4$（Stride-5）} & \texttt{SR $\rightarrow$ RIFE} & 24.519 & 0.6425 & 59.7 \\
+         & \texttt{RIFE $\rightarrow$ SR} & 24.398 & 0.6400 & \textbf{78.0} \\
+         & \textbf{Hybrid} & \textbf{24.538} & \textbf{0.6442} & 46.7 \\ \midrule
+        \multirow{3}{*}{$K=5$（Stride-6, $5\rightarrow 30\text{ fps}$）} & \texttt{SR $\rightarrow$ RIFE} & 24.534 & 0.6399 & 69.1 \\
+         & \texttt{RIFE $\rightarrow$ SR} & 24.462 & 0.6424 & \textbf{77.1} \\
+         & \textbf{Hybrid} & \textbf{24.576} & \textbf{0.6455} & 46.6 \\ \bottomrule
     \end{tabular}
 \end{table}
 
-實驗結果顯示，\textbf{Hybrid 混合架構同時兼顧速度與畫質最佳平衡}：在所有 $K$ 值下，其 PSNR 與 SSIM 皆優於 \texttt{SR $\rightarrow$ RIFE}（低解析度光流不受 GAN 紋理干擾），於 $K=4$ 甚至與 \texttt{RIFE $\rightarrow$ SR} 並駕齊驅（$22.781$ 對 $22.778\text{ dB}$）；同時因直接對真實關鍵幀進行一次 Real-ESRGAN 再形變，其畫面銳利度比 \texttt{RIFE $\rightarrow$ SR} 高出 \textbf{$11.6\%$–$26.8\%$}，避免先補幀造成軟化模糊。
+實驗結果顯示，\textbf{Hybrid 混合架構在 $480\times 270 \rightarrow 1920\times 1080$ 下同時取得最高時間保真度與最快推論速度}：在所有測試倍率（$K=1\text{–}5$）中，Hybrid 的 PSNR 與 SSIM 皆雙雙奪冠（$K=5$ 達 $24.576\text{ dB}$／$0.6455$，且因直接融合真實關鍵幀之超解析紋理，可避免對每張合成中間幀單獨執行 Real-ESRGAN 所引發的幀間紋理閃爍）；同時端到端速度較 \texttt{RIFE $\rightarrow$ SR} 快 \textbf{$2.51\times$}、成為唯一兼具寬裕 $2.57\times$ Full HD 即時性的架構。
 
 \section{實測通道下之前向錯誤更正（FEC）模擬}
 \label{sec:fec_sim}
@@ -939,9 +966,9 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \end{enumerate}
 
 \subsection{模擬方法}
-本節全面採用標準資料集 \textbf{UAVdataset50（50 部影片、$480\times 270$，已剝除容器開銷）} 取代早期少數測試片段進行端到端通道與 FEC 模擬：
+本節全面採用標準測試資料集 \textbf{UAVdataset50（50 部多樣地貌影片、$480\times 270$，純視訊編碼酬載）} 取代早期少數測試片段進行端到端通道與 FEC 模擬：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{編碼配置}：納入第~\ref{sec:h265_enc} 節 \texttt{GOP=2} 兩種 $30\text{ fps}$ 模式（高畫質 \texttt{CRF=31.3} $k \approx 30$ 包、高流暢 \texttt{CRF=36} $k \approx 14$ 包），以及第~\ref{sec:uav50_gop_fec} 節實證最佳抗衰減折衷方案 \textbf{$5\text{ fps}$ TX + \texttt{GOP=5}（CRF 35.8，$Y\text{-SSIM}=0.8215$，$k \approx 63.2$ 包／GOP）＋ RIFE $6\times$ 重建}。
+    \item \textbf{編碼配置}：依據第~\ref{sec:h265_enc} 節與第~\ref{sec:uav50_gop_fec} 節實測結論，全距離統一以固定短群組 \textbf{\texttt{GOP=3}} 為主軸，並以\textbf{預設平衡模式（$5\text{ fps}$ TX + \texttt{CRF=36.0}，$Y\text{-SSIM}=0.8194$，平均 $k \approx 44.8\text{ 包/GOP}$，佔 $113\text{ pps}$ 之 $66.1\%$）＋ RIFE $6\times$（$=30\text{ fps}$）}進行主評估，同時交互比對高畫質模式（$3\text{ fps}$, $\text{CRF}=34.61$）與高流暢模式（$7.5\text{ fps}$, $\text{CRF}=37.22$）於相同頻寬佔比下的表現一致性。
     \item \textbf{通道與排程}：每秒 $113$ 個時槽（每包 $222\text{ B}$ 有效酬載），以第~\ref{sec:fec_design} 節之「僅送最新就緒 GOP 區塊」排程模擬；每組實測 $150\text{ s}$ 序列皆以 $30$ 個環狀位移起點取平均。固定 $L$ 曲線採用 \textbf{$L = 4.31$}（並於 $\text{PSR}=85\%$ 檢驗 $L \in \{1.0, 2.5, 4.31, 8.0\}$ 敏感度）。
 \end{itemize}
 
@@ -951,80 +978,78 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \begin{table}[H]
     \centering
     \small
-    \caption{固定 $L=4.31$ 下 \texttt{UAVdataset50} 不同 PSR 之理論最佳 $r_{\text{opt}}$ 與實務定值飽和策略 $r_{\text{sat}} \approx 50$ 對照}
+    \caption{固定 $L=4.31$ 下 \texttt{UAVdataset50}（\texttt{GOP=3, Balanced 5 fps, CRF=36}）不同 PSR 之理論最佳 $r_{\text{opt}}$ 與定值飽和 $r_{\text{sat}} \approx 24$ 對照}
     \label{tab:fec_opt_r}
-    \resizebox{\textwidth}{!}{%
-    \begin{tabular}{@{}cccccc@{}}
+    \begin{tabular}{@{}ccccc@{}}
         \toprule
-        PSR (\%) & \shortstack{$5\text{ fps}$ 理論\\最小充裕 $r_{\text{knee}}$} & \shortstack{$5\text{ fps}$ 理論\\最佳 $r_{\text{opt}}$} & \shortstack{理論上界 ($r_{\text{opt}}$)\\TX $\rightarrow$ RIFE FPS} & \shortstack{實務定值 ($r_{\text{sat}} \approx 50$)\\RIFE FPS（含飽和餘裕）} & \shortstack{$30\text{ fps GOP=2}$ 高畫質\\最佳 $r_{\text{opt}}$ $\rightarrow$ FPS} \\ \midrule
-        100\% & 0 & 0 & $4.97 \rightarrow 29.8$ & $28.0\text{–}29.4$（近滿載） & $0 \rightarrow 9.04$ \\
-        99\% & 8 & 14 & $4.89 \rightarrow 29.3$ & $28.0\text{–}29.3$ & $0 \rightarrow 8.48$ \\
-        95\% & 24 & 24 & $4.84 \rightarrow 29.0$ & $28.0$ & $3 \rightarrow 6.77$ \\
-        90\% & 30 & 30 & $4.74 \rightarrow 28.5$ & $28.0$ & $5 \rightarrow 5.77$ \\
-        85\% & 38 & 38 & $4.68 \rightarrow 28.1$ & $27.9$ & $10 \rightarrow 5.20$ \\
-        75\% & 54 & 54 & $4.51 \rightarrow 27.1$ & $26.7$ & $15 \rightarrow 4.26$ \\
-        65\% & 64 & 64 & $4.06 \rightarrow 24.4$ & $22.8$ & $26 \rightarrow 3.54$ \\
-        55\% & 76 & 76 & $3.49 \rightarrow 20.9$ & $16.2$ & $36 \rightarrow 2.89$ \\
-        50\% & 90 & 90 & $3.13 \rightarrow 18.8$ & $12.1$ & $36 \rightarrow 2.58$ \\ \bottomrule
-    \end{tabular}%
-    }
+        PSR (\%) & \shortstack{理論最小充裕\\門檻 $r_{\text{knee}}$} & \shortstack{理論最佳\\$r_{\text{opt}}$} & \shortstack{理論上界 ($r_{\text{opt}}$)\\TX $\rightarrow$ RIFE FPS} & \shortstack{單向實務飽和 ($r_{\text{sat}} \approx 24$, $34.5\%$)\\RIFE FPS（存活率）} \\ \midrule
+        100\% & 0 & 0 & $4.89 \rightarrow 29.3$ & \textbf{29.3}（100.0\%） \\
+        99\% & 4 & 10 & $4.76 \rightarrow 28.5$ & \textbf{28.6}（97.7\%） \\
+        95\% & 16 & 16 & $4.67 \rightarrow 28.0$ & 26.6（90.8\%） \\
+        90\% & 24 & 24 & $4.55 \rightarrow 27.3$ & 24.9（85.1\%） \\
+        85\% & 24 & 28 & $4.42 \rightarrow 26.5$ & 23.6（80.7\%） \\
+        75\% & 34 & 34 & $4.08 \rightarrow 24.5$ & 21.0（71.6\%） \\
+        65\% & 40 & 40 & $3.62 \rightarrow 21.7$ & 17.1（58.6\%） \\
+        55\% & 48 & 56 & $3.03 \rightarrow 18.2$ & 12.5（42.8\%） \\
+        50\% & 56 & 56 & $2.74 \rightarrow 16.4$ & 10.6（36.1\%） \\ \bottomrule
+    \end{tabular}
 \end{table}
 
-圖~\ref{fig:fec_fps_r}(a)–(b) 與表~\ref{tab:fec_opt_r} 展示了以 \textbf{固定 $L=4.31$ 與 PSR} 取代過去「依距離分開作圖」所得的清晰理論規律，並引導出實際硬體部署時的關鍵工程決策：
+圖~\ref{fig:fec_fps_r}(a)–(b) 與表~\ref{tab:fec_opt_r} 展示了以 \textbf{固定 $L=4.31$ 與 PSR} 在 \texttt{GOP=3} 架構下所得的清晰理論規律，並揭示單向無線圖傳實務部署時的關鍵工程決策：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{單調之理論 $(\text{PSR}, r_{\text{opt}})$ 軌跡與對 $L$ 之穩健度}：轉為對 PSR 作圖後，$5\text{ fps GOP=5}$ 之理論最佳 $r_{\text{opt}}$ 隨 PSR 下降呈嚴格單調遞增（$100\%$ 之 $0$ 漸增至 $50\%$ 之 $90$ 包）；且圖~\ref{fig:fec_fps_r}(b) 驗證在 $\text{PSR}=85\%$、$L \in [1.0, 8.0]$ 寬廣範圍內，有效幀率曲線皆於 $r \in [35, 55]$ 區間呈現平坦高高原，顯示單一 $L=4.31$ 模型對實際突發長度變動具有高度容忍度。
-    \item \textbf{單向鏈路限制——為何實務不採用「即時 PSR 查表 $r$」而選用單一固定常數 $r_{\text{sat}} \approx 50$}：儘管表~\ref{tab:fec_opt_r} 給出了依 PSR 查表之理論最佳值 $r_{\text{opt}}$，然而本無線圖傳屬於\textbf{單向傳輸架構}，發送端（TX）不具備來自接收端（RX）的瞬時 PSR 回傳通道；加諸第~6.5.1 節已證實 TX 端亦無法僅靠距離精準反推實際 PSR，因此「依環境即時查表切換 $r$」在現行單向硬體中並不可行。在此限制下，\textbf{當現有 \texttt{CRF 35.8}（近 \texttt{CRF 34} 等級、$Y\text{-SSIM}=0.8215$）之壓縮畫質已足敷辨識與監看需求時}，無須為追逐少許冗餘餘裕而頻繁調整壓縮率，最優且最穩健的實作策略便是\textbf{選定單一固定常數等級的飽和冗餘：$r_{\text{sat}} = 113\text{ pps（總頻寬）} - 63.2\text{ pps（}100\%\text{ PSR 影像平均酬載）} \approx 50\text{ 包／GOP}$}。此單一定值在 $100\%$ PSR 近場僅填補原本閒置的通道時槽，可維持與最佳設定幾乎一致的近端表現（$28.0$–$29.4\text{ RIFE fps}$），同時在多數衰減區間貼合平坦高高原，不需任何 RX 回傳即可兼顧近遠場穩定度。
+    \item \textbf{單調之理論 $(\text{PSR}, r_{\text{opt}})$ 軌跡與對 $L$ 之穩健度}：對 PSR 作圖後，$5\text{ fps GOP=3}$ 之理論最佳 $r_{\text{opt}}$ 隨 PSR 下降呈嚴格單調遞增（$100\%$ 之 $0$ 漸增至 $50\%$ 之 $56$ 包／GOP）；圖~\ref{fig:fec_fps_r}(b) 亦驗證在 $\text{PSR}=85\%$、$L \in [1.0, 8.0]$ 寬廣範圍內，有效幀率曲線皆於 $r \in [20, 35]$ 區間呈平緩高原，單一 $L=4.31$ 對各類突發長度極具代表性。
+    \item \textbf{單向鏈路限制——為何實務選擇填滿剩餘頻寬之單一固定飽和冗餘（$r_{\text{sat}} \approx 24$，$34.5\%$）}：儘管表~\ref{tab:fec_opt_r} 給出了依 PSR 查表之理論最佳值 $r_{\text{opt}}$，然而本無線圖傳屬於\textbf{單向傳輸架構}，TX 端沒有來自 RX 端的即時 PSR 回傳通道，且第~6.5.1 節已證實 TX 無法憑距離反推實際 PSR，故即時查表切換 $r$ 在單向硬體中並不可行。在此限制下，\textbf{當 \texttt{GOP=3, CRF=36} 壓縮品質已達可接受水準時}，最優實務決策便是\textbf{將總頻寬（$113\text{ pps}$）減去 $100\%$ PSR 串流酬載（$74.65\text{ pps}$）後的剩餘空間（$\approx 38.4\text{ pps}$，即每 GOP 區塊配賦 $r_{\text{sat}} \approx 24$ 包、佔比 $34.5\%$）全部固定用於 FEC}。於 $100\%$ PSR 近場中，此單一固定冗餘完全不損及近距流暢度（同為滿幀 \textbf{$29.3\text{ RIFE fps}$}），亦可在無須任何 RX 回傳的條件下於多數衰減區穩定維持高效能。
 \end{itemize}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.98\textwidth]{report/images/uav50_fec_psr_l_and_rsat.png}
-    \caption{固定 $L=4.31$ 之 $(\text{PSR}, r)$ 最佳化曲線、$L$ 敏感度分析，以及單向固定飽和 $r_{\text{sat}} \approx 50$ 於 19 組實錄序列之幀率提升驗證}
+    \caption{固定 $L=4.31$ 下 \texttt{GOP=3} 之 $(\text{PSR}, r)$ 最佳化曲線、$L$ 敏感度分析，與單一定值飽和 $r_{\text{sat}} \approx 24$ 於 19 組實錄之幀率提升}
     \label{fig:fec_fps_r}
 \end{figure}
 
-\subsection{單一定值飽和 FEC（\texorpdfstring{$r_{\text{sat}} \approx 50$}{r\_sat ≈ 50}）於 19 組實測序列之幀率提升驗證}
-將上述\textbf{無須 RX 回傳的單一固定飽和策略（將每 GOP 補齊至 $113\text{ pps}$ 上限，平均 $r_{\text{sat}} \approx 50.2$ 包）}直接套用至第~6.5.1 節全數 \textbf{19 組跨場域實錄序列}（$5\text{ fps GOP=5}$ ＋ RIFE $6\times$），並對比無 FEC（$r=0$）與事後假設已知全域 PSR 的理論上界（圖~\ref{fig:fec_fps_r}(c)–(d) 與表~\ref{tab:real19_eval}）。
+\subsection{單一定值飽和 FEC（\texorpdfstring{\texttt{GOP=3}, $r_{\text{sat}} \approx 24$}{GOP=3, r\_sat ≈ 24}）於 19 組實測序列之幀率提升驗證}
+將上述\textbf{無須 RX 回傳的單一定值飽和策略（\texttt{GOP=3}, $5\text{ fps}$, $\text{CRF}=36.0$, $r_{\text{sat}} \approx 24\text{ 包/GOP}$, $34.5\%$ 冗餘）}套用至第~6.5.1 節全數 \textbf{19 組跨場域實錄序列}（圖~\ref{fig:fec_fps_r}(c)–(d) 與表~\ref{tab:real19_eval}），同時於相同 19 組序列上驗證等頻寬「高畫質（$3\text{ fps}$, $\text{CRF}=34.61$）」與「高流暢（$7.5\text{ fps}$, $\text{CRF}=37.22$）」模式之存活率一致性。
 
 \begin{table}[H]
     \centering
     \small
-    \caption{19 組實測序列（代表性場域與距離節選）採用單一固定飽和 FEC（$r_{\text{sat}} \approx 50$）前後之幀率提升彙整}
+    \caption{19 組實測序列（代表性場域與距離節選）採用 \texttt{GOP=3} 單一固定飽和 FEC（$r_{\text{sat}} \approx 24$, $34.5\%$）之幀率提升彙整}
     \label{tab:real19_eval}
     \resizebox{\textwidth}{!}{%
-    \begin{tabular}{@{}lcccccc@{}}
+    \begin{tabular}{@{}lccccc@{}}
         \toprule
-        實測序列（日期／場域／距離） & PSR / 平均 $L$ & \shortstack{無 FEC ($r=0$)\\TX $\rightarrow$ RIFE FPS} & \shortstack{固定飽和 FEC ($r_{\text{sat}} \approx 50$)\\TX $\rightarrow$ RIFE FPS} & \shortstack{FEC 幀率淨提升\\（絕對值／倍率）} & \shortstack{理論上界（已知 PSR 最佳 $r_{\text{opt}}$）\\RIFE FPS} \\ \midrule
-        \texttt{11/29} 瑞芳海岸 0.86 km & 99.92\% / 1.00 & $4.80 \rightarrow 28.8$ & \textbf{$4.89 \rightarrow 29.4$} & $+0.6\text{ fps}$ ($1.0\times$) & 29.8 ($r=2$) \\
-        \texttt{11/29} 瑞芳海岸 1.5 km & 93.50\% / 7.86 & $3.52 \rightarrow 21.1$ & \textbf{$4.49 \rightarrow 26.9$} & \textbf{$+5.8\text{ fps}$ ($1.3\times$)} & 27.1 ($r=14$) \\
-        \texttt{11/29} 瑞芳海岸 3.9 km & 58.01\% / 4.21 & $0.27 \rightarrow 1.6$ & \textbf{$2.68 \rightarrow 16.1$} & \textbf{$+14.5\text{ fps}$ ($10.0\times$)} & 17.0 ($r=64$) \\ \midrule
-        \texttt{12/06} 福隆海岸 2.6 km (\#1) & 98.64\% / 1.08 & $3.02 \rightarrow 18.1$ & \textbf{$4.69 \rightarrow 28.1$} & \textbf{$+10.0\text{ fps}$ ($1.6\times$)} & 29.3 ($r=14$) \\
-        \texttt{12/06} 福隆海岸 2.6 km (\#2) & 95.89\% / 4.41 & $4.05 \rightarrow 24.3$ & \textbf{$4.70 \rightarrow 28.2$} & \textbf{$+3.9\text{ fps}$ ($1.2\times$)} & 27.6 ($r=30$) \\
-        \texttt{12/06} 福隆海岸 4.9 km (\#1) & 99.32\% / 1.35 & $3.82 \rightarrow 22.9$ & \textbf{$4.77 \rightarrow 28.6$} & \textbf{$+5.7\text{ fps}$ ($1.2\times$)} & 29.4 ($r=4$) \\
-        \texttt{12/06} 福隆海岸 8.5 km (\#1) & 65.86\% / 3.10 & $0.04 \rightarrow 0.3$ & \textbf{$3.25 \rightarrow 19.5$} & \textbf{$+19.2\text{ fps}$ ($77.0\times$)} & 21.6 ($r=46$) \\
-        \texttt{12/06} 福隆海岸 8.5 km (\#2) & 85.72\% / 1.48 & $0.57 \rightarrow 3.4$ & \textbf{$4.12 \rightarrow 24.7$} & \textbf{$+21.3\text{ fps}$ ($7.2\times$)} & 26.7 ($r=54$) \\
-        \texttt{12/06} 福隆海岸 8.5 km (\#3) & 66.21\% / 1.96 & $0.09 \rightarrow 0.5$ & \textbf{$3.26 \rightarrow 19.5$} & \textbf{$+19.0\text{ fps}$ ($35.7\times$)} & 21.2 ($r=64$) \\
-        \texttt{12/06} 福隆海岸 8.5 km (\#4) & 45.43\% / 5.79 & $0.15 \rightarrow 0.9$ & \textbf{$2.11 \rightarrow 12.7$} & \textbf{$+11.8\text{ fps}$ ($14.5\times$)} & 13.2 ($r=64$) \\
-        \texttt{12/06} 福隆海岸 9.6 km (\#1) & 87.03\% / 10.57 & $3.09 \rightarrow 18.5$ & \textbf{$4.15 \rightarrow 24.9$} & \textbf{$+6.4\text{ fps}$ ($1.3\times$)} & 25.1 ($r=30$) \\
-        \texttt{12/06} 福隆海岸 9.6 km (\#2) & 98.35\% / 2.69 & $3.88 \rightarrow 23.3$ & \textbf{$4.77 \rightarrow 28.6$} & \textbf{$+5.3\text{ fps}$ ($1.2\times$)} & 29.0 ($r=4$) \\
-        \texttt{12/06} 福隆海岸 12.3 km (\#1) & 54.78\% / 5.63 & $0.80 \rightarrow 4.8$ & \textbf{$2.61 \rightarrow 15.6$} & \textbf{$+10.8\text{ fps}$ ($3.2\times$)} & 16.3 ($r=54$) \\
-        \texttt{12/06} 福隆海岸 12.3 km (\#2) & 94.31\% / 1.34 & $1.69 \rightarrow 10.1$ & \textbf{$4.44 \rightarrow 26.7$} & \textbf{$+16.5\text{ fps}$ ($2.6\times$)} & 28.3 ($r=24$) \\ \bottomrule
+        實測序列（日期／場域／距離） & PSR / 平均 $L$ & \shortstack{無 FEC ($r=0$)\\TX $\rightarrow$ RIFE FPS} & \shortstack{固定飽和 FEC ($r_{\text{sat}} \approx 24$)\\TX $\rightarrow$ RIFE FPS} & \shortstack{FEC 幀率淨提升\\（絕對值／倍率）} & \shortstack{理論上界（已知 PSR 最佳 $r_{\text{opt}}$）\\RIFE FPS} \\ \midrule
+        \texttt{11/29} 瑞芳海岸 0.86 km & 99.92\% / 1.00 & $4.72 \rightarrow 28.3$ & \textbf{$4.84 \rightarrow 29.0$} & $+0.7\text{ fps}$ ($1.0\times$) & 29.2 ($r=2$) \\
+        \texttt{11/29} 瑞芳海岸 1.5 km & 93.50\% / 7.86 & $3.75 \rightarrow 22.5$ & \textbf{$4.39 \rightarrow 26.3$} & \textbf{$+3.8\text{ fps}$ ($1.2\times$)} & 26.4 ($r=16$) \\
+        \texttt{11/29} 瑞芳海岸 3.9 km & 58.01\% / 4.21 & $0.42 \rightarrow 2.5$ & \textbf{$2.42 \rightarrow 14.5$} & \textbf{$+12.0\text{ fps}$ ($5.8\times$)} & 15.4 ($r=40$) \\ \midrule
+        \texttt{12/06} 福隆海岸 2.6 km (\#1) & 98.64\% / 1.08 & $3.42 \rightarrow 20.5$ & \textbf{$4.59 \rightarrow 27.5$} & \textbf{$+7.0\text{ fps}$ ($1.3\times$)} & 28.7 ($r=10$) \\
+        \texttt{12/06} 福隆海岸 2.6 km (\#2) & 95.89\% / 4.41 & $4.11 \rightarrow 24.7$ & \textbf{$4.59 \rightarrow 27.5$} & \textbf{$+2.9\text{ fps}$ ($1.1\times$)} & 27.2 ($r=16$) \\
+        \texttt{12/06} 福隆海岸 4.9 km (\#1) & 99.32\% / 1.35 & $4.11 \rightarrow 24.6$ & \textbf{$4.70 \rightarrow 28.2$} & \textbf{$+3.6\text{ fps}$ ($1.1\times$)} & 29.0 ($r=4$) \\
+        \texttt{12/06} 福隆海岸 8.5 km (\#1) & 65.86\% / 3.10 & $0.06 \rightarrow 0.4$ & \textbf{$3.07 \rightarrow 18.4$} & \textbf{$+18.1\text{ fps}$ ($48.0\times$)} & 20.5 ($r=28$) \\
+        \texttt{12/06} 福隆海岸 8.5 km (\#2) & 85.72\% / 1.48 & $0.80 \rightarrow 4.8$ & \textbf{$3.89 \rightarrow 23.4$} & \textbf{$+18.5\text{ fps}$ ($4.8\times$)} & 25.3 ($r=28$) \\
+        \texttt{12/06} 福隆海岸 8.5 km (\#3) & 66.21\% / 1.96 & $0.15 \rightarrow 0.9$ & \textbf{$2.87 \rightarrow 17.2$} & \textbf{$+16.3\text{ fps}$ ($19.0\times$)} & 19.5 ($r=40$) \\
+        \texttt{12/06} 福隆海岸 8.5 km (\#4) & 45.43\% / 5.79 & $0.29 \rightarrow 1.7$ & \textbf{$1.90 \rightarrow 11.4$} & \textbf{$+9.6\text{ fps}$ ($6.5\times$)} & 12.3 ($r=40$) \\
+        \texttt{12/06} 福隆海岸 9.6 km (\#1) & 87.03\% / 10.57 & $3.29 \rightarrow 19.7$ & \textbf{$4.07 \rightarrow 24.4$} & \textbf{$+4.7\text{ fps}$ ($1.2\times$)} & 24.5 ($r=12$) \\
+        \texttt{12/06} 福隆海岸 9.6 km (\#2) & 98.35\% / 2.69 & $4.25 \rightarrow 25.5$ & \textbf{$4.68 \rightarrow 28.1$} & \textbf{$+2.6\text{ fps}$ ($1.1\times$)} & 28.4 ($r=4$) \\
+        \texttt{12/06} 福隆海岸 12.3 km (\#1) & 54.78\% / 5.63 & $0.87 \rightarrow 5.2$ & \textbf{$2.38 \rightarrow 14.3$} & \textbf{$+9.0\text{ fps}$ ($2.7\times$)} & 14.9 ($r=34$) \\
+        \texttt{12/06} 福隆海岸 12.3 km (\#2) & 94.31\% / 1.34 & $1.96 \rightarrow 11.8$ & \textbf{$4.30 \rightarrow 25.8$} & \textbf{$+14.0\text{ fps}$ ($2.2\times$)} & 27.6 ($r=16$) \\ \bottomrule
     \end{tabular}%
     }
 \end{table}
 
-圖~\ref{fig:fec_fps_r}(c)–(d) 與表~\ref{tab:real19_eval} 直接證實了單一固定飽和策略 $r_{\text{sat}} \approx 50$ 在真實單向鏈路下的優異泛化性：
+圖~\ref{fig:fec_fps_r}(c)–(d) 與表~\ref{tab:real19_eval} 直接證實了 \texttt{GOP=3} 定值飽和策略在真實單向鏈路下的優異表現與等頻寬模式不變性：
 \begin{enumerate}[leftmargin=1.5em]
-    \item \textbf{近距離完全無損、全數滿格輸出}：由於 $r_{\text{sat}} \approx 50$ 僅填滿 $100\%$ PSR 影像串流後的閒置通道時槽（$63.2 + 50 \le 113\text{ pps}$），於高成功率近遠距場次（$0.86$–$4.9\text{ km}$ 平台區）均穩定達成 \textbf{$28.1\text{–}29.4\text{ RIFE fps}$}，反較無 FEC（偶發突發掉包即毀損整塊 GOP）額外救回 $0.6\text{–}10.0\text{ fps}$。
-    \item \textbf{中長距嚴重干擾場次實現數倍至數十倍幀率救援}：面對 $8.5\text{–}12.3\text{ km}$ 與瑞芳 $3.9\text{ km}$ 等劇烈波動場次，未開 FEC 時有效畫面徹底崩潰（$0.3\text{–}4.8\text{ RIFE fps}$）；固定配置 $r_{\text{sat}} \approx 50$ 後無須任何環境偵測或 RX 回傳，即穩定拉升至 \textbf{$12.7\text{–}26.7\text{ RIFE fps}$}（淨提升 \textbf{$+10.8$ 至 $+21.3\text{ fps}$}、幅度達 \textbf{$2.6\times$ 至 $77.0\times$}）。
-    \item \textbf{逼近「假設已知全域 PSR」之理論極限上界}：對比已知環境條件的事後窮舉 $r_{\text{opt}}$，單一定值 $r_{\text{sat}} \approx 50$ 在全數 19 組實測序列中之幀率差距大多僅 \textbf{$0.2\text{–}2.0\text{ RIFE fps}$}（於瑞芳 $3.9\text{ km}$ 僅差 $0.9\text{ fps}$、於 $12/06\;12.3\text{ km (\#1)}$ 僅差 $0.7\text{ fps}$），證明當畫質水準可接受時，「填滿剩餘頻寬之定值飽和 FEC」即為單向無線圖傳最務實且接近全域最佳的工程解法。
+    \item \textbf{近距離完全無損、全數滿格輸出}：由於 $r_{\text{sat}} \approx 24$（約 $34.5\%$）僅填滿 $100\%$ PSR 影像串流後的閒置通道時槽（$44.8 + 23.6 \le 67$ 時槽／$0.6\text{ s}$ 視窗），於高成功率場次（$0.86$–$4.9\text{ km}$ 平台區）均穩定達成 \textbf{$27.5\text{–}29.0\text{ RIFE fps}$}，同時徹底保留 $0.6\text{ s}$ 低延遲手感。
+    \item \textbf{中長距嚴重干擾場次實現數倍至近五十倍幀率救援}：面對 $8.5$–$12.3\text{ km}$ 與瑞芳 $3.9\text{ km}$ 等劇烈干擾場次，未開 FEC 時有效畫面近乎中斷（$0.4\text{–}5.2\text{ RIFE fps}$）；固定配置飽和 $r_{\text{sat}} \approx 24$ 後無須任何 RX 回傳，即穩定拉升至 \textbf{$11.4\text{–}25.8\text{ RIFE fps}$}（淨提升 \textbf{$+9.0$ 至 $+18.5\text{ fps}$}、幅度達 \textbf{$2.2\times$ 至 $48.0\times$}），且與事後窮舉已知全域 PSR 的理論上界差距大多僅 \textbf{$0.1\text{–}2.3\text{ RIFE fps}$}（瑞芳 $3.9\text{ km}$ 僅差 $0.9\text{ fps}$、$12/06\;12.3\text{ km (\#1)}$ 僅差 $0.6\text{ fps}$）。
+    \item \textbf{高畫質／平衡／高流暢三模式實測存活率高度不變}：因三種等頻寬模式均將視訊酬載鎖定於 $65.5\%$–$66.5\%$ 並配賦相同的 $34.5\%$–$35.2\%$ 飽和 FEC，19 組實錄驗證顯示切換至\textbf{高畫質（$3\text{ fps}$）}與\textbf{高流暢（$7.5\text{ fps}$）}時，各場次區塊存活率與平衡預設僅相差 \textbf{$1\%$–$3\%$}（例如瑞芳 $3.9\text{ km}$ 為 $48\%$／$50\%$、$12/06\;12.3\text{ km (\#2)}$ 為 $86\%$／$89\%$），證實使用者可安心依任務偏重畫質或流暢度切換，而完全無損 FEC 鏈路強健度。
 \end{enumerate}
 
 \subsection{小結}
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{全面標準化至 UAVdataset50 與跨場域實測解析}：本節以 50 部多樣化空拍影片（$480\times 270$）搭配 11/29（瑞芳海岸）與 12/06（福隆海岸）共 19 組實錄序列評估效能，證實環境底噪與瞬間干擾對 PSR 之影響遠甚於距離本身，且衰減區平均連掉包長度收斂於 $L = 4.31$（高成功率平台為 $1.37$）。
-    \item \textbf{從理論 $(\text{PSR}, r)$ 分析走向單向鏈路實作策略}：固定 $L = 4.31$ 模型顯示最佳冗餘 $r_{\text{opt}}$ 主要取決於 PSR；然因本系統為單向鏈路、TX 無法即時取得 RX 端 PSR，故無法部署即時查表機制。
-    \item \textbf{單一固定飽和冗餘 $r_{\text{sat}} \approx 50$ 成為最適實務定值}：在 \texttt{CRF 35.8}（$Y\text{-SSIM}=0.8215$）畫質已可接受之前提下，將 $113\text{ pps}$ 扣除 $100\%$ PSR 影像酬載後的剩餘時槽固定配置為飽和 FEC（$r_{\text{sat}} \approx 50$），可在近場維持無損流暢度並於全數 19 組場域提供 $+0.6$ 至 $+21.3\text{ RIFE fps}$ 增益，全程與假設已知 PSR 之理論上界相去僅數幀以內。
+    \item \textbf{全系統標準化至自建 \texttt{UAVdataset50}（$480\times 270 \rightarrow 1920\times 1080$）}：全報告統一於自建多地貌 50 部空拍影片與 11/29（瑞芳海岸）、12/06（福隆海岸）共 19 組實錄序列完成編碼、GPU 超解析補幀與無線 FEC 驗證。
+    \item \textbf{環境干擾主導 PSR，確立全距離固定 \texttt{GOP=3} 與定值飽和 FEC 策略}：實測證明距離並非決定 PSR 主因，且單向鏈路無法即時獲取 RX PSR；在 \texttt{GOP=3, CRF=36} 平衡基準下配置填滿剩餘通道的固定飽和冗餘（$r_{\text{sat}} \approx 24$ 包／GOP, $34.5\%$），即可在近距離維持無損流暢度並於全數 19 場實測貢獻 $+0.7$ 至 $+18.5\text{ RIFE fps}$ 增益。
+    \item \textbf{等頻寬三模式自由切換與通道結論完全解耦}：維持 $66\%$ 視訊酬載與 $34\%$ 飽和 FEC 佔比下調整（CRF, FPS），提供「高畫質（$3\rightarrow 18\text{ fps}$）」、「平衡（$5\rightarrow 30\text{ fps}$）」與「高流暢（$7.5\rightarrow 45\text{ fps}$）」三種選擇，不同任務偏好下皆維持幾乎相同的封包抗損率。
 \end{itemize}
 
 % ==============================================================================

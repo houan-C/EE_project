@@ -12,7 +12,9 @@ This directory stores the scripts, numerical results, generated figures, verifie
 - [run_matched_uav50_and_fec.py](scripts/run_matched_uav50_and_fec.py): Per-GOP Y-SSIM-matched (`Y-SSIM ≈ 0.821`) benchmark for both `30 fps` (`r=0`) and `5 fps` source intervals (`200 ms` step), plus paced `5 fps` **TX-Saturating RS FEC (`113 pkts/s`, `RIFE 6× → 30 fps`)** evaluation and **Theoretical QFD** distance–RSSI–PSR mapping.
 - [gen_uav50_modes_and_visual.py](scripts/gen_uav50_modes_and_visual.py): Encodes `UAVdataset50` under `GOP=2` High-Smoothness (`CRF=36.0`) vs. High-Quality (`CRF=31.3`) modes and renders visual comparison strips.
 - [analyze_19traces_and_fec_opt.py](scripts/analyze_19traces_and_fec_opt.py): Analyzes consecutive packet loss length `L` across all **19 field recordings** (`11/29` Ruifang `3` traces + `12/06` `16` traces across `2.6–12.3 km`), builds the **constant-`L` (`4.31`) + `(PSR, r)` FEC optimization** lookup landscape, and evaluates `r_opt` vs. `r_sat` (`50.2 pkts/GOP`) on all 19 real traces.
-- [plot_uav50_results.py](scripts/plot_uav50_results.py), [plot_matched_and_fec.py](scripts/plot_matched_and_fec.py), & [plot_19traces_and_fec_opt.py](scripts/plot_19traces_and_fec_opt.py): Generate all figures in `figures/` and `../report/images/`.
+- [bench_iso_bw_and_fec_g3.py](scripts/bench_iso_bw_and_fec_g3.py): Solves the iso-bandwidth `(CRF, TX_FPS)` curve (`~75 pps` payload = `66.1%` of `113 pps`) at **Unified `GOP=3`** across `UAVdataset50` (`480×270`), establishing **Quality (`3→18 fps`, CRF 34.61)**, **Balanced (`5→30 fps`, CRF 36.00)**, and **Performance (`7.5→45 fps`, CRF 37.22)** modes, plus `GOP=3` constant-`L=4.31` landscape & 19-trace FEC evaluation.
+- [plot_g3_isobw_and_fec.py](scripts/plot_g3_isobw_and_fec.py): Plots iso-bandwidth `(CRF, FPS)` curve, 3-mode visual strips, and `GOP=3` constant saturating `r_sat ≈ 24` (`34.5%`) FEC boost across all 19 traces (`11/29` Ruifang Coast + `12/06` Fulong Coast).
+- [../STVSR/setup_trt_480x270.py](../STVSR/setup_trt_480x270.py) & [../STVSR/benchmark_480x270.py](../STVSR/benchmark_480x270.py): Builds `480×270 → 1920×1080` (`512×320` & `1920×1088` RIFE) TensorRT FP16 engines on RTX 2060 and benchmarks `K=1..5` timing & quality across `UAVdataset50`.
 
 ### Results (`results/`)
 - [uav50_bench_results.json](results/uav50_bench_results.json): Table 4-1 (`UAVdataset50`, 6 codecs) and fixed `CRF=32` baseline GOP sweep.
@@ -20,6 +22,8 @@ This directory stores the scripts, numerical results, generated figures, verifie
 - [uav50_gop1_crf26_eval.json](results/uav50_gop1_crf26_eval.json): Supplemental `H.265 (GOP=1, CRF=26)` evaluation.
 - [uav50_gop2_crf36_smooth.json](results/uav50_gop2_crf36_smooth.json): `UAVdataset50` `H.265 (GOP=2, CRF=36)` High-Smoothness baseline (`avg=1,497.5 B`, `I=2,944.0 B`, `P=50.9 B`, `Y-SSIM=0.7346`).
 - [uav50_19traces_and_fec_opt.json](results/uav50_19traces_and_fec_opt.json): Burst-loss `L` statistics across 19 field traces (`PSR < 98%` degraded median `L = 4.31`, mean `4.63`; `PSR ≥ 98%` plateau mean `1.37`), `(PSR, L=4.31)` FEC optimization landscape, and real-trace `r_opt` vs. `r_sat = 50.2` comparison.
+- [uav50_g3_isobw_and_fec.json](results/uav50_g3_isobw_and_fec.json): Unified `GOP=3` iso-bandwidth `(CRF, FPS)` curve (`2.0–10.0 fps`), `Quality / Balanced / Performance` stats, and 19-trace `r_sat ≈ 24` (`34.5%`) FEC simulation results.
+- [stvsr_480x270_benchmarks.json](results/stvsr_480x270_benchmarks.json): RTX 2060 TensorRT FP16 `480×270 → 1920×1080` Real-ESRGAN, RIFE `K=1..5`, `5→30 fps` E2E (`77.92 ms/keyframe` Hybrid = `2.57×` real-time), and 5-clip holdout quality metrics.
 - [uav50_raw_cache.json](results/uav50_raw_cache.json) & [uav50_matched_raw_cache.json](results/uav50_matched_raw_cache.json): Per-video cached frame sizes & Y-SSIMs across all 50 videos (`30 fps` and `5 fps`).
 
 ### Figures (`figures/` and mirrored to `../report/images/`)
@@ -27,9 +31,10 @@ This directory stores the scripts, numerical results, generated figures, verifie
 - [uav50_matched_gop_nofec.png](figures/uav50_matched_gop_nofec.png): SSIM-matched (`Y-SSIM ≈ 0.820`) `30 fps` `H.265` without FEC (`r=0`) across PSR `50%–100%` and `11/29` traces.
 - [uav50_5fps_tx_saturation_fec.png](figures/uav50_5fps_tx_saturation_fec.png): Verification of near-field TX headroom, `5 fps` TX-saturating RS FEC + `RIFE 6× (→ 30 fps)`, Gilbert ($L=4.21$) curves, and GOP block freeze latency.
 - [uav50_qfd_theoretical_adaptive_gop.png](figures/uav50_qfd_theoretical_adaptive_gop.png): **Purely Theoretical** QFD Distance/RSSI/PSR model and resulting adaptive H.265 GOP switching envelope.
-- [uav50_modes_visual.png](figures/uav50_modes_visual.png): Visual quality comparison (`Original` vs. `GOP=2 CRF=31.3 Quality` vs. `GOP=2 CRF=36.0 Smoothness`) on `UAVdataset50` (Section 4.2).
-- [uav50_19traces_env_L.png](figures/uav50_19traces_env_L.png): Site/environment PSR divergence (`11/29` vs. `12/06`, `19` runs) and consecutive packet-loss burst length `L` distribution (`L = 4.31` degraded median) (Section 6.5.1–6.5.2).
-- [uav50_fec_psr_l_and_rsat.png](figures/uav50_fec_psr_l_and_rsat.png): Constant-`L=4.31` `(PSR, r)` optimization landscape + `19`-trace `r_opt` vs. `r_sat` verification (`5 fps GOP=5 + RIFE 6×`) (Section 6.5.3–6.5.4).
+- [uav50_isobw_crf_fps.png](figures/uav50_isobw_crf_fps.png): Unified `GOP=3` iso-bandwidth `(CRF, FPS)` tradeoff curve and `66% / 34%` bandwidth split across `Quality / Balanced / Performance` (Section 4.2).
+- [uav50_modes_visual.png](figures/uav50_modes_visual.png): 4-column visual comparison (`Reference 480×270` vs. `Quality CRF 34.61` vs. `Balanced CRF 36.00` vs. `Performance CRF 37.22`) on `UAVdataset50` (Section 4.2).
+- [uav50_19traces_env_L.png](figures/uav50_19traces_env_L.png): Site/environment PSR divergence (`11/29` Ruifang vs. `12/06` Fulong, `19` runs) and consecutive packet-loss burst length `L` distribution (`L = 4.31` degraded median) (Section 6.5.1–6.5.2).
+- [uav50_fec_psr_l_and_rsat.png](figures/uav50_fec_psr_l_and_rsat.png): Constant-`L=4.31` `(PSR, r)` landscape + `19`-trace constant saturating FEC `r_sat ≈ 24` (`34.5%`) verification (`GOP=3 Balanced 5 fps + RIFE 6×`) (Section 6.5.3–6.5.4).
 - *(Earlier un-matched CRF=32 baseline plots archived in `figures/`: [uav50_gop_sweep_curves.png](figures/uav50_gop_sweep_curves.png), [uav50_1129_traces_gop.png](figures/uav50_1129_traces_gop.png)).*
 
 ---
@@ -93,4 +98,4 @@ Because `libx265` CRF also scales with `-r 5` (`200 ms` delta), CRFs were re-cal
    - Across all 19 real traces, constant `r_sat ≈ 50` preserves near-field throughput (`28.1–29.4 RIFE fps` at `0.86–4.9 km`), delivers **`+0.6 to +21.3 RIFE fps`** (`1.0× to 77.0×`) gain over `r = 0`, and stays within **`0.2–2.0 RIFE fps`** of the theoretical oracle `r_opt` bound without needing RX feedback.
 
 ### Completed Milestones
-- Standardized Sections `4.1`–`4.4`, `6.1`–`6.3`, and `6.5.1`–`6.5.5` in [report/專題報告書_v2.tex](../report/%E5%B0%88%E9%A1%8C%E5%A0%B1%E5%91%8A%E6%9B%B8_v2.tex) onto `UAVdataset50` (`480×270`), updated `12/06` site to Fulong Coast (`福隆海岸`) without inaccurate day/night labels, simplified Table `6-12` around constant `r_sat ≈ 50` FEC frame-rate boosts, unified `923 MHz` carrier frequency references, and recompiled [report/專題報告書_v2.pdf](../report/%E5%B0%88%E9%A1%8C%E5%A0%B1%E5%91%8A%E6%9B%B8_v2.pdf).
+- Standardized the entire report ([專題報告書_v2.tex](../report/%E5%B0%88%E9%A1%8C%E5%A0%B1%E5%91%8A%E6%9B%B8_v2.tex) & [專題報告書_v2.pdf](../report/%E5%B0%88%E9%A1%8C%E5%A0%B1%E5%91%8A%E6%9B%B8_v2.pdf)) onto self-collected multi-terrain `UAVdataset50` at unified `480×270 → 1920×1080` (`1920×1080 / 4`), replaced `320×180` STVSR GPU benchmarks via live RTX 2060 runs, retired distance-based dynamic GOP switching in favor of fixed `GOP=3` across all distances, introduced iso-bandwidth `Quality / Balanced / Performance` modes, and updated Section 6.5 onto `GOP=3, CRF=36, r_sat ≈ 24 (34.5%)`.

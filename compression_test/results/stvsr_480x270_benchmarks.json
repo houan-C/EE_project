@@ -1,0 +1,232 @@
+{
+  "resolution": "480x270 -> 1920x1080",
+  "rife_padded_lr": "512x320",
+  "rife_padded_hr": "1920x1088",
+  "codec": "libx265 ultrafast zerolatency CRF=36 GOP=3 bframes=0 scenecut=0 info=0",
+  "eval_clips": [
+    "UAVdataset50/01.mp4",
+    "UAVdataset50/10.mp4",
+    "UAVdataset50/20.mp4",
+    "UAVdataset50/30.mp4",
+    "UAVdataset50/40.mp4"
+  ],
+  "scale_binding_fix": {
+    "wrong_psnr": 41.90675434695622,
+    "wrong_ssim": 0.9688622613747915,
+    "right_psnr": 42.178384181646216,
+    "right_ssim": 0.9694696938991547
+  },
+  "single_module_sr": {
+    "bilinear": {
+      "psnr": 25.161937763710192,
+      "ssim": 0.6412160525719325,
+      "sharp": 4.343268759609633
+    },
+    "realesrgan": {
+      "psnr": 24.2459181791231,
+      "ssim": 0.6401120613018672,
+      "sharp": 78.76446388201268
+    }
+  },
+  "sr_300_frames_ms": 10061.951177000083,
+  "rife_scaling_lr": {
+    "1": {
+      "total_ms": 1060.2836870002648,
+      "per_pair_ms": 3.5460992876263036
+    },
+    "2": {
+      "total_ms": 2109.901928999534,
+      "per_pair_ms": 7.056528190633893
+    },
+    "3": {
+      "total_ms": 3155.0039650001054,
+      "per_pair_ms": 10.55185272575286
+    },
+    "4": {
+      "total_ms": 4197.413094000694,
+      "per_pair_ms": 14.038170882945467
+    },
+    "5": {
+      "total_ms": 5258.688405999237,
+      "per_pair_ms": 17.587586642137918
+    }
+  },
+  "rife_scaling_hr": {
+    "1": {
+      "total_ms": 11084.580014994572,
+      "per_pair_ms": 37.07217396319255
+    },
+    "2": {
+      "total_ms": 22622.696254982657,
+      "per_pair_ms": 75.66119148823631
+    },
+    "3": {
+      "total_ms": 35180.34101300327,
+      "per_pair_ms": 117.6600033879708
+    },
+    "4": {
+      "total_ms": 48055.41173397978,
+      "per_pair_ms": 160.72044058187217
+    },
+    "5": {
+      "total_ms": 61106.39299697141,
+      "per_pair_ms": 204.36920734773045
+    }
+  },
+  "three_way_speed": {
+    "1": {
+      "sr_rife_ms": 21146.53,
+      "rife_sr_ms": 11569.39,
+      "hybrid_ms": 7509.97,
+      "hybrid_sr_ms": 5278.4,
+      "hybrid_flow_ms": 1224.72,
+      "hybrid_warp_ms": 972.24,
+      "hybrid_per_in_ms": 25.03,
+      "hybrid_out_fps": 79.76,
+      "hybrid_speedup_vs_rifesr": 1.541,
+      "hybrid_speedup_vs_srrife": 2.816
+    },
+    "2": {
+      "sr_rife_ms": 32684.65,
+      "rife_sr_ms": 18894.98,
+      "hybrid_ms": 9894.44,
+      "hybrid_sr_ms": 5402.97,
+      "hybrid_flow_ms": 2495.39,
+      "hybrid_warp_ms": 1960.78,
+      "hybrid_per_in_ms": 32.98,
+      "hybrid_out_fps": 90.76,
+      "hybrid_speedup_vs_rifesr": 1.91,
+      "hybrid_speedup_vs_srrife": 3.303
+    },
+    "3": {
+      "sr_rife_ms": 45242.29,
+      "rife_sr_ms": 26359.04,
+      "hybrid_ms": 12210.34,
+      "hybrid_sr_ms": 5653.89,
+      "hybrid_flow_ms": 3640.81,
+      "hybrid_warp_ms": 2879.84,
+      "hybrid_per_in_ms": 40.7,
+      "hybrid_out_fps": 98.03,
+      "hybrid_speedup_vs_rifesr": 2.159,
+      "hybrid_speedup_vs_srrife": 3.705
+    },
+    "4": {
+      "sr_rife_ms": 58117.36,
+      "rife_sr_ms": 33370.93,
+      "hybrid_ms": 14202.93,
+      "hybrid_sr_ms": 5432.89,
+      "hybrid_flow_ms": 4822.19,
+      "hybrid_warp_ms": 3911.2,
+      "hybrid_per_in_ms": 47.34,
+      "hybrid_out_fps": 105.33,
+      "hybrid_speedup_vs_rifesr": 2.35,
+      "hybrid_speedup_vs_srrife": 4.092
+    },
+    "5": {
+      "sr_rife_ms": 71168.34,
+      "rife_sr_ms": 40629.52,
+      "hybrid_ms": 16189.12,
+      "hybrid_sr_ms": 5376.82,
+      "hybrid_flow_ms": 5934.81,
+      "hybrid_warp_ms": 4841.0,
+      "hybrid_per_in_ms": 53.96,
+      "hybrid_out_fps": 110.88,
+      "hybrid_speedup_vs_rifesr": 2.51,
+      "hybrid_speedup_vs_srrife": 4.396
+    }
+  },
+  "e2e_5fps_to_30fps_k5": {
+    "rife_sr": {
+      "decode_per_in_ms": 0.15931216000050577,
+      "h2d_per_in_ms": 1.484362153296388,
+      "rife_or_flow_per_in_ms": 17.61495793331657,
+      "sr_per_in_ms": 107.58470440003596,
+      "warp_per_in_ms": 0.0,
+      "d2h_per_in_ms": 27.03130318002574,
+      "e2e_per_in_ms": 153.87784036000085,
+      "e2e_per_out_ms": 25.71774490696393,
+      "realtime_mult_5to30": 1.2997323040932682
+    },
+    "hybrid": {
+      "decode_per_in_ms": 0.15931216000050577,
+      "h2d_per_in_ms": 1.425022809996032,
+      "rife_or_flow_per_in_ms": 17.49138740001399,
+      "sr_per_in_ms": 16.47192698670248,
+      "warp_per_in_ms": 15.605577126677113,
+      "d2h_per_in_ms": 26.63255955668016,
+      "e2e_per_in_ms": 77.91514139000053,
+      "e2e_per_out_ms": 13.022029201671396,
+      "realtime_mult_5to30": 2.5668951686670187
+    }
+  },
+  "holdout_quality_5clips": {
+    "1": {
+      "sr_rife": {
+        "psnr": 24.585,
+        "ssim": 0.6463,
+        "sharp": 59.0
+      },
+      "rife_sr": {
+        "psnr": 24.522,
+        "ssim": 0.6469,
+        "sharp": 64.6
+      },
+      "hybrid": {
+        "psnr": 24.586,
+        "ssim": 0.6478,
+        "sharp": 49.7
+      }
+    },
+    "2": {
+      "sr_rife": {
+        "psnr": 24.493,
+        "ssim": 0.6393,
+        "sharp": 71.1
+      },
+      "rife_sr": {
+        "psnr": 24.481,
+        "ssim": 0.6413,
+        "sharp": 82.4
+      },
+      "hybrid": {
+        "psnr": 24.622,
+        "ssim": 0.6469,
+        "sharp": 46.4
+      }
+    },
+    "4": {
+      "sr_rife": {
+        "psnr": 24.519,
+        "ssim": 0.6425,
+        "sharp": 59.7
+      },
+      "rife_sr": {
+        "psnr": 24.398,
+        "ssim": 0.64,
+        "sharp": 78.0
+      },
+      "hybrid": {
+        "psnr": 24.538,
+        "ssim": 0.6442,
+        "sharp": 46.7
+      }
+    },
+    "5": {
+      "sr_rife": {
+        "psnr": 24.534,
+        "ssim": 0.6399,
+        "sharp": 69.1
+      },
+      "rife_sr": {
+        "psnr": 24.462,
+        "ssim": 0.6424,
+        "sharp": 77.1
+      },
+      "hybrid": {
+        "psnr": 24.576,
+        "ssim": 0.6455,
+        "sharp": 46.6
+      }
+    }
+  }
+}
