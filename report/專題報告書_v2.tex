@@ -24,7 +24,84 @@
 \usepackage{titlesec}
 \usepackage{titletoc}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, calc}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, calc, backgrounds}
+
+% Reusable vector system architecture diagram (parameter = target width)
+\newcommand{\sysarchdiagram}[1]{%
+\resizebox{#1}{!}{%
+\begin{tikzpicture}[
+    node distance=0.6cm and 1.2cm,
+    proc/.style={rectangle, draw=black!80, thick, fill=white, minimum width=3.1cm, minimum height=0.88cm, align=center, font=\small\sffamily},
+    term/.style={proc, rounded corners=6pt, fill=gray!8},
+    tri/.style={regular polygon, regular polygon sides=3, draw=black!80, thick, fill=white, inner sep=0pt, minimum size=1.78cm},
+    trilbl/.style={font=\scriptsize\sffamily, align=center, inner sep=0pt},
+    subai/.style={rectangle, draw=teal!65!black, thick, rounded corners=3pt, fill=white, minimum width=2.35cm, minimum height=0.78cm, align=center, font=\scriptsize\sffamily},
+    arr/.style={-{Stealth[length=2.2mm]}, thick, black!80}
+]
+    % Camera input
+    \node[term] (cam) at (0, 0.2) {鏡頭擷取影像};
+
+    % TX chain
+    \node[proc] (yolo) at (0, -1.6) {YOLO 物件偵測};
+    \node[proc] (enc)  at (0, -3.2) {H.265 編碼\\[-1pt]{\scriptsize (GOP3 等頻寬三模式)}};
+    \node[proc] (aes)  at (0, -4.8) {AES-GCM 加密};
+    \node[proc] (fec)  at (0, -6.4) {FEC 編碼};
+    \node[draw=black!65, dashed, thick, inner xsep=14pt, inner ysep=11pt, fit=(yolo)(fec)] (txbox) {};
+    \node[font=\small\sffamily\bfseries, anchor=south west, inner sep=2pt] at (txbox.north west) {TX};
+
+    % RF chain (center column) — uniform triangle size with visually centered labels
+    \node[tri] (lna)   at (4.7,  0.1) {};
+    \node[tri] (bpf)   at (4.7, -2.0) {};
+    \node[tri] (rxant) at (4.7, -4.0) {};
+    \node[tri] (txant) at (4.7, -6.3) {};
+    \node[tri] (pa)    at (4.7, -8.1) {};
+    \node[trilbl] at ([yshift=-0.16cm]lna.center)   {LNA};
+    \node[trilbl, font=\fontsize{6.6pt}{7.6pt}\sffamily\selectfont] at ([yshift=-0.13cm]bpf.center)   {帶通\\[-1pt]濾波器};
+    \node[trilbl] at ([yshift=-0.16cm]rxant.center) {天線};
+    \node[trilbl] at ([yshift=-0.16cm]txant.center) {天線};
+    \node[trilbl] at ([yshift=-0.16cm]pa.center)    {PA};
+
+    % RX chain
+    \node[proc] (rfec)  at (10.1, -1.3) {FEC 解碼};
+    \node[proc] (raes)  at (10.1, -2.75) {AES-GCM 解密};
+    \node[proc] (rdec)  at (10.1, -4.2) {H.265 解碼};
+
+    % Grouped Hybrid STVSR box combining Real-ESRGAN + RIFE
+    \node[font=\scriptsize\sffamily\bfseries, text=teal!75!black] (stvsrhdr) at (10.1, -5.45) {Hybrid STVSR（混合視訊超解析補幀）};
+    \node[subai] (rxsr)   at (8.75,  -6.25) {Real-ESRGAN\\[-1pt]($4\times$ 超解析度)};
+    \node[subai] (rxrife) at (11.45, -6.25) {RIFE 光流法\\[-1pt]($6\times$ 時域形變)};
+    \begin{scope}[on background layer]
+        \node[rectangle, draw=teal!75!black, thick, rounded corners=4pt, fill=teal!6, inner xsep=7pt, inner ysep=5pt, fit=(stvsrhdr)(rxsr)(rxrife)] (stvsrbox) {};
+    \end{scope}
+
+    \node[proc] (ui)   at (10.1, -7.95) {UI 監控介面};
+    \node[draw=black!65, dashed, thick, inner xsep=14pt, inner ysep=11pt, fit=(rfec)(stvsrbox)(ui)] (rxbox) {};
+    \node[font=\small\sffamily\bfseries, anchor=south west, inner sep=2pt] at (rxbox.north west) {RX};
+
+    % Output terminal
+    \node[term] (out) at (10.1, -9.85) {輸出影像結果};
+
+    % Connections
+    \draw[arr] (cam) -- (yolo);
+    \draw[arr] (yolo) -- (enc);
+    \draw[arr] (enc) -- (aes);
+    \draw[arr] (aes) -- (fec);
+    \draw[arr] (fec.south) -- ++(0, -2.05) -| (pa.south);
+
+    \draw[arr] (pa.north) -- (txant.south);
+    \draw[arr, dotted, thick] (txant.north) -- node[fill=white, inner sep=2pt, font=\scriptsize\sffamily] {923 MHz 無線傳輸} (rxant.south);
+    \draw[arr] (rxant.north) -- (bpf.south);
+    \draw[arr] (bpf.north) -- (lna.south);
+    \draw[arr] (lna.north) -- ++(0, 0.5) -| (rfec.north);
+
+    \draw[arr] (rfec) -- (raes);
+    \draw[arr] (raes) -- (rdec);
+    \draw[arr] (rdec) -- (stvsrbox);
+    \draw[arr] (stvsrbox) -- (ui);
+    \draw[arr] (ui) -- (out);
+\end{tikzpicture}%
+}%
+}
 \usepackage{hyperref}
 
 \hypersetup{
@@ -96,7 +173,7 @@
     \vspace{1.2cm}
     \begin{figure}[H]
         \centering
-        \includegraphics[width=0.45\textwidth]{report/images/image1.png}
+        \sysarchdiagram{0.48\textwidth}
     \end{figure}
     \vfill
     {\Large
@@ -151,7 +228,7 @@
     \item \textbf{第一章　緒論}：說明研究動機、背景，以及系統面臨之技術挑戰與最終設計目標。
     \item \textbf{第二章　系統架構設計}：展示系統架構圖，概述發送端（TX）至接收端（RX）的流程，以及軟硬體協同運作之架構。
     \item \textbf{第三章　硬體射頻通訊與天線設計}：針對 $923\text{ MHz}$ 通訊頻段，詳述帶通濾波器之選用、功率放大器（PA）與低雜訊放大器（LNA）的微帶線阻抗匹配實作，以及為長距離通訊打造的 12 單元八木天線設計。
-    \item \textbf{第四章　發送端 (TX)：影像編碼演進與邊緣運算}：以自建多地貌空拍標準資料集 \texttt{UAVdataset50}（$480\times 270$，僅保留純視訊編碼酬載）比較 WebP、單張 AVIF、AV1 原生差分、自研 AVIF 動態差分與 H.265 不同 GOP 的單幀與最小獨立解碼單元（MDU）資料量特性，說明動態差分捨棄與採用 H.265 之原因、固定 GOP3 等頻寬三模式設計、封包層前向錯誤更正（FEC）之單向定值飽和策略，以及 YOLOv10n 與 AES-GCM 資安加密封裝機制。
+    \item \textbf{第四章　發送端 (TX)：影像編碼演進與邊緣運算}：第 4.1 節以自建多地貌空拍標準資料集 \texttt{UAVdataset50}（$480\times 270$，僅保留純視訊編碼酬載）比較 WebP、單張 AVIF、AV1 原生差分、自研 AVIF 動態差分與 H.265 不同 GOP 的單幀與最小獨立解碼單元（MDU）資料量特性，並回顧與說明捨棄動態差分方案之原因；第 4.2 節聚焦選定之 \texttt{H.265} 固定 \texttt{GOP=3} 架構，提出以整數 $\text{CRF} \in \{34, 36, 38\}$ 為控制旋鈕的等頻寬三模式設計；第 4.3 節與第 4.4 節則分別詳述封包層前向錯誤更正（FEC）之單向定值飽和策略，以及 YOLOv10n 與 AES-GCM 資安加密封裝機制。
     \item \textbf{第五章　接收端 (RX)：AI 模型影像重建與人機介面}：說明地面站如何利用 TensorRT FP16 雙引擎進行 $480\times 270 \rightarrow 1920\times 1080$ 影像還原，探討 Real-ESRGAN 空間超解析度、RIFE 光流補幀、視訊增強管線順序分析與「關鍵幀 SR + 低解析度光流高階形變」混合加速模型之實作，並展示以 Qt Framework 開發之整合式人機監控介面。
     \item \textbf{第六章　系統整合實驗與效能分析}：展示不同場域與距離下之訊號強度（RSSI）與封包成功率，於 \texttt{UAVdataset50} 上分析無 AI／無 FEC 與飽和 FEC 之 GOP 權衡，並說明因真實環境雜訊與地形干擾使純理論 QFD 距離切換受限而全距離統一採用固定 GOP3；接續以 RTX 2060 實測 $480\times 270 \rightarrow 1920\times 1080$ STVSR 加速效能，最後綜合 11/29 瑞芳海岸與 12/06 福隆海岸共 19 組實錄序列驗證單一定值飽和 FEC 的穩定增益。
     \item \textbf{第七章　參考文獻}。
@@ -166,14 +243,14 @@
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.72\textwidth]{report/images/image1.png}
-    \caption{遠距離無人機無線影像傳輸系統總體架構圖}
+    \sysarchdiagram{0.78\textwidth}
+    \caption{藉由AI模型優化長距離無人機影像之傳輸系統總體架構圖}
     \label{fig:sys_arch}
 \end{figure}
 
 如圖~\ref{fig:sys_arch} 所示，系統可分為三大核心模組，其資料流運作如下：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{發送端 (TX)}：攝影機擷取影像後，首先交由輕量化的 YOLO 神經網路進行物件偵測（如人員辨識）。隨後以 H.265（GOP2）編碼進行壓縮（提供高畫質與高流暢兩種模式），並依封包層 FEC 加入冗餘封包。壓縮後的資料流會加上目標偵測標籤，並透過 AES-GCM 256-bit 進行 AEAD 認證加密，確保傳輸安全性。
+    \item \textbf{發送端 (TX)}：攝影機擷取影像後，首先交由輕量化的 YOLOv10n 神經網路進行物件偵測（如人員辨識）並附掛檢測標籤；隨後以固定群組 \textbf{H.265（\texttt{GOP=3}）} 編碼進行壓縮（於固定影像頻寬下提供高畫質、平衡預設與高流暢三種等頻寬模式）。壓縮後之關鍵影格與偵測中繼資料透過 AES-GCM 256-bit 進行 AEAD 認證加密確保安全性，最後交由封包層 Reed-Solomon FEC 加入固定比例飽和冗餘封包。
     \item \textbf{無線射頻鏈路}：加密後的封包交由 \textbf{CC1352R1 開發套件}傳輸（圖~\ref{fig:tx_rx_cc1352}）。發射前經過功率放大器（PA）提升訊號強度，再由全向性天線發射；接收端則透過八木天線接收訊號，並經過帶通濾波器過濾雜訊與低雜訊放大器（LNA）。
 
     \begin{figure}[H]
@@ -337,7 +414,7 @@
     \begin{subfigure}[b]{0.55\textwidth}
         \centering
         \includegraphics[height=6.2cm]{report/images/image11.png}
-        \caption{八木天線之 4nec2 垂直面輻射場型模擬圖}
+        \caption{八木天線之 4nec2 輻射場型模擬圖}
         \label{fig:yagi_pattern}
     \end{subfigure}
     \caption{12 單元定向八木天線實體與輻射場型模擬}
@@ -346,19 +423,21 @@
 
 此八木天線由 1 個反射器（Reflector）、1 個驅動單元（Driven Element）及 10 個引向器（Director）組成，陣列有效長度約為 $934\text{ mm}$。驅動單元採分離式偶極子結構，以直徑 $3\text{ mm}$ 銅棒製作，總長度為 $155\text{ mm}$，中央保留 $2\text{ mm}$ 餽電間隙，並由 SMA 同軸電纜之中心導體與外層分別連接偶極子兩側。整體設計以 $50\text{ }\Omega$ 阻抗匹配為目標，使天線可直接與接收端 RF 前端銜接，減少額外匹配元件造成的損耗。
 
-根據 4nec2 模擬結果，在 $923\text{ MHz}$ 下，天線在垂直面有較好的指向性，其最大增益達到了 $14.4\text{ dBi}$。主波束高度集中於天線前端方向，並具備優異的側瓣與後瓣抑制能力，能有效抵銷環境雜訊並精確地接收來自傳送端的訊號。
+根據 4nec2 模擬結果，在 $923\text{ MHz}$ 下，其最大增益達到了 $14.4\text{ dBi}$。主波束高度集中於天線前端方向，並具備優異的側瓣與後瓣抑制能力，能有效抵銷環境雜訊並精確地接收來自傳送端的訊號。
 
 % ==============================================================================
 % 第四章、發送端 (TX)：影像編碼演進與邊緣運算
 % ==============================================================================
 \chapter{發送端 (TX)：影像編碼演進與邊緣運算}
 
-發送端受限於載重與電池功耗，無法搭載耗能且重型的運算設備，所以本系統在 TX 端採用輕量化架構。影像編碼方式歷經 WebP、單張 AVIF、AVIF 動態差分（含與 AV1 原生差分對照）到 H.265 的演進。本章首先於本團隊自建之多樣地貌空拍標準資料集 \texttt{UAVdataset50} 上比較各編碼器在等畫質條件下的單幀資料量與「最小獨立解碼單元資料量（Minimum Decodable Unit, MDU）」，進而說明選定 H.265 固定 GOP3 等頻寬三模式、搭配單向飽和前向錯誤更正（FEC）與接收端混合 AI 增強管線之設計依據。
+發送端受限於載重與電池功耗，無法搭載耗能且重型的運算設備，所以本系統在 TX 端採用輕量化架構。影像編碼方式歷經 WebP、單張 AVIF、AVIF 動態差分（含與 AV1 原生差分對照）到 H.265 的演進。本章第 4.1 節先於本團隊自建之多樣地貌空拍標準資料集 \texttt{UAVdataset50} 上梳理編碼演進脈絡，包含跨編碼器等畫質與「最小獨立解碼單元資料量（Minimum Decodable Unit, MDU）」比較，以及自研 AVIF 動態差分架構之回顧與淘汰原因；隨後於第 4.2 節聚焦最終選定方案 \textbf{H.265（固定 \texttt{GOP=3}）}，提出以整數 CRF 為控制旋鈕的等頻寬三模式設計，並分別於第 4.3 節與第 4.4 節詳述單向飽和前向錯誤更正（FEC）與 YOLOv10n／AES-GCM 邊緣運算封裝。
 
 \section{影像編碼方案之演進與選擇}
+\subsection{跨編碼器等畫質與最小獨立解碼單元（MDU）比較}
+\label{sec:codec_mdu}
 本系統的影像編碼測試涵蓋六種配置：WebP（單張）、單張 AVIF、AV1 原生差分壓縮（\texttt{libaom-av1}, \texttt{GOP=30}）、自研 AVIF 動態差分（GMC + Sky Mask, \texttt{GOP=30}）、H.265（\texttt{GOP=1}）與 H.265（\texttt{GOP=30}）。為確保全篇報告採用具備代表性且尺度一致之基準，本研究將各章節評估統一於本團隊自行採集建立的標準測試資料集 \textbf{UAVdataset50}——收錄海洋、河川、山岳、都市、森林等多元環境空拍飛行片段（共 50 部原始 \textbf{$1920\times 1080$} 影片，合計 29,999 幀）。為大幅縮減無線鏈路所需傳輸的檔案資料量，所有影片於機載編碼前均預先縮放為原始解析度的 $1/4$（即 \textbf{$480\times 270$}，$30\text{ fps}$），並以全域固定編碼參數將各編碼器對齊至 \textbf{H.265 \texttt{CRF=32}（\texttt{GOP=30}）之資料集平均亮度結構相似性（$Y\text{-SSIM} \approx 0.822$）}；其中第 4 章之 $Y$-SSIM 皆以縮放後未壓縮之 $480\times 270$ 影像作為參考以純粹衡量壓縮編碼損失，而第 6.4 節接收端 AI 還原為 Full HD 後之指標則直接對照原始 $1920\times 1080$ 影片計算。
 
-為確保比較聚焦於編碼演算法本身的壓縮率而非封裝格式差異，本實驗預先移除解碼非必需、或接收端可依固定協定與佔位（Placeholder）重建之容器包裝及冗餘標頭資訊，僅量測真正屬於視訊編碼核心之純淨位元流大小。本節略去易受通道設定牽動的有效幀率（將於第~\ref{sec:uav50_gop_fec} 節搭配掉包模型與 FEC 詳述），僅列出衡量編碼效能的兩個關鍵指標：\textbf{平均每幀資料量（Bytes）}與\textbf{最小獨立解碼單元資料量（MDU, Bytes）}——後者定義為「在完全不參考先前封包下，成功獨立解出該畫面群（1 個 GOP）所需累積之總位元組數」。結果彙整如表~\ref{tab:codec_evolution} 與圖~\ref{fig:codec_mdu_cmp}。
+為確保比較聚焦於編碼演算法本身的壓縮率而非封裝格式差異，本實驗預先移除解碼非必需、或接收端可依固定協定與佔位（Placeholder）重建之容器包裝及冗餘標頭資訊，僅量測真正屬於視訊編碼核心之純淨位元流大小。本節僅列出衡量編碼效能的兩個關鍵指標：\textbf{平均每幀資料量（Bytes）}與\textbf{最小獨立解碼單元資料量（MDU, Bytes）}——後者定義為「在完全不參考先前封包下，成功獨立解出該畫面群（1 個 GOP）所需累積之總位元組數」。結果彙整如表~\ref{tab:codec_evolution} 與圖~\ref{fig:codec_mdu_cmp}。
 
 \begin{table}[H]
     \centering
@@ -390,43 +469,49 @@
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{WebP $\rightarrow$ 單張 AVIF（去除容器開銷後重現真實優勢）}：在移除非視訊編碼之固定封裝標頭後，單張 AVIF（$5,262.0\text{ B}$）確實優於 WebP（$6,251.6\text{ B}$，節省 $15.8\%$）與 H.265 \texttt{GOP=1}（$6,157.5\text{ B}$），驗證其靜態幀內編碼效率居冠。
     \item \textbf{自研動態差分 AVIF 之定位與極限}：在相同壓縮參數（\texttt{Q=34}）下，自研動態差分因引入背景位移對齊與遮罩略過而略省位元（平均 $5,111.3\text{ B}$、MDU $5,565.9\text{ B}$，低於單張 AVIF \texttt{Q=34} 的 $5,262.0\text{ B}$），且其 MDU（$6,097.9\text{ B}$）明顯小於原生 \texttt{AV1 GOP=30}（$29,960.5\text{ B}$），理論上能限縮掉包連坐範圍；然而，天空遮罩略過與畫面仿射平移／雙線性形變所帶來的有損計算誤差（\texttt{Q=34} 時 $Y$-SSIM 降為 $0.8178$）迫使編碼器須調高畫質至 \texttt{Q=35} 方可補回相同 SSIM，導致其實際資料量（$5,610.2\text{ B}$）反而在等畫質下敗給單張 AVIF，更因真實 UAV 飛行視角劇烈移動觸發高達 $92.0\%$ 的 $>75\%$ 全景重置，完全無法與成熟幀間演算法抗衡。
-    \item \textbf{H.265 壓縮優勢與「低平均大小 vs. 高 MDU」之雙面刃}：原生 H.265（\texttt{GOP=30}）直接以編碼器內建之區塊級運動估測達到平均每幀僅 \textbf{$800.9\text{ B}$}（較單張 AVIF 節省 $84.8\%$、較自研差分 AVIF 節省 $85.7\%$），亦小於即時設定下之 \texttt{libaom-av1}（$998.4\text{ B}$）。然而圖~\ref{fig:codec_mdu_cmp}(b) 亦揭示了低平均位元組背後的潛在陷阱：在 \texttt{GOP=30} 下，單一最小獨立解碼單元高達 \textbf{$24,023.1\text{ B}$}（相當於逾 $108$ 個 $222\text{ B}$ RF 封包）。當無線鏈路存在非 $100\%$ 封包成功率時，一旦其中單一封包遺失即可能牽連該 GOP 後續所有依賴影格無法解碼，反而重挫接收端有效幀率。這正是本系統必須壓低 GOP 或搭配封包層飽和 FEC 保護的核心原因——關於 GOP 長度對抗隨機／Gilbert 突發掉包之精細權衡，以及結合接收端 AI 補幀後發生的策略反轉，將於第~\ref{sec:uav50_gop_fec} 節進行完整量化驗證。
+    \item \textbf{H.265 壓縮優勢與「低平均大小 vs. 高 MDU」之雙面刃}：原生 H.265（\texttt{GOP=30}）直接以編碼器內建之區塊級運動估測達到平均每幀僅 \textbf{$800.9\text{ B}$}，亦小於即時設定下之 \texttt{libaom-av1}（$998.4\text{ B}$）。然而圖~\ref{fig:codec_mdu_cmp}(b) 亦揭示了低平均位元組背後的潛在陷阱：在 \texttt{GOP=30} 下，單一最小獨立解碼單元高達 \textbf{$24,023.1\text{ B}$}（相當於逾 $108$ 個 $222\text{ B}$ RF 封包）。當無線鏈路存在非 $100\%$ 封包成功率時，一旦其中單一封包遺失即可能牽連該 GOP 後續所有依賴影格無法解碼，反而重挫接收端有效幀率。這正是本系統必須壓低 GOP 或搭配封包層飽和 FEC 保護的核心原因——關於 GOP 長度對抗隨機／Gilbert 突發掉包之精細權衡，以及結合接收端 AI 補幀後發生的策略反轉，將於第~\ref{sec:uav50_gop_fec} 節進行完整量化驗證。
 \end{itemize}
 
-\section{H.265 編碼}
+\subsection{AVIF 動態差分編碼（架構回顧與淘汰結論）}
+\label{sec:avif_diff}
+為嘗試突破靜態逐幀壓縮之頻寬瓶頸，本研究前期曾實作以單張 AVIF 為基底的「全局運動補償（GMC）＋ 天空遮罩（Sky Mask）」局部動態差分編碼演算法。其核心流程依序為：(1) 擷取 Shi-Tomasi 地面角點並以 Lucas-Kanade 稀疏光流法搭配 RANSAC 仿射變換與 EMA 平滑濾波（$\alpha=0.3$–$0.4$）估算全域相機位移 $(dx, dy)$，將接收端既有背景進行仿射對齊 $\widetilde{I}_{\text{bg}}$；(2) 於 HSV 色彩空間結合影像上方 $40\%$–$70\%$ 高度先驗權重建立 Sky Mask，區分地面低門檻（$T_{\text{ground}} \ge 15$）與天空高門檻（$T_{\text{sky}}=50$）以避免雲層微動誤報；(3) 僅裁切含動態目標之 Bounding Box 區域編碼為 AVIF 補丁與 $6\text{ B}$ 位移座標發送，當更新面積超過全畫面 $75\%$ 或間隔達預設上限時觸發全畫格重置。
+
+經第~\ref{sec:codec_mdu} 節於 \texttt{UAVdataset50} 全面量化評估後（表~\ref{tab:codec_evolution} 階段 3a–3b），本演算法確認止步於實驗驗證階段並由原生 H.265 取代：雖其在同等 \texttt{Q=34} 參數下位元數小幅優於單張 AVIF，且保有遠低於 \texttt{AV1 GOP=30} 之 MDU，但補償失真迫使品質升階至 \texttt{Q=35} 後即在等畫質基準上失去優勢，無法負荷高動態無人生態空拍之位元預算。
+
+\section{選定方案最佳化：H.265 編碼與等頻寬三模式設計}
 \label{sec:h265_enc}
-H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zerolatency} 調校，以降低機載端的運算量與編碼延遲。全系統實驗皆統一以原始 $1920\times 1080$ 影像經 \texttt{INTER\_AREA} 縮放為 $1/4$ 解析度（\textbf{$480\times 270$}）作為編碼輸入標準，並關閉 B 幀與場景切換偵測（\texttt{bframes=0:scenecut=0}），確保每個 GOP 皆以含完整參數集（VPS/SPS/PPS）的 I 幀開頭而能獨立解碼，某一組遺失不會影響後續 GOP。
+綜合第~4.1 節編碼演進結論，本系統選定 \textbf{H.265} 作為核心視訊壓縮架構，使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zerolatency} 調校，以降低機載端的運算量與編碼延遲。全系統實驗皆統一以原始 $1920\times 1080$ 影像經 \texttt{INTER\_AREA} 縮放為 $1/4$ 解析度（\textbf{$480\times 270$}）作為編碼輸入標準，並關閉 B 幀與場景切換偵測（\texttt{bframes=0:scenecut=0}），確保每個 GOP 皆以含完整參數集（VPS/SPS/PPS）的 I 幀開頭而能獨立解碼，某一組遺失不會影響後續 GOP。
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{畫質控制與 GOP-CRF 相依性}：以 CRF 控制感知畫質。實驗確認在固定 CRF 下，\texttt{x265} 會因 GOP 長度與目標幀率不同而改變 I／P 幀量化偏移（如 \texttt{GOP=1} 與 \texttt{GOP=3} 在相同 CRF 下的實際 SSIM 並不相同），因此在進行跨 GOP 比較或參數調整時須依實際（FPS, GOP）重新校準 CRF（詳見第~\ref{sec:uav50_gop_fec} 節）。
+    \item \textbf{畫質控制與 GOP-CRF 相依性}：以整數 CRF 控制感知畫質。實驗確認在固定 CRF 下，\texttt{x265} 會因 GOP 長度與目標幀率不同而改變 I／P 幀量化偏移（如 \texttt{GOP=1} 與 \texttt{GOP=3} 在相同 CRF 下的實際 SSIM 並不相同），因此在進行跨 GOP 比較或參數調整時須依實際（FPS, GOP）重新校準（詳見第~\ref{sec:uav50_gop_fec} 節）。
     \item \textbf{移除非解碼必要之重複標頭}：實作與評測皆關閉預設寫入的編碼器資訊（\texttt{info=0}），免除短 GOP 下的額外標頭負擔。
-    \item \textbf{GOP 區塊化與固定全域群組（GOP=3）}：由於第~\ref{sec:fec_sim} 節實測證實距離僅為影響封包成功率的次要因素、無法跨場域藉距離精準反推 PSR 以動態切換 GOP，本系統統一選用固定短群組 \textbf{\texttt{GOP=3}} 作為全距離共通架構，兼顧 $0.6\text{ s}$ 低依賴延遲與充足 FEC 餘裕（見第~\ref{sec:fec_design} 節）。
+    \item \textbf{GOP 區塊化與固定全域群組（GOP=3）}：由於第~\ref{sec:fec_sim} 節實測證實距離僅為影響封包成功率的次要因素、無法跨場域藉距離精準反推 PSR 以動態切換 GOP，本系統統一選用固定短群組 \textbf{\texttt{GOP=3}} 作為全距離共通架構，兼顧低依賴延遲與充足 FEC 餘裕（見第~\ref{sec:fec_design} 節）。
 \end{itemize}
 
-在 \texttt{GOP=3} 架構下，系統預設採用\textbf{平衡模式（Balanced）}——以 $5\text{ fps}$ TX（經 RIFE $6\times$ 重建至 $30\text{ fps}$）搭配 \texttt{CRF=36.0}（$Y\text{-SSIM}=0.8194$）。經 \texttt{UAVdataset50} 全體 50 部影片（$480\times 270$）量化驗證，此平衡設定平均每秒消耗 \textbf{$74.65\text{ pps}$} 有效視訊酬載（佔 $923\text{ MHz}$ 實體速率上限 $113\text{ pps}$ 之 $66.1\%$），保留固定約 $34.5\%$（約 $38.4\text{ pps}$）的通道額度配賦給定值飽和 FEC。為滿足不同飛航任務需求而不擾動後續通道與 FEC 抗衰減結論，本研究進一步在圖~\ref{fig:isobw_crf_fps}(a) 繪製\textbf{固定影像頻寬佔比}（$\approx 75\text{ pps}$）下的 \textbf{CRF–FPS 等頻寬權衡曲線}，並定義三種可直接切換且共用相同 FEC 餘裕的運作模式（表~\ref{tab:h265_modes}、圖~\ref{fig:isobw_crf_fps}–\ref{fig:h265_visual}）：
+在選定 \texttt{GOP=3} 架構下，系統預設採用\textbf{平衡模式（Balanced）}——以實務整數參數 \texttt{CRF=36} 搭配 $5.00\text{ fps}$ TX（經 RIFE $6\times$ 重建至 $30.0\text{ fps}$，$Y\text{-SSIM}=0.8194$）。經 \texttt{UAVdataset50} 全體 50 部影片（$480\times 270$）量化驗證，此平衡設定平均每秒消耗 \textbf{$74.65\text{ pps}$} 有效視訊酬載（佔 $923\text{ MHz}$ 實體速率上限 $113\text{ pps}$ 之 $66.1\%$），保留固定約 $34.5\%$（約 $38.4\text{ pps}$）的通道額度配賦給定值飽和 FEC。由於實務系統中 \textbf{CRF 為 \texttt{x265} 編碼器的直接整數控制旋鈕，而 TX 幀率則是維持固定頻寬佔比的對應結果}，為避免為湊齊整數幀率而選用非整數 CRF 之不合理設定，本研究以\textbf{整數 $\text{CRF} \in \{34, 36, 38\}$} 重新精準標定等頻寬曲線並反解對應 TX 幀率，定義三種共用相同 FEC 保護比例的運作模式（表~\ref{tab:h265_modes}、圖~\ref{fig:isobw_crf_fps}–\ref{fig:h265_visual}）：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{高畫質模式（Quality）}：將 TX 傳送幀率調降至 $3.0\text{ fps}$，換取 CRF 調降至 \textbf{$34.61$}（$Y\text{-SSIM}$ 躍升至 \textbf{$0.8548$}）。為維持與真實關鍵幀一致的高畫質銳利度，RX 端維持固定 \textbf{RIFE $6\times$}（不盲目拉高插幀倍率以免過多合成幀沖淡畫質），輸出為 \textbf{$18\text{ fps}$} 高細節監控畫面。
-    \item \textbf{平衡模式（Balanced，預設基準）}：$5.0\text{ fps}$ 搭配 \textbf{$\text{CRF}=36.00$}（$Y\text{-SSIM}=0.8194$），經 RIFE $6\times$ 後輸出標準 \textbf{$30\text{ fps}$} 串流，作為第~\ref{sec:fec_sim} 節 FEC 實測驗證基準。
-    \item \textbf{高流暢模式（Performance）}：將 TX 傳送幀率提高至 $7.5\text{ fps}$，對應調升至 \textbf{$\text{CRF}=37.22$}（$Y\text{-SSIM}$ 仍保有 \textbf{$0.7858$} 之穩健可用水準），經 RIFE $6\times$ 後輸出高更新率 \textbf{$45\text{ fps}$} 畫面以因應高速機身運動。
+    \item \textbf{高畫質模式（Quality）}：直接將編碼器設定為整數 \textbf{$\text{CRF}=34$}（$Y\text{-SSIM}$ 躍升至 \textbf{$0.8679$}，平均每幀 $6,824.3\text{ B}$），於相同 $66.1\%$ 視訊頻寬佔比（$74.69\text{ pps}$）下對應結果 TX 幀率為 \textbf{$2.45\text{ fps}$}；RX 端維持固定 \textbf{RIFE $6\times$}（不盲目拉高插幀倍率以免過多合成幀沖淡關鍵幀細節），輸出為 \textbf{$14.7\text{ fps}$} 高細節監控畫面。
+    \item \textbf{平衡模式（Balanced，預設基準）}：整數 \textbf{$\text{CRF}=36$} 搭配 \textbf{$5.00\text{ fps}$} TX（$Y\text{-SSIM}=0.8194$），經 RIFE $6\times$ 後輸出標準 \textbf{$30.0\text{ fps}$} 串流，作為第~\ref{sec:fec_sim} 節 FEC 實測驗證基準。
+    \item \textbf{高流暢模式（Performance）}：直接調整編碼器至整數 \textbf{$\text{CRF}=38$}（$Y\text{-SSIM}$ 仍保有 \textbf{$0.7632$} 之清晰可用水準，平均每幀壓縮至 $1,624.7\text{ B}$），對應等頻寬結果 TX 幀率躍升至 \textbf{$9.80\text{ fps}$}，經 RIFE $6\times$ 後輸出高更新率 \textbf{$58.8\text{ fps}$} 畫面以因應高速機身運動與搜救掃描。
 \end{itemize}
-如圖~\ref{fig:isobw_crf_fps}(b) 所示，三種模式之視訊酬載嚴格鎖定在 $74.0$–$75.1\text{ pps}$（總頻寬 $65.5\%$–$66.5\%$），保留幾乎相同的 $34.5\%$–$35.2\%$ RS FEC 空間；因此使用端可依當下需求自由切換畫質與流暢度，無需更動任何下游 FEC 結論。
+如圖~\ref{fig:isobw_crf_fps}(b) 所示，三種整數 CRF 模式之視訊酬載嚴格鎖定在 $74.58$–$74.69\text{ pps}$（總頻寬 $66.0\%$–$66.1\%$），保留幾乎完全一致的 $34.1\%$–$34.8\%$ RS FEC 空間；使用端只需切換整數 CRF 旋鈕並對應調整 TX 擷取間隔，即可依任務需求自由權衡細節與流暢度，而不影響下游任何 FEC 抗衰減結論。
 
 \begin{table}[H]
     \centering
     \small
-    \caption{UAVdataset50（50 部影片、$480\times 270$）\texttt{H.265 GOP=3} 等頻寬（$\approx 75\text{ pps}$）三模式與 CRF–FPS 曲線統計}
+    \caption{UAVdataset50（50 部影片、$480\times 270$）\texttt{H.265 GOP=3} 等頻寬（$\approx 74.6\text{ pps}$）整數 CRF 三模式與權衡曲線統計}
     \label{tab:h265_modes}
     \resizebox{\textwidth}{!}{%
     \begin{tabular}{@{}lccccccc@{}}
         \toprule
-        運作模式 & TX FPS & RIFE $6\times$ 輸出 & CRF & 平均 $Y$-SSIM & 平均每幀大小 & 平均酬載速率 (佔 113 pps) & 剩餘飽和 FEC 比例 \\ \midrule
-        曲線低幀端參考 & 2.00 fps & 12.0 fps & 33.30 & 0.8816 & 8,458.7 B & 75.30 pps (66.6\%) & 34.3\% \\
-        曲線參考點 & 2.50 fps & 15.0 fps & 34.02 & 0.8664 & 6,635.7 B & 75.08 pps (66.4\%) & 34.4\% \\
-        \textbf{高畫質（Quality）} & \textbf{3.00 fps} & \textbf{18.0 fps} & \textbf{34.61} & \textbf{0.8548} & 5,480.4 B & 75.10 pps (66.5\%) & 34.7\% \\
-        曲線參考點 & 3.75 fps & 22.5 fps & 35.23 & 0.8399 & 4,368.6 B & 75.09 pps (66.5\%) & 34.4\% \\
-        \textbf{平衡預設（Balanced）} & \textbf{5.00 fps} & \textbf{30.0 fps} & \textbf{36.00} & \textbf{0.8194} & 3,279.7 B & 74.65 pps (66.1\%) & \textbf{34.5\%} \\
-        曲線參考點 & 6.00 fps & 36.0 fps & 36.52 & 0.8069 & 2,707.0 B & 75.24 pps (66.6\%) & 34.1\% \\
-        \textbf{高流暢（Performance）} & \textbf{7.50 fps} & \textbf{45.0 fps} & \textbf{37.22} & \textbf{0.7858} & 2,114.7 B & 74.04 pps (65.5\%) & 35.2\% \\
-        曲線高幀端參考 & 10.00 fps & 60.0 fps & 38.04 & 0.7609 & 1,577.4 B & 74.33 pps (65.8\%) & 33.6\% \\ \bottomrule
+        運作模式（以整數 CRF 為基準） & 設定 CRF & 結果 TX FPS & RIFE $6\times$ 輸出 & 平均 $Y$-SSIM & 平均每幀大小 & 平均酬載速率 (佔 113 pps) & 剩餘飽和 FEC 比例 \\ \midrule
+        曲線低幀端參考 & 33.30 & 2.00 fps & 12.0 fps & 0.8816 & 8,458.7 B & 75.30 pps (66.6\%) & 34.3\% \\
+        \textbf{高畫質（Quality）} & \textbf{34} & \textbf{2.45 fps} & \textbf{14.7 fps} & \textbf{0.8679} & 6,824.3 B & 74.69 pps (66.1\%) & 34.8\% \\
+        曲線參考點 & 34.61 & 3.00 fps & 18.0 fps & 0.8548 & 5,480.4 B & 75.10 pps (66.5\%) & 34.7\% \\
+        曲線參考點 & 35.23 & 3.75 fps & 22.5 fps & 0.8399 & 4,368.6 B & 75.09 pps (66.5\%) & 34.4\% \\
+        \textbf{平衡預設（Balanced）} & \textbf{36} & \textbf{5.00 fps} & \textbf{30.0 fps} & \textbf{0.8194} & 3,279.7 B & 74.65 pps (66.1\%) & \textbf{34.5\%} \\
+        曲線參考點 & 36.52 & 6.00 fps & 36.0 fps & 0.8069 & 2,707.0 B & 75.24 pps (66.6\%) & 34.1\% \\
+        曲線參考點 & 37.22 & 7.50 fps & 45.0 fps & 0.7858 & 2,114.7 B & 74.04 pps (65.5\%) & 35.2\% \\
+        \textbf{高流暢（Performance）} & \textbf{38} & \textbf{9.80 fps} & \textbf{58.8 fps} & \textbf{0.7632} & 1,624.7 B & 74.58 pps (66.0\%) & 34.1\% \\ \bottomrule
     \end{tabular}%
     }
 \end{table}
@@ -434,26 +519,16 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.96\textwidth]{report/images/uav50_isobw_crf_fps.png}
-    \caption{UAVdataset50（$480\times 270$, \texttt{GOP=3}）等頻寬下之 CRF–FPS 關係曲線與三模式頻寬佔比驗證}
+    \caption{UAVdataset50（$480\times 270$, \texttt{GOP=3}）等頻寬下之整數 CRF $\rightarrow$ FPS／SSIM 控制關係曲線與三模式頻寬佔比驗證}
     \label{fig:isobw_crf_fps}
 \end{figure}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.96\textwidth]{report/images/uav50_modes_visual.png}
-    \caption{UAVdataset50 等頻寬三種運作模式（高畫質／平衡預設／高流暢）視覺畫質比較（上：\texttt{\#01}，中：\texttt{\#20}，下：\texttt{\#20} 局部放大）}
+    \caption{UAVdataset50 等頻寬整數 CRF 三模式（高畫質 \texttt{CRF=34}／平衡預設 \texttt{CRF=36}／高流暢 \texttt{CRF=38}）視覺畫質比較（上：\texttt{\#01}，中：\texttt{\#20}，下：\texttt{\#20} 局部放大）}
     \label{fig:h265_visual}
 \end{figure}
-
-\section{AVIF 動態差分編碼（架構回顧與淘汰結論）}
-\label{sec:avif_diff}
-為嘗試突破靜態逐幀壓縮之頻寬瓶頸，本研究前期曾實作以單張 AVIF 為基底的「全局運動補償（GMC）＋ 天空遮罩（Sky Mask）」局部動態差分編碼演算法。其核心流程依序為：(1) 擷取 Shi-Tomasi 地面角點並以 Lucas-Kanade 稀疏光流法搭配 RANSAC 仿射變換與 EMA 平滑濾波（$\alpha=0.3$–$0.4$）估算全域相機位移 $(dx, dy)$，將接收端既有背景進行仿射對齊 $\widetilde{I}_{\text{bg}}$；(2) 於 HSV 色彩空間結合影像上方 $40\%$–$70\%$ 高度先驗權重建立 Sky Mask，區分地面低門檻（$T_{\text{ground}} \ge 15$）與天空高門檻（$T_{\text{sky}}=50$）以避免雲層微動誤報；(3) 僅裁切含動態目標之 Bounding Box 區域編碼為 AVIF 補丁與 $6\text{ B}$ 位移座標發送，當更新面積超過全畫面 $75\%$ 或間隔達預設上限時觸發全畫格重置。
-
-然而，經第~4.1 節於 \texttt{UAVdataset50} 全面評測後，本系統最終決定將此演算法降為過渡方案並全面轉向原生 H.265，原因如下：
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{優勢（較低 MDU 與同 \texttt{Q} 下小幅節流）}：相較於原生 \texttt{AV1 GOP=30}（MDU 高達 $29,960.5\text{ B}$），自研動態差分保有較小的最小獨立解碼單元（\texttt{Q=35} 下 MDU 為 $6,097.9\text{ B}$），且於相同品質設定（\texttt{Q=34}）下平均每幀為 $5,111.3\text{ B}$，確實優於單張 \texttt{AVIF Q=34}（$5,262.0\text{ B}$）。
-    \item \textbf{劣勢（補償後反敗於全幀 AVIF，且大幅落後 H.265）}：由於天空遮罩跳過細節、背景仿射形變平移與雙線性插值會引入額外有損重建失真，使 \texttt{Q=34} 下的平均 $Y$-SSIM 跌至 $0.8178$（低於單張 AVIF 的 $0.8236$）。為追平相同 $Y$-SSIM 而將品質升至 \texttt{Q=35} 後，每幀資料量膨脹至 $5,610.2\text{ B}$，不僅在同畫質下反輸單張全幀 AVIF，在無人機持續移動場景更因 $92.0\%$ 影格觸發 $>75\%$ 全景重置，使其位元率高達 \texttt{H.265 GOP=30}（$800.9\text{ B}$）的 $7.0$ 倍。
-\end{itemize}
 
 \section{封包層前向錯誤更正（FEC）設計}
 \label{sec:fec_design}
@@ -461,9 +536,9 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{編碼方式}：每個區塊由 $k$ 個資料包與 $r$ 個冗餘包組成，採用 MDS 抹除碼，只要區塊內遺失的封包不超過 $r$ 個，即可完整還原。
     \item \textbf{區塊劃分}：全系統統一以 \texttt{H.265 GOP3} 三幀為一個保護區塊；早期的 GOP1、WebP 與單張 AVIF 則以一幀為一個區塊。
-    \item \textbf{資料包數}：$k = \lceil \sum_{j=0}^{G-1}(\text{幀大小}_j + 40) / 222 \rceil$，其中 $40\text{ bytes}$ 為每幀標頭（$12\text{ bytes}$）與 AES-GCM 開銷（$28\text{ bytes}$），$222\text{ bytes}$ 為每個 $230\text{ bytes}$ RF 封包扣除 $8\text{ B}$ 封包標頭後可用的資料量。以 \texttt{UAVdataset50}（$480\times 270$）之 \texttt{GOP=3} 平衡預設模式（$5\text{ fps}$, $\text{CRF}=36.0$）為例，每個 $0.6\text{ s}$ 區塊平均資料包為 $k \approx 44.8\text{ 包/GOP}$（每秒約 $74.7\text{ pps}$，對應飽和冗餘 $r_{\text{sat}} \approx 23.6\text{ 包/GOP}$，約 $34.5\%$）；切換至等頻寬高畫質（$3\text{ fps}$, $k \approx 75.1$）或高流暢（$7.5\text{ fps}$, $k \approx 29.6$）時，均維持相同約 $66\%$ 影像頻寬佔比與約 $34\%$–$35\%$ 飽和 FEC 保護比率。
+    \item \textbf{資料包數}：$k = \lceil \sum_{j=0}^{G-1}(\text{幀大小}_j + 40) / 222 \rceil$，其中 $40\text{ bytes}$ 為每幀標頭（$12\text{ bytes}$）與 AES-GCM 開銷（$28\text{ bytes}$），$222\text{ bytes}$ 為每個 $230\text{ bytes}$ RF 封包扣除 $8\text{ B}$ 封包標頭後可用的資料量。以 \texttt{UAVdataset50}（$480\times 270$）之 \texttt{GOP=3} 平衡預設模式（$\text{CRF}=36$, $5.00\text{ fps}$）為例，每個 $0.6\text{ s}$ 區塊平均資料包為 $k \approx 44.8\text{ 包/GOP}$（每秒約 $74.7\text{ pps}$，對應飽和冗餘 $r_{\text{sat}} \approx 23.6\text{ 包/GOP}$，約 $34.5\%$）；切換至等頻寬高畫質（$\text{CRF}=34$, $2.45\text{ fps}$, $k \approx 91.5$）或高流暢（$\text{CRF}=38$, $9.80\text{ fps}$, $k \approx 22.8$）時，均維持相同約 $66\%$ 影像頻寬佔比與約 $34\%$–$35\%$ 飽和 FEC 保護比率。
     \item \textbf{發送排程}：通道每秒可送 113 包。發送端只送最新的區塊，前一個區塊尚未送完時拍到的畫面會被直接捨棄，避免延遲累積。
-    \item \textbf{冗餘包數 $r$ 的選擇與單向頻寬飽和策略}：$r$ 越大，區塊越不容易遺失，但每個區塊佔用的時間越長。雖然第~6.5.3 節分析顯示理論最佳冗餘 $r_{\text{opt}}$ 嚴格取決於即時 PSR，但由於本系統屬於\textbf{單向圖傳鏈路}，TX 端無法即時回知 RX 端實際 PSR 與環境干擾；因此當 \texttt{5 fps GOP=3}（$\text{CRF}=36.0$，$k \approx 44.8$ 包）之影像壓縮品質已達可接受水準時，實務系統不採用難以即時獲取資訊的 PSR 查表，而是直接將「$113\text{ pps}$ 總通道頻寬扣除 $100\%$ PSR 影像酬載」之剩餘空間全數配置為單一固定比例等級的飽和冗餘（\textbf{$r_{\text{sat}} \approx 24\text{ 包/GOP}$，即約 $34.5\%$ 保護冗餘}，並滿足 $\text{GF}(2^8)$ RS 單碼字上限 $N = k+r \le 255$），確保近場流暢度毫無減損且遠場具備強大抗突發掉包能力。
+    \item \textbf{冗餘包數 $r$ 的選擇與單向頻寬飽和策略}：$r$ 越大，區塊越不容易遺失，但每個區塊佔用的時間越長。雖然第~6.5.3 節分析顯示理論最佳冗餘 $r_{\text{opt}}$ 嚴格取決於即時 PSR，但由於本系統屬於\textbf{單向圖傳鏈路}，TX 端無法即時回知 RX 端實際 PSR 與環境干擾；因此當 \texttt{5 fps GOP=3}（$\text{CRF}=36$，$k \approx 44.8$ 包）之影像壓縮品質已達可接受水準時，實務系統不採用難以即時獲取資訊的 PSR 查表，而是直接將「$113\text{ pps}$ 總通道頻寬扣除 $100\%$ PSR 影像酬載」之剩餘空間全數配置為單一固定比例等級的飽和冗餘（\textbf{$r_{\text{sat}} \approx 24\text{ 包/GOP}$，即約 $34.5\%$ 保護冗餘}，並滿足 $\text{GF}(2^8)$ RS 單碼字上限 $N = k+r \le 255$），確保近場流暢度毫無減損且遠場具備強大抗突發掉包能力。
 \end{itemize}
 
 \section{邊緣端 YOLOv10n 目標偵測與資安加密封裝}
@@ -487,7 +562,7 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \end{itemize}
 
 \section{光流補幀重建：RIFE}
-遠距離弱訊號或受頻寬配置限制時，平衡模式下的傳輸幀率為 $5\text{ FPS}$（高畫質模式為 $3\text{ FPS}$），若直接顯示將產生明顯的視覺停頓感。因此在時間維度導入 \textbf{RIFE}（Real-Time Intermediate Flow Estimation, \texttt{flownet.onnx}）雙向光流補幀引擎：
+遠距離弱訊號或受頻寬配置限制時，平衡模式下的傳輸幀率為 $5.00\text{ FPS}$（高畫質模式為 $2.45\text{ FPS}$），若直接顯示將產生明顯的視覺停頓感。因此在時間維度導入 \textbf{RIFE}（Real-Time Intermediate Flow Estimation, \texttt{flownet.onnx}）雙向光流補幀引擎：
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{任意時刻雙向光流估算}：RIFE 採用由粗到細的 5 階金字塔結構 IFNet（包含特徵編碼器 \texttt{cnn0..cnn3} 與多尺度光流區塊 \texttt{block0..block4}），能夠根據時間戳輸入 \texttt{timestep} $t \in (0, 1)$，直接估算中間時刻之雙向光流場（例如 $K=1$ 時取 $t=0.5$ 使幀率 $2\times$；於本系統預設 $5\text{ FPS} \rightarrow 30\text{ FPS}$ 則採 $K=5$、$t \in \{1/6, 2/6, 3/6, 4/6, 5/6\}$ 使幀率 $6\times$）。由於最粗金字塔層降採樣至 $1/16$ 且內部具 $4\times$ 特徵對齊，輸入寬高皆須補齊為 \textbf{64 的倍數}（低解析度 $480\times 270 \rightarrow 512\times 320$、高解析度 $1920\times 1080 \rightarrow 1920\times 1088$）。
     \item \textbf{自適應特徵融合（Warping \& Fusion）}：網路最後利用預測的雙向光流對前後兩幀進行向後變形（Backward Warp），並透過卷積預測出軟遮罩（Soft Mask）進行混合，消除物體快速運動產生的重影（Ghosting）與空洞。
@@ -532,15 +607,17 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 
     % Pipeline C: Hybrid
     \node[font=\footnotesize\bfseries, anchor=west] (lblC) at (0, -1.15) {(c) \textbf{混合式模型融合 (Hybrid)}：僅對關鍵幀做 1 次 SR，低解析度算光流放大 $4\times$ 直接形變 HR 關鍵幀};
-    \node[iobox] (inC) at (1.0, -2.55) {LR 關鍵幀\\$480\times 270$};
-    \node[srbox] (srC) at (5.0, -1.9) {Real-ESRGAN ($4\times$)\\僅關鍵幀 $N$ 次 ($16.5$–$17.9\text{ ms}$)};
-    \node[rifebox] (flowC) at (5.0, -3.2) {RIFE FlowNet (LR $512\times 320$)\\輸出光流 $\mathbf{F}_{\text{LR}}$ 與遮罩 ($4.0\text{ ms}$)};
-    \node[warpbox] (warpC) at (10.5, -2.55) {雙線性放大 $4\times$ ($\mathbf{F}_{\text{HR}} = 4\,\mathcal{U}_4(\mathbf{F}_{\text{LR}})$)\\+ GPU \texttt{grid\_sample} 形變融合 ($3.2\text{ ms}$)};
-    \node[iobox, right=0.6cm of warpC] (outC) {HR 高幀率\\$1920\times 1080$};
-    \draw[arr] (inC.east) -- ++(0.45, 0) |- (srC.west);
-    \draw[arr] (inC.east) -- ++(0.45, 0) |- (flowC.west);
-    \draw[arr] (srC.east) -- ++(0.55, 0) |- ([yshift=0.15cm]warpC.west);
-    \draw[arr] (flowC.east) -- ++(0.55, 0) |- ([yshift=-0.15cm]warpC.west);
+    \node[iobox] (inC) at (1.0, -2.65) {LR 關鍵幀\\$480\times 270$};
+    \node[srbox, anchor=west] (srC) at (3.0, -1.95) {Real-ESRGAN ($4\times$)\\僅關鍵幀 $N$ 次 ($16.5$–$17.9\text{ ms}$)};
+    \node[rifebox, anchor=west] (flowC) at (3.0, -3.35) {RIFE FlowNet (LR $512\times 320$)\\輸出光流 $\mathbf{F}_{\text{LR}}$ 與遮罩 ($4.0\text{ ms}$)};
+    \coordinate (mergeC) at ($(flowC.east)+(0.55, 0.70)$);
+    \node[warpbox, anchor=west] (warpC) at ($(flowC.east)+(1.10, 0.70)$) {雙線性放大 $4\times$ ($\mathbf{F}_{\text{HR}} = 4\,\mathcal{U}_4(\mathbf{F}_{\text{LR}})$)\\+ GPU \texttt{grid\_sample} 形變融合 ($3.2\text{ ms}$)};
+    \node[iobox, right=0.55cm of warpC] (outC) {HR 高幀率\\$1920\times 1080$};
+    \coordinate (splitC) at ($(inC.east)+(0.45, 0)$);
+    \draw[arr] (inC.east) -- (splitC) |- (srC.west);
+    \draw[arr] (splitC) |- (flowC.west);
+    \draw[arr] (srC.east) -- (srC.east -| mergeC) |- ([yshift=0.18cm]warpC.west);
+    \draw[arr] (flowC.east) -- (flowC.east -| mergeC) |- ([yshift=-0.18cm]warpC.west);
     \draw[arr] (warpC) -- (outC);
     \end{tikzpicture}%
     }
@@ -615,7 +692,7 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \section{實驗環境與測試條件設定}
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{硬體配置}：傳輸端（TX）搭載 SPF5189Z 功率放大器與全向性天線；地面接收（RX）端配置 12 單元八木天線與 QPL9547 低雜訊放大器，並串接 $923\text{ MHz}$ 帶通濾波器。地面端 AI 推論平台採用 NVIDIA GeForce RTX 2060（6\,GB GDDR6，Driver 615.78.08 / CUDA 13.4 UMD，TensorRT 11.5.0.63 FP16）。
-    \item \textbf{軟體配置}：TX 端以 H.265 固定群組 \texttt{GOP=3} 編碼，於標準資料集 \texttt{UAVdataset50}（$480\times 270$）採等頻寬（$\approx 75\text{ pps}$）三模式——預設\textbf{平衡模式（$5\text{ fps}$, $\text{CRF}=36.0$）}、高畫質模式（$3\text{ fps}$, $\text{CRF}=34.61$）與高流暢模式（$7.5\text{ fps}$, $\text{CRF}=37.22$），搭配固定飽和式封包層 FEC（$\approx 34.5\%$ 冗餘，填滿 $113\text{ pps}$）；RX 端部署經 NVIDIA TensorRT 優化之 Real-ESRGAN（$480\times 270 \rightarrow 1920\times 1080$）與 RIFE $6\times$ 雙推論引擎及第~\ref{sec:stvsr_opt} 節之混合光流形變管線。
+    \item \textbf{軟體配置}：TX 端以 H.265 固定群組 \texttt{GOP=3} 編碼，於標準資料集 \texttt{UAVdataset50}（$480\times 270$）採等頻寬（$\approx 74.6\text{ pps}$）三整數 CRF 模式——預設\textbf{平衡模式（$\text{CRF}=36$, $5.00\text{ fps}$）}、高畫質模式（$\text{CRF}=34$, $2.45\text{ fps}$）與高流暢模式（$\text{CRF}=38$, $9.80\text{ fps}$），搭配固定飽和式封包層 FEC（$\approx 34.5\%$ 冗餘，填滿 $113\text{ pps}$）；RX 端部署經 NVIDIA TensorRT 優化之 Real-ESRGAN（$480\times 270 \rightarrow 1920\times 1080$）與 RIFE $6\times$ 雙推論引擎及第~\ref{sec:stvsr_opt} 節之混合光流形變管線。
     \item \textbf{測試區間與場地}：初步距離測試地點選擇在陽明山與觀音山附近，地勢開闊且較少遮蔽物，但位於城市邊緣故環境雜訊較多；距離從 $0.05\text{ km}$ 逐步拉遠至 $8.0\text{ km}$，於各節點紀錄接收訊號強度（RSSI）與封包成功率（PSR）。後續逐封包測試則於瑞芳海岸進行。
 \end{itemize}
 
@@ -968,7 +1045,7 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \subsection{模擬方法}
 本節全面採用標準測試資料集 \textbf{UAVdataset50（50 部多樣地貌影片、$480\times 270$，純視訊編碼酬載）} 取代早期少數測試片段進行端到端通道與 FEC 模擬：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{編碼配置}：依據第~\ref{sec:h265_enc} 節與第~\ref{sec:uav50_gop_fec} 節實測結論，全距離統一以固定短群組 \textbf{\texttt{GOP=3}} 為主軸，並以\textbf{預設平衡模式（$5\text{ fps}$ TX + \texttt{CRF=36.0}，$Y\text{-SSIM}=0.8194$，平均 $k \approx 44.8\text{ 包/GOP}$，佔 $113\text{ pps}$ 之 $66.1\%$）＋ RIFE $6\times$（$=30\text{ fps}$）}進行主評估，同時交互比對高畫質模式（$3\text{ fps}$, $\text{CRF}=34.61$）與高流暢模式（$7.5\text{ fps}$, $\text{CRF}=37.22$）於相同頻寬佔比下的表現一致性。
+    \item \textbf{編碼配置}：依據第~\ref{sec:h265_enc} 節與第~\ref{sec:uav50_gop_fec} 節實測結論，全距離統一以固定短群組 \textbf{\texttt{GOP=3}} 為主軸，並以\textbf{預設平衡模式（$\text{CRF}=36$, $5.00\text{ fps}$ TX，$Y\text{-SSIM}=0.8194$，平均 $k \approx 44.8\text{ 包/GOP}$，佔 $113\text{ pps}$ 之 $66.1\%$）＋ RIFE $6\times$（$=30.0\text{ fps}$）}進行主評估，同時交互比對高畫質模式（$\text{CRF}=34$, $2.45\text{ fps}$ TX）與高流暢模式（$\text{CRF}=38$, $9.80\text{ fps}$ TX）於相同頻寬佔比下的表現一致性。
     \item \textbf{通道與排程}：每秒 $113$ 個時槽（每包 $222\text{ B}$ 有效酬載），以第~\ref{sec:fec_design} 節之「僅送最新就緒 GOP 區塊」排程模擬；每組實測 $150\text{ s}$ 序列皆以 $30$ 個環狀位移起點取平均。固定 $L$ 曲線採用 \textbf{$L = 4.31$}（並於 $\text{PSR}=85\%$ 檢驗 $L \in \{1.0, 2.5, 4.31, 8.0\}$ 敏感度）。
 \end{itemize}
 
@@ -1009,7 +1086,7 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \end{figure}
 
 \subsection{單一定值飽和 FEC（\texorpdfstring{\texttt{GOP=3}, $r_{\text{sat}} \approx 24$}{GOP=3, r\_sat ≈ 24}）於 19 組實測序列之幀率提升驗證}
-將上述\textbf{無須 RX 回傳的單一定值飽和策略（\texttt{GOP=3}, $5\text{ fps}$, $\text{CRF}=36.0$, $r_{\text{sat}} \approx 24\text{ 包/GOP}$, $34.5\%$ 冗餘）}套用至第~6.5.1 節全數 \textbf{19 組跨場域實錄序列}（圖~\ref{fig:fec_fps_r}(c)–(d) 與表~\ref{tab:real19_eval}），同時於相同 19 組序列上驗證等頻寬「高畫質（$3\text{ fps}$, $\text{CRF}=34.61$）」與「高流暢（$7.5\text{ fps}$, $\text{CRF}=37.22$）」模式之存活率一致性。
+將上述\textbf{無須 RX 回傳的單一定值飽和策略（\texttt{GOP=3}, $\text{CRF}=36$, $5.00\text{ fps}$, $r_{\text{sat}} \approx 24\text{ 包/GOP}$, $34.5\%$ 冗餘）}套用至第~6.5.1 節全數 \textbf{19 組跨場域實錄序列}（圖~\ref{fig:fec_fps_r}(c)–(d) 與表~\ref{tab:real19_eval}），同時於相同 19 組序列上驗證等頻寬「高畫質（$\text{CRF}=34$, $2.45\text{ fps}$）」與「高流暢（$\text{CRF}=38$, $9.80\text{ fps}$）」模式之存活率一致性。
 
 \begin{table}[H]
     \centering
@@ -1042,14 +1119,14 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 \begin{enumerate}[leftmargin=1.5em]
     \item \textbf{近距離完全無損、全數滿格輸出}：由於 $r_{\text{sat}} \approx 24$（約 $34.5\%$）僅填滿 $100\%$ PSR 影像串流後的閒置通道時槽（$44.8 + 23.6 \le 67$ 時槽／$0.6\text{ s}$ 視窗），於高成功率場次（$0.86$–$4.9\text{ km}$ 平台區）均穩定達成 \textbf{$27.5\text{–}29.0\text{ RIFE fps}$}，同時徹底保留 $0.6\text{ s}$ 低延遲手感。
     \item \textbf{中長距嚴重干擾場次實現數倍至近五十倍幀率救援}：面對 $8.5$–$12.3\text{ km}$ 與瑞芳 $3.9\text{ km}$ 等劇烈干擾場次，未開 FEC 時有效畫面近乎中斷（$0.4\text{–}5.2\text{ RIFE fps}$）；固定配置飽和 $r_{\text{sat}} \approx 24$ 後無須任何 RX 回傳，即穩定拉升至 \textbf{$11.4\text{–}25.8\text{ RIFE fps}$}（淨提升 \textbf{$+9.0$ 至 $+18.5\text{ fps}$}、幅度達 \textbf{$2.2\times$ 至 $48.0\times$}），且與事後窮舉已知全域 PSR 的理論上界差距大多僅 \textbf{$0.1\text{–}2.3\text{ RIFE fps}$}（瑞芳 $3.9\text{ km}$ 僅差 $0.9\text{ fps}$、$12/06\;12.3\text{ km (\#1)}$ 僅差 $0.6\text{ fps}$）。
-    \item \textbf{高畫質／平衡／高流暢三模式實測存活率高度不變}：因三種等頻寬模式均將視訊酬載鎖定於 $65.5\%$–$66.5\%$ 並配賦相同的 $34.5\%$–$35.2\%$ 飽和 FEC，19 組實錄驗證顯示切換至\textbf{高畫質（$3\text{ fps}$）}與\textbf{高流暢（$7.5\text{ fps}$）}時，各場次區塊存活率與平衡預設僅相差 \textbf{$1\%$–$3\%$}（例如瑞芳 $3.9\text{ km}$ 為 $48\%$／$50\%$、$12/06\;12.3\text{ km (\#2)}$ 為 $86\%$／$89\%$），證實使用者可安心依任務偏重畫質或流暢度切換，而完全無損 FEC 鏈路強健度。
+    \item \textbf{高畫質／平衡／高流暢三模式實測存活率高度不變}：因三種等頻寬整數 CRF 模式均將視訊酬載鎖定於 $66.0\%$–$66.1\%$ 並配賦相同的 $34.1\%$–$34.8\%$ 飽和 FEC，19 組實錄驗證顯示切換至\textbf{高畫質（$\text{CRF}=34, 2.45\text{ fps}$）}與\textbf{高流暢（$\text{CRF}=38, 9.80\text{ fps}$）}時，各場次區塊存活率與平衡預設僅相差 \textbf{$0.7\%$–$3.1\%$}（例如瑞芳 $3.9\text{ km}$ 為 $48.0\%$／$51.1\%$、$12/06\;12.3\text{ km (\#2)}$ 為 $86.4\%$／$89.7\%$），證實使用者可安心依任務偏重畫質或流暢度切換，而完全無損 FEC 鏈路強健度。
 \end{enumerate}
 
 \subsection{小結}
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{全系統標準化至自建 \texttt{UAVdataset50}（$480\times 270 \rightarrow 1920\times 1080$）}：全報告統一於自建多地貌 50 部空拍影片與 11/29（瑞芳海岸）、12/06（福隆海岸）共 19 組實錄序列完成編碼、GPU 超解析補幀與無線 FEC 驗證。
     \item \textbf{環境干擾主導 PSR，確立全距離固定 \texttt{GOP=3} 與定值飽和 FEC 策略}：實測證明距離並非決定 PSR 主因，且單向鏈路無法即時獲取 RX PSR；在 \texttt{GOP=3, CRF=36} 平衡基準下配置填滿剩餘通道的固定飽和冗餘（$r_{\text{sat}} \approx 24$ 包／GOP, $34.5\%$），即可在近距離維持無損流暢度並於全數 19 場實測貢獻 $+0.7$ 至 $+18.5\text{ RIFE fps}$ 增益。
-    \item \textbf{等頻寬三模式自由切換與通道結論完全解耦}：維持 $66\%$ 視訊酬載與 $34\%$ 飽和 FEC 佔比下調整（CRF, FPS），提供「高畫質（$3\rightarrow 18\text{ fps}$）」、「平衡（$5\rightarrow 30\text{ fps}$）」與「高流暢（$7.5\rightarrow 45\text{ fps}$）」三種選擇，不同任務偏好下皆維持幾乎相同的封包抗損率。
+    \item \textbf{等頻寬整數 CRF 三模式自由切換與通道結論完全解耦}：維持約 $66\%$ 視訊酬載與約 $34\%$ 飽和 FEC 佔比下以整數 CRF 控制畫質並對應調整 TX FPS，提供「高畫質（$\text{CRF}=34, 2.45\rightarrow 14.7\text{ fps}$）」、「平衡（$\text{CRF}=36, 5.00\rightarrow 30.0\text{ fps}$）」與「高流暢（$\text{CRF}=38, 9.80\rightarrow 58.8\text{ fps}$）」三種選擇，不同任務偏好下皆維持幾乎相同的封包抗損率。
 \end{itemize}
 
 % ==============================================================================

@@ -36,33 +36,40 @@ def save_dual(fig, name: str):
 
 def plot_isobw_curve(data: dict):
     curve = data["iso_bw_curve"]
-    fps_x = [c["tx_fps"] for c in curve]
-    rife_x = [c["rife_6x_fps"] for c in curve]
-    crfs = [c["crf"] for c in curve]
-    ssims = [c["y_ssim"] for c in curve]
+    presets_d = data["int_crf_presets"]
+    q_pt = presets_d["quality"]
+    b_pt = presets_d["balanced"]
+    p_pt = presets_d["performance"]
+
+    # Merge curve + exact integer CRF points sorted by CRF
+    pts_all = sorted(
+        [c for c in curve if abs(c["crf"] - 36.0) > 0.01] + [q_pt, b_pt, p_pt],
+        key=lambda x: x["crf"],
+    )
+    crfs = [c["crf"] for c in pts_all]
+    fps_y = [c["tx_fps"] for c in pts_all]
+    ssims = [c["y_ssim"] for c in pts_all]
 
     fig, axes = plt.subplots(1, 2, figsize=(13.2, 5.2))
 
-    # Panel (a): Dual-Y Iso-BW (CRF & Y-SSIM vs TX FPS / RIFE 6x Output FPS)
+    # Panel (a): CRF (controlled X) -> Resulting TX FPS (left Y) & Y-SSIM (right Y)
     ax1 = axes[0]
     ax2 = ax1.twinx()
-    l1, = ax1.plot(fps_x, crfs, marker="o", linewidth=2.2, color="#2980b9", label="x265 CRF（左軸）")
-    l2, = ax2.plot(fps_x, ssims, marker="s", linestyle="--", linewidth=2.0, color="#c0392b", label="平均 Y-SSIM（右軸）")
+    l1, = ax1.plot(crfs, fps_y, marker="o", linewidth=2.2, color="#2980b9", label="等頻寬 TX 幀率（左軸，×6 為 RIFE 輸出）")
+    l2, = ax2.plot(crfs, ssims, marker="s", linestyle="--", linewidth=2.0, color="#c0392b", label="平均 Y-SSIM（右軸）")
 
-    # Highlight 3 presets: Quality (3 fps), Balanced (5 fps), Performance (7.5 fps)
-    presets = [
-        ("高畫質 Quality\n(3→18 fps)", 3.0, "#8e44ad", (-20, 36)),
-        ("平衡預設 Balanced\n(5→30 fps)", 5.0, "#27ae60", (-12, 42)),
-        ("高流暢 Performance\n(7.5→45 fps)", 7.5, "#e67e22", (-8, 28)),
+    presets_ann = [
+        ("高畫質 Quality\nCRF = 34", q_pt, "#8e44ad", (0.65, 2.8)),
+        ("平衡預設 Balanced\nCRF = 36", b_pt, "#27ae60", (0.55, -2.7)),
+        ("高流暢 Performance\nCRF = 38", p_pt, "#e67e22", (-1.15, -1.25)),
     ]
-    for label, p_fps, col, off in presets:
-        pt = next(c for c in curve if abs(c["tx_fps"] - p_fps) < 0.05)
-        ax1.scatter([pt["tx_fps"]], [pt["crf"]], s=105, color=col, edgecolor="black", zorder=7)
+    for label, pt, col, dxy in presets_ann:
+        ax1.axvline(pt["crf"], color=col, linestyle=":", linewidth=1.2, alpha=0.55)
+        ax1.scatter([pt["crf"]], [pt["tx_fps"]], s=105, color=col, edgecolor="black", zorder=7)
         ax1.annotate(
-            f"{label}\nCRF {pt['crf']:.2f} | SSIM {pt['y_ssim']:.3f}",
-            (pt["tx_fps"], pt["crf"]),
-            textcoords="offset points",
-            xytext=off,
+            f"{label}\n{pt['tx_fps']:.2f}→{pt['rife_6x_fps']:.1f} fps | SSIM {pt['y_ssim']:.3f}",
+            xy=(pt["crf"], pt["tx_fps"]),
+            xytext=(pt["crf"] + dxy[0], pt["tx_fps"] + dxy[1]),
             ha="center",
             fontsize=7.8,
             color=col,
@@ -71,53 +78,44 @@ def plot_isobw_curve(data: dict):
             bbox=dict(boxstyle="round,pad=0.25", facecolor="white", alpha=0.94, edgecolor=col),
         )
 
-    ax1.set_xlabel("TX 傳送幀率 FPS（經 RX RIFE 6× 後輸出：12–60 fps）", fontsize=10)
-    ax1.set_ylabel("維持等頻寬（~75 pps）所需 CRF", fontsize=10, color="#2980b9")
+    ax1.set_xlabel("TX 控制參數：x265 整數 CRF（GOP=3，固定影像酬載 ≈ 74.6 pps）", fontsize=10)
+    ax1.set_ylabel("結果 TX 傳送幀率 FPS（RX RIFE 6×：12–60 fps）", fontsize=10, color="#2980b9")
     ax2.set_ylabel("資料集平均亮度結構相似性 Y-SSIM", fontsize=10, color="#c0392b")
-    ax1.set_xlim(1.5, 10.6)
-    ax1.set_ylim(31.8, 39.2)
-    ax2.set_ylim(0.73, 0.91)
+    ax1.set_xlim(33.0, 38.4)
+    ax1.set_ylim(1.0, 11.4)
+    ax2.set_ylim(0.73, 0.90)
+    ax1.set_xticks([33, 34, 35, 36, 37, 38])
     ax1.grid(True, linestyle="--", alpha=0.45)
-    ax1.set_title("(a) GOP=3 等頻寬條件下之 (CRF, FPS) 權衡曲線", fontsize=11, fontweight="bold")
-    ax1.legend([l1, l2], [l1.get_label(), l2.get_label()], fontsize=8.5, loc="upper left")
+    ax1.set_title("(a) 固定頻寬佔比下之整數 CRF → FPS／SSIM 權衡關係", fontsize=11, fontweight="bold")
+    ax1.legend([l1, l2], [l1.get_label(), l2.get_label()], fontsize=8.3, loc="lower left")
 
-    # Top axis showing RIFE 6x FPS
-    ax_top = ax1.twiny()
-    ax_top.set_xlim(ax1.get_xlim()[0] * 6.0, ax1.get_xlim()[1] * 6.0)
-    ax_top.set_xticks([12, 18, 24, 30, 36, 45, 60])
-    ax_top.set_xlabel("RX 端 RIFE 6× 輸出幀率 (fps)", fontsize=9.5, color="#566573")
-
-    # Panel (b): Constant Bandwidth Allocation across Quality / Balanced / Performance
-    p_rows = [
-        next(c for c in curve if abs(c["tx_fps"] - 3.0) < 0.05),
-        next(c for c in curve if abs(c["tx_fps"] - 5.0) < 0.05),
-        next(c for c in curve if abs(c["tx_fps"] - 7.5) < 0.05),
-    ]
+    # Panel (b): Constant Bandwidth Allocation across Quality (CRF34) / Balanced (CRF36) / Performance (CRF38)
+    p_rows = [q_pt, b_pt, p_pt]
     names = [
-        f"Quality 高畫質\n3→18 fps (CRF {p_rows[0]['crf']:.1f})",
-        f"Balanced 平衡預設\n5→30 fps (CRF {p_rows[1]['crf']:.1f})",
-        f"Performance 高流暢\n7.5→45 fps (CRF {p_rows[2]['crf']:.1f})",
+        f"Quality 高畫質 (CRF 34)\n2.45 → 14.7 fps",
+        f"Balanced 平衡預設 (CRF 36)\n5.00 → 30.0 fps",
+        f"Performance 高流暢 (CRF 38)\n9.80 → 58.8 fps",
     ]
     pay = np.array([r["payload_pps"] for r in p_rows])
     fec = np.maximum(0.0, 113.0 - pay)
     xs = np.arange(3)
-    axes[1].bar(xs, pay, width=0.52, color="#3498db", edgecolor="#2c3e50", label="影像酬載佔比（~66% ≈ 75 pps）")
-    axes[1].bar(xs, fec, bottom=pay, width=0.52, color="#2ecc71", edgecolor="#1e8449", label="飽和 RS FEC 保護（~34% ≈ 38 pps）")
+    axes[1].bar(xs, pay, width=0.52, color="#3498db", edgecolor="#2c3e50", label="影像酬載佔比（66.0%–66.1% ≈ 74.6 pps）")
+    axes[1].bar(xs, fec, bottom=pay, width=0.52, color="#2ecc71", edgecolor="#1e8449", label="飽和 RS FEC 保護（~34% ≈ 38.4 pps）")
     axes[1].axhline(113.0, color="#c0392b", linestyle="--", linewidth=1.6, label="923 MHz 實體速率上限 (113 pps)")
     for idx_x, (p_v, f_v, row) in enumerate(zip(pay, fec, p_rows)):
-        axes[1].text(idx_x, p_v / 2, f"{p_v:.1f} pps\n({row['bw_pct_of_113']:.1f}%)\nSSIM {row['y_ssim']:.3f}",
-                     ha="center", va="center", color="white", fontsize=8.5, fontweight="bold")
-        axes[1].text(idx_x, p_v + f_v / 2, f"+{f_v:.1f} pps FEC\n({row['fec_overhead_pct']:.1f}%)",
-                     ha="center", va="center", color="#145a32", fontsize=8.5, fontweight="bold")
+        axes[1].text(idx_x, p_v / 2, f"{p_v:.2f} pps\n({row['bw_pct_of_113']:.1f}%)\nSSIM {row['y_ssim']:.4f}",
+                     ha="center", va="center", color="white", fontsize=8.3, fontweight="bold")
+        axes[1].text(idx_x, p_v + f_v / 2, f"+{f_v:.2f} pps FEC\n({row['fec_overhead_pct']:.1f}%)",
+                     ha="center", va="center", color="#145a32", fontsize=8.3, fontweight="bold")
     axes[1].set_xticks(xs)
     axes[1].set_xticklabels(names, fontsize=8.8)
     axes[1].set_ylabel("每秒封包配置速率 (packets / s)", fontsize=10)
     axes[1].set_ylim(0, 128)
-    axes[1].set_title("(b) 三種模式之等頻寬分配（保持相同 FEC 抗衰減預算）", fontsize=11, fontweight="bold")
+    axes[1].set_title("(b) 三種整數 CRF 模式之等頻寬分配（保持相同 FEC 預算）", fontsize=11, fontweight="bold")
     axes[1].grid(axis="y", linestyle="--", alpha=0.45)
     axes[1].legend(fontsize=8.3, loc="upper right")
 
-    fig.suptitle("UAVdataset50 (480×270, GOP=3) 固定影像頻寬佔比下之 (CRF, FPS) 曲線與三模式配置", fontsize=12.2, fontweight="bold", y=1.02)
+    fig.suptitle("UAVdataset50 (480×270, GOP=3) 固定頻寬佔比下整數 CRF (34/36/38) 對 FPS 與畫質之控制關係", fontsize=12.0, fontweight="bold", y=1.02)
     plt.tight_layout()
     save_dual(fig, "uav50_isobw_crf_fps.png")
 
@@ -164,17 +162,18 @@ def encode_single_frame_sample(vp: str, frame_idx: int, crf: float, label_fps: f
 
 
 def plot_visual_presets(data: dict):
-    curve = data["iso_bw_curve"]
-    q_crf = next(c["crf"] for c in curve if abs(c["tx_fps"] - 3.0) < 0.05)
-    b_crf = next(c["crf"] for c in curve if abs(c["tx_fps"] - 5.0) < 0.05)
-    p_crf = next(c["crf"] for c in curve if abs(c["tx_fps"] - 7.5) < 0.05)
+    presets_d = data["int_crf_presets"]
+    q_pt = presets_d["quality"]
+    b_pt = presets_d["balanced"]
+    p_pt = presets_d["performance"]
+    q_crf, b_crf, p_crf = q_pt["crf"], b_pt["crf"], p_pt["crf"]
 
     clips = [("UAVdataset50/01.mp4", 90), ("UAVdataset50/20.mp4", 90)]
     cols = [
         f"未壓縮參考 ({W}×{H})",
-        f"高畫質 Quality\n(3→18 fps, CRF {q_crf:.2f})",
-        f"平衡預設 Balanced\n(5→30 fps, CRF {b_crf:.2f})",
-        f"高流暢 Performance\n(7.5→45 fps, CRF {p_crf:.2f})",
+        f"高畫質 Quality\n(CRF {q_crf}, {q_pt['tx_fps']:.2f}→{q_pt['rife_6x_fps']:.1f} fps)",
+        f"平衡預設 Balanced\n(CRF {b_crf}, {b_pt['tx_fps']:.2f}→{b_pt['rife_6x_fps']:.1f} fps)",
+        f"高流暢 Performance\n(CRF {p_crf}, {p_pt['tx_fps']:.2f}→{p_pt['rife_6x_fps']:.1f} fps)",
     ]
     rows_imgs = []
     for vp, fidx in clips:
@@ -183,9 +182,9 @@ def plot_visual_presets(data: dict):
         _, raw = cap.read()
         cap.release()
         ref = cv2.resize(raw, (W, H), interpolation=cv2.INTER_AREA)
-        img_q = encode_single_frame_sample(vp, fidx, q_crf, 3.0)
-        img_b = encode_single_frame_sample(vp, fidx, b_crf, 5.0)
-        img_p = encode_single_frame_sample(vp, fidx, p_crf, 7.5)
+        img_q = encode_single_frame_sample(vp, fidx, q_crf, q_pt["tx_fps"])
+        img_b = encode_single_frame_sample(vp, fidx, b_crf, b_pt["tx_fps"])
+        img_p = encode_single_frame_sample(vp, fidx, p_crf, p_pt["tx_fps"])
         rows_imgs.append([cv2.cvtColor(im, cv2.COLOR_BGR2RGB) for im in (ref, img_q, img_b, img_p)])
 
     # Add 3rd row: zoomed crop from UAVdataset50/20
