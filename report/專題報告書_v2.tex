@@ -32,7 +32,7 @@
     linkcolor=blue!60!black,
     urlcolor=blue!60!black,
     citecolor=blue!60!black,
-    pdftitle={遠距離無人機無線影像傳輸模擬系統},
+    pdftitle={藉由AI模型優化長距離無人機影像之傳輸},
     pdfauthor={陳厚安、楊建軒、謝喆宇、陳柏鈞}
 }
 
@@ -90,9 +90,9 @@
     \vspace*{0.8cm}
     {\LARGE\bfseries 專題實務研究 \par}
     \vspace{0.9cm}
-    {\Huge\bfseries 遠距離無人機無線影像傳輸模擬系統 \par}
+    {\Huge\bfseries 藉由AI模型優化長距離無人機影像之傳輸 \par}
     \vspace{0.4cm}
-    {\Large\bfseries Long-Range UAV Image Transmission Simulation System \par}
+    {\Large\bfseries Optimizing Long-Range UAV Image Transmission via AI Models \par}
     \vspace{1.2cm}
     \begin{figure}[H]
         \centering
@@ -146,7 +146,7 @@
 \end{itemize}
 
 \section{章節大綱}
-為完整闡述本「遠距無人機 AI 影像傳輸模擬系統」之設計理念與實作細節，本報告之章節編排如下：
+為完整闡述本「藉由AI模型優化長距離無人機影像之傳輸」專題研究之設計理念與實作細節，本報告之章節編排如下：
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{第一章　緒論}：說明研究動機、背景，以及系統面臨之技術挑戰與最終設計目標。
     \item \textbf{第二章　系統架構設計}：展示系統架構圖，概述發送端（TX）至接收端（RX）的流程，以及軟硬體協同運作之架構。
@@ -356,7 +356,7 @@
 發送端受限於載重與電池功耗，無法搭載耗能且重型的運算設備，所以本系統在 TX 端採用輕量化架構。影像編碼方式歷經 WebP、單張 AVIF、AVIF 動態差分（含與 AV1 原生差分對照）到 H.265 的演進。本章首先於本團隊自建之多樣地貌空拍標準資料集 \texttt{UAVdataset50} 上比較各編碼器在等畫質條件下的單幀資料量與「最小獨立解碼單元資料量（Minimum Decodable Unit, MDU）」，進而說明選定 H.265 固定 GOP3 等頻寬三模式、搭配單向飽和前向錯誤更正（FEC）與接收端混合 AI 增強管線之設計依據。
 
 \section{影像編碼方案之演進與選擇}
-本系統的影像編碼測試涵蓋六種配置：WebP（單張）、單張 AVIF、AV1 原生差分壓縮（\texttt{libaom-av1}, \texttt{GOP=30}）、自研 AVIF 動態差分（GMC + Sky Mask, \texttt{GOP=30}）、H.265（\texttt{GOP=1}）與 H.265（\texttt{GOP=30}）。為確保全篇報告採用具備代表性且尺度一致之基準，本研究將各章節評估統一於本團隊自行採集建立的標準測試資料集 \textbf{UAVdataset50}——收錄海洋、河川、山岳、都市、森林等多元環境空拍飛行片段（共 50 部 $1920\times 1080$ 影片，合計 29,999 幀）。所有影片均按機載端預處理規則動態縮放為原始解析度的 $1/4$（即由 $1920\times 1080$ 降為 \textbf{$480\times 270$}，$30\text{ fps}$），並以全域固定編碼參數將各編碼器對齊至 \textbf{H.265 \texttt{CRF=32}（\texttt{GOP=30}）之資料集平均亮度結構相似性（$Y\text{-SSIM} \approx 0.822$）}。
+本系統的影像編碼測試涵蓋六種配置：WebP（單張）、單張 AVIF、AV1 原生差分壓縮（\texttt{libaom-av1}, \texttt{GOP=30}）、自研 AVIF 動態差分（GMC + Sky Mask, \texttt{GOP=30}）、H.265（\texttt{GOP=1}）與 H.265（\texttt{GOP=30}）。為確保全篇報告採用具備代表性且尺度一致之基準，本研究將各章節評估統一於本團隊自行採集建立的標準測試資料集 \textbf{UAVdataset50}——收錄海洋、河川、山岳、都市、森林等多元環境空拍飛行片段（共 50 部原始 \textbf{$1920\times 1080$} 影片，合計 29,999 幀）。為大幅縮減無線鏈路所需傳輸的檔案資料量，所有影片於機載編碼前均預先縮放為原始解析度的 $1/4$（即 \textbf{$480\times 270$}，$30\text{ fps}$），並以全域固定編碼參數將各編碼器對齊至 \textbf{H.265 \texttt{CRF=32}（\texttt{GOP=30}）之資料集平均亮度結構相似性（$Y\text{-SSIM} \approx 0.822$）}；其中第 4 章之 $Y$-SSIM 皆以縮放後未壓縮之 $480\times 270$ 影像作為參考以純粹衡量壓縮編碼損失，而第 6.4 節接收端 AI 還原為 Full HD 後之指標則直接對照原始 $1920\times 1080$ 影片計算。
 
 為確保比較聚焦於編碼演算法本身的壓縮率而非封裝格式差異，本實驗預先移除解碼非必需、或接收端可依固定協定與佔位（Placeholder）重建之容器包裝及冗餘標頭資訊，僅量測真正屬於視訊編碼核心之純淨位元流大小。本節略去易受通道設定牽動的有效幀率（將於第~\ref{sec:uav50_gop_fec} 節搭配掉包模型與 FEC 詳述），僅列出衡量編碼效能的兩個關鍵指標：\textbf{平均每幀資料量（Bytes）}與\textbf{最小獨立解碼單元資料量（MDU, Bytes）}——後者定義為「在完全不參考先前封包下，成功獨立解出該畫面群（1 個 GOP）所需累積之總位元組數」。結果彙整如表~\ref{tab:codec_evolution} 與圖~\ref{fig:codec_mdu_cmp}。
 
@@ -610,7 +610,7 @@ H.265 編碼使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zer
 % ==============================================================================
 \chapter{系統整合實驗與效能分析}
 
-本章節將針對「遠距離無人機 AI 影像傳輸模擬系統」進行戶外場域的實體通訊、AI 增強管線加速與軟體整合測試，驗證 $923\text{ MHz}$ 射頻硬體鏈路在真實環境中的抗衰減能力及地面端重建效能。
+本章節將針對「藉由AI模型優化長距離無人機影像之傳輸」系統進行戶外場域的實體通訊、AI 增強管線加速與軟體整合測試，驗證 $923\text{ MHz}$ 射頻硬體鏈路在真實環境中的抗衰減能力及地面端重建效能。
 
 \section{實驗環境與測試條件設定}
 \begin{itemize}[leftmargin=1.5em]
