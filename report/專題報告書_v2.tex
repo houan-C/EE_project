@@ -230,7 +230,7 @@
     \item \textbf{第三章　硬體射頻通訊與天線設計}：針對 $923\text{ MHz}$ 通訊頻段，詳述帶通濾波器之選用、功率放大器（PA）與低雜訊放大器（LNA）的微帶線阻抗匹配實作，以及為長距離通訊打造的 12 單元八木天線設計。
     \item \textbf{第四章　發送端 (TX)：影像編碼演進與邊緣運算}：第 4.1 節以自建多地貌空拍標準資料集 \texttt{UAVdataset50}（$480\times 270$，僅保留純視訊編碼酬載）比較 WebP、單張 AVIF、AV1 原生差分、自研 AVIF 動態差分與 H.265 不同 GOP 的單幀與最小獨立解碼單元（MDU）資料量特性，並回顧與說明捨棄動態差分方案之原因；第 4.2 節聚焦選定之 \texttt{H.265} 固定 \texttt{GOP=3} 架構，提出以整數 $\text{CRF} \in \{34, 36, 38\}$ 為控制旋鈕的等頻寬三模式設計；第 4.3 節與第 4.4 節則分別詳述封包層前向錯誤更正（FEC）之單向定值飽和策略，以及 YOLOv10n 與 AES-GCM 資安加密封裝機制。
     \item \textbf{第五章　接收端 (RX)：AI 模型影像重建與人機介面}：說明地面站如何利用 TensorRT FP16 雙引擎進行 $480\times 270 \rightarrow 1920\times 1080$ 影像還原，探討 Real-ESRGAN 空間超解析度、RIFE 光流補幀、視訊增強管線順序分析與「關鍵幀 SR + 低解析度光流高階形變」混合加速模型之實作，並展示以 Qt Framework 開發之整合式人機監控介面。
-    \item \textbf{第六章　系統整合實驗與效能分析}：展示不同場域與距離下之訊號強度（RSSI）與封包成功率，於 \texttt{UAVdataset50} 上分析無 AI／無 FEC 與飽和 FEC 之 GOP 權衡；提出原創之 \textbf{SSIM-to-MSE 感知率失真橋樑} 完整代數推導，並將原距離模型 \textbf{Q–F–D} 重構為顯式展開且對數可分離之 \textbf{Q–F–G–PSR 系統守恆方程式}，說明全距離固定採用 \texttt{GOP=3} 之依據；接續以 RTX 2060 實測 $480\times 270 \rightarrow 1920\times 1080$ STVSR 加速效能，最後綜合 11/29 瑞芳海岸與 12/06 福隆海岸共 19 組實錄序列驗證單一定值飽和 FEC 與 Q–F–G–PSR 四項可分離主方程式之端到端準確度（57 筆跨模式操作點 $R^2 = 0.9902$–$0.9975$）。
+    \item \textbf{第六章　系統整合實驗與效能分析}：展示不同場域與距離下之訊號強度（RSSI）與封包成功率，於 \texttt{UAVdataset50} 上分析無 AI／無 FEC 與飽和 FEC 之 GOP 權衡；提出原創之 \textbf{SSIM-to-MSE 感知率失真橋樑} 完整代數推導，並將原距離模型 \textbf{Q–F–D} 重構為顯式展開且對數可分離之 \textbf{Q–F–G–PSR 系統守恆方程式}，說明全距離固定採用 \texttt{GOP=3} 之依據；接續以 RTX 2060 實測 $480\times 270 \rightarrow 1920\times 1080$ STVSR 加速效能，最後以 11/29 瑞芳海岸與 12/06 福隆海岸共 19 組實測掉包序列回放模擬，驗證單一定值飽和 FEC 與 Q–F–G–PSR 四項可分離主方程式之準確度（\texttt{GOP=3} 之 57 筆跨模式操作點，通道指數留一交叉驗證 $R^2 = 0.9900$–$0.9977$）。
     \item \textbf{第七章　參考文獻}。
 \end{itemize}
 
@@ -272,7 +272,7 @@
         \label{fig:tx_rx_cc1352}
     \end{figure}
 
-    \item \textbf{接收端 (RX) 解碼與 AI 重構}：地面站收到封包並驗證解密後，先以 FEC 還原遺失的封包，再進行 H.265 解碼。接著利用接收端充沛的 GPU 算力進行時空超解析度（STVSR）影像重建：在基礎雙階段架構中，經實驗驗證先執行 RIFE 光流補幀再進行 Real-ESRGAN 超解析度（\texttt{RIFE $\rightarrow$ SR}）較 \texttt{SR $\rightarrow$ RIFE} 具備更高的推論速度與畫質精度；進一步將兩者融合為「關鍵幀 SR 搭配低解析度光流與高解析度形變（Hybrid Keyframe-SR + LR-Flow $\rightarrow$ HR-Warp）」架構後，可僅對關鍵幀執行一次超解析度，同時維持高流暢與高銳利度，大幅降低運算延遲。最後重構後的影像會顯示在 Qt 開發的監控介面上。
+    \item \textbf{接收端 (RX) 解碼與 AI 重構}：地面站收到封包並驗證解密後，先以 FEC 還原遺失的封包，再進行 H.265 解碼。接著利用接收端充沛的 GPU 算力進行時空超解析度（STVSR）影像重建：在基礎雙階段架構中，經實驗驗證先執行 RIFE 光流補幀再進行 Real-ESRGAN 超解析度（\texttt{RIFE $\rightarrow$ SR}）較 \texttt{SR $\rightarrow$ RIFE} 具備更高的推論速度（兩者畫質相當）；進一步將兩者融合為「關鍵幀 SR 搭配低解析度光流與高解析度形變（Hybrid Keyframe-SR + LR-Flow $\rightarrow$ HR-Warp）」架構後，可僅對關鍵幀執行一次超解析度，同時維持高流暢與高銳利度，大幅降低運算延遲。最後重構後的影像會顯示在 Qt 開發的監控介面上。
 \end{itemize}
 
 % ==============================================================================
@@ -283,7 +283,7 @@
 本章將探討帶通濾波器、發送端功率放大器（PA）、接收端低雜訊放大器（LNA）之設計與選用，以及接收端高指向性 12 單元八木天線的設計實作。
 
 \section{923MHz 帶通濾波器}
-在長距離微弱訊號接收環境中，環境中的頻外干擾會嚴重影響解調正確率。為確保進入接收端（RX）的訊號純淨，系統於 LNA 前端串接了\textbf{中心頻率為 923MHz 的帶通濾波器（Band-Pass Filter）}（圖~\ref{fig:bpf}）。
+在長距離微弱訊號接收環境中，環境中的頻外干擾會嚴重影響解調正確率。為確保進入接收端（RX）的訊號純淨，系統於 LNA 前端串接了\textbf{通帶涵蓋 923 MHz 工作頻點的帶通濾波器（Band-Pass Filter，通帶 902–928 MHz）}（圖~\ref{fig:bpf}）。
 
 \begin{figure}[H]
     \centering
@@ -306,7 +306,7 @@
 
 該濾波器具備以下電氣特性：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{中心頻率與帶寬}：中心頻率落在 $923\text{ MHz}$，通帶範圍為 $902$–$928\text{ MHz}$，完全涵蓋本系統使用的通訊頻段。
+    \item \textbf{中心頻率與帶寬}：通帶範圍為 $902$–$928\text{ MHz}$（中心頻率約 $915\text{ MHz}$），完全涵蓋本系統使用的 $923\text{ MHz}$ 通訊頻點。
     \item \textbf{低插損與高抑制}：採用雙面電路板設計與進口貼片元件，通帶內具備較好的紋波係數與極小的插入損耗（Insertion Loss），同時對通帶外的頻率提供較強的抑制能力。
     \item \textbf{實體規格}：兩端配備 SMA 接頭（母頭／公頭），尺寸較小（$35\text{ mm} \times 7\text{ mm} \times 6.5\text{ mm}$）且重量僅 $5.42\text{ g}$，最大承受功率可達 $1\text{ W}$。
 \end{itemize}
@@ -476,7 +476,7 @@
 \label{sec:avif_diff}
 為嘗試突破靜態逐幀壓縮之頻寬瓶頸，本研究前期曾實作以單張 AVIF 為基底的「全局運動補償（GMC）＋ 天空遮罩（Sky Mask）」局部動態差分編碼演算法。其核心流程依序為：(1) 擷取 Shi-Tomasi 地面角點並以 Lucas-Kanade 稀疏光流法搭配 RANSAC 仿射變換與 EMA 平滑濾波（$\alpha=0.3$–$0.4$）估算全域相機位移 $(dx, dy)$，將接收端既有背景進行仿射對齊 $\widetilde{I}_{\text{bg}}$；(2) 於 HSV 色彩空間結合影像上方 $40\%$–$70\%$ 高度先驗權重建立 Sky Mask，區分地面低門檻（$T_{\text{ground}} \ge 15$）與天空高門檻（$T_{\text{sky}}=50$）以避免雲層微動誤報；(3) 僅裁切含動態目標之 Bounding Box 區域編碼為 AVIF 補丁與 $6\text{ B}$ 位移座標發送，當更新面積超過全畫面 $75\%$ 或間隔達預設上限時觸發全畫格重置。
 
-經第~\ref{sec:codec_mdu} 節於 \texttt{UAVdataset50} 全面量化評估後（表~\ref{tab:codec_evolution} 階段 3a–3b），本演算法確認止步於實驗驗證階段並由原生 H.265 取代：雖其在同等 \texttt{Q=34} 參數下位元數小幅優於單張 AVIF，且保有遠低於 \texttt{AV1 GOP=30} 之 MDU，但補償失真迫使品質升階至 \texttt{Q=35} 後即在等畫質基準上失去優勢，無法負荷高動態無人生態空拍之位元預算。
+經第~\ref{sec:codec_mdu} 節於 \texttt{UAVdataset50} 全面量化評估後（表~\ref{tab:codec_evolution} 階段 3a–3b），本演算法確認止步於實驗驗證階段並由原生 H.265 取代：雖其在同等 \texttt{Q=34} 參數下位元數小幅優於單張 AVIF，且保有遠低於 \texttt{AV1 GOP=30} 之 MDU，但補償失真迫使品質升階至 \texttt{Q=35} 後即在等畫質基準上失去優勢，無法負荷高動態無人機空拍之位元預算。
 
 \section{選定方案最佳化：H.265 編碼與等頻寬三模式設計}
 \label{sec:h265_enc}
@@ -635,7 +635,7 @@
 \begin{equation}
     t_{\text{RIFE}}(1920\times 1088) - t_{\text{RIFE}}(512\times 320) > t_{\text{SR}}(480\times 270),
 \end{equation}
-\textbf{\texttt{RIFE $\rightarrow$ SR} 在所有插幀倍數下皆顯著快於 \texttt{SR $\rightarrow$ RIFE}}（$K=1$ 快 $1.83\times$；$K=5$ 快 $1.75\times$）。同時在畫質層面，先對原始 $480\times 270$ 畫面計算光流可避免被 Real-ESRGAN 合成的高頻紋理誤導運動估計，使重建影像在所有測試倍數下的 SSIM 均穩居於 \texttt{SR $\rightarrow$ RIFE} 之上。
+\textbf{\texttt{RIFE $\rightarrow$ SR} 在所有插幀倍數下皆顯著快於 \texttt{SR $\rightarrow$ RIFE}}（$K=1$ 快 $1.83\times$；$K=5$ 快 $1.75\times$）。在畫質方面，兩種順序之差距極小（表~\ref{tab:three_way_quality}：PSNR 差距最大 $0.121\text{ dB}$、SSIM 差距最大 $0.0025$），可視為相當，因此執行順序主要依推論速度決定。
 
 此外，針對多幀內插（$K > 1$）之擴展性，由於 \texttt{flownet.onnx} 將特徵編碼器與五階光流金字塔封裝於單一計算圖中且 \texttt{timestep} 維度為 $[1]$，每插入一張中間幀皆須獨立執行一次 RIFE 前向傳播，因此\textbf{僅就 RIFE 而言，插入 $K$ 張中間幀之耗時呈現嚴格線性 $O(K)$ 成長}（於 $512\times 320$ 中 $K=5$ 為 $K=1$ 之 $4.96\times$；$1920\times 1088$ 則達 $5.51\times$）；然而在完整的 \texttt{RIFE $\rightarrow$ SR} 管線中，原始關鍵幀仍只需做一次 SR，使得 $K=2$ 的總運算時間增為 $K=1$ 的 $1.63\times$。
 
@@ -797,7 +797,7 @@
 
 \subsection{原創理論架構：SSIM–MSE 率失真推導與對數可分離 Q–F–G–PSR 系統守恆方程式}
 \label{sec:qfpsr_theory}
-為以簡潔而物理透明的解析方程式連結「感知影像品質（SSIM, $Q$）」、「端到端幀率（FPS, $F_{\text{eff}}$）」、「編碼群組結構（$\text{GOP}=G$）」與「無線鏈路成功率（$\text{PSR}$）」，本研究原創提出一套從 \textbf{Mallat–Falzon 稀疏變換編碼率失真理論} 出發，經由\textbf{SSIM–MSE 感知橋樑} 導出基準幀內需求 $k_I(Q)$、顯式展開 $G$ 與幀率彈性 $\delta_G$，並結合飽和比例 FEC 下的純通道冪律，最終將早期依賴幾何距離的 \textbf{Q–F–D} 重構為取對數後\textbf{四項完全獨立分離、無任何未定場域參數}的 \textbf{Q–F–G–PSR 系統守恆方程式}。
+為以簡潔而物理透明的解析方程式連結「感知影像品質（SSIM, $Q$）」、「端到端幀率（FPS, $F_{\text{eff}}$）」、「編碼群組結構（$\text{GOP}=G$）」與「無線鏈路成功率（$\text{PSR}$）」，本研究原創提出一套從 \textbf{Mallat–Falzon 稀疏變換編碼率失真理論} 出發，經由\textbf{SSIM–MSE 感知橋樑} 導出基準幀內需求 $k_I(Q)$、顯式展開 $G$ 與幀率彈性 $\delta_G$，並結合飽和比例 FEC 下的純通道冪律，最終將早期依賴幾何距離的 \textbf{Q–F–D} 重構為取對數後\textbf{四項完全獨立分離、除單一通道指數 $\gamma_{\text{ch}}$ 外無其他場域參數}的 \textbf{Q–F–G–PSR 系統守恆方程式}。
 
 \subsubsection{1. 影像壓縮率失真理論與 MSE–封包數轉換}
 設基準獨立幀內單元（All-Intra, $G=1$）為分析起點，視訊像素總數為 $P_{\text{res}}$（本系統 $480\times 270 = 129{,}600$ 像素，早期參考試驗為 $320\times 180 = 57{,}600$ 像素）、單封包有效視訊酬載 $B_{\text{pay}} = 222\text{ bytes}$（$1{,}776\text{ bits}$）、每幀固定封裝與 AES-GCM 開銷 $B_{\text{hdr}} = 40\text{ bytes}$（對應 $k_0 \approx B_{\text{hdr}} / B_{\text{pay}} \approx 0.18$ 包加上編碼序列標頭常數）。則平均每幀資料封包需求 $k_I$ 與像素位元率 $R$（bits/pixel）呈線性關係：
@@ -831,15 +831,16 @@
 \end{equation}
 壓縮編碼器所屬之畫質參數（$c_{0,I}, \alpha$）全數集中於 $k_I(Q)$ 內部；兩側取對數後於雙對數平面呈嚴格直線關係（斜率 $-\alpha$），可直接以實驗幾何檢驗該定理。為避免將一般差分群組 $k(Q, G)$ 保留為不透明黑盒函數，接著顯式展開兩個物理維度：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{顯式群組長度展開（$G$）}：當採用 $\text{GOP}=G$ 時，每個最小獨立解碼單元含 $1$ 張關鍵 I 幀（$k_I$）與 $(G-1)$ 張前向 P 幀（平均大小佔 I 幀固定比例 $\eta_P = k_P/k_I \in (0, 1)$）。平均每幀封包需求嚴格展開為：
+    \item \textbf{顯式群組長度展開（$G$）}：當採用 $\text{GOP}=G$ 時，每個最小獨立解碼單元含 $1$ 張關鍵 I 幀（$k_I$）與 $(G-1)$ 張前向 P 幀（平均大小佔 I 幀固定比例 $\eta_P = k_P/k_I \in (0, 1)$）。於參考幀率 $F_{\text{ref}}$（本系統 $5\text{ fps}$）下，平均每幀封包需求嚴格展開為：
     \begin{equation}
-        \bar{k}(Q, G) = \frac{k_I(Q) + (G - 1)\,\eta_P\, k_I(Q)}{G}
+        \bar{k}(Q, G; F_{\text{ref}}) = \frac{k_I(Q) + (G - 1)\,\eta_P\, k_I(Q)}{G}
         = \left(\frac{1 + (G - 1)\,\eta_P}{G}\right) \cdot \left(\frac{c_{0,I}\, Q}{1 - Q}\right)^{1/\alpha}.
+        \label{eq:kbar_expanded}
     \end{equation}
-    \item \textbf{幀率資料彈性指數（$\delta_G$）}：在 All-Intra（$G=1$）下幀間無關，加倍 TX 幀率 $F_{\text{tx}}$ 即嚴格加倍封包速率（$\delta_1 = 1$）；在差分壓縮（$G \ge 2$）下，提高 $F_{\text{tx}}$ 縮短時間間距 $\Delta t = 1/F_{\text{tx}}$、縮小運動殘差，使總視訊封包率 $R_{\text{vid}}$ 對幀率呈現冪次彈性縮放（以 $1\text{ fps}$ 為無因次單位基準，實測 $\text{GOP}=3$ 為 $\delta_3 = 0.8520 < 1$）：
+    \item \textbf{幀率資料彈性指數（$\delta_G$）}：在 All-Intra（$G=1$）下幀間無關，加倍 TX 幀率 $F_{\text{tx}}$ 即嚴格加倍封包速率（$\delta_1 = 1$）；在差分壓縮（$G \ge 2$）下，提高 $F_{\text{tx}}$ 縮短時間間距 $\Delta t = 1/F_{\text{tx}}$、縮小運動殘差，使總視訊封包率 $R_{\text{vid}}$ 對參考幀率呈現冪次彈性縮放（實測 $\text{GOP}=3$ 為 $\delta_3 = 0.8520 < 1$）：
     \begin{equation}
         R_{\text{vid}}(Q, F_{\text{tx}}, G)
-        = F_{\text{tx}}^{\,\delta_G}
+        = F_{\text{ref}} \left(\frac{F_{\text{tx}}}{F_{\text{ref}}}\right)^{\!\delta_G}
           \left(\frac{1 + (G - 1)\,\eta_P}{G}\right)
           \left(\frac{c_{0,I}\, Q}{1 - Q}\right)^{1/\alpha}.
         \label{eq:rvid_expanded}
@@ -873,12 +874,12 @@
     \label{fig:rd_proof}
 \end{figure}
 
-表~\ref{tab:rd_verify} 與圖~\ref{fig:rd_proof} 在兩組獨立資料集上證實了冪律率失真模型之普適性：在三個 GOP 維度上均達成 $R^2 > 0.991$（誤差較傳統高斯指數對照壓低逾 $3\times$），奇偶 CRF 盲測維持 $\text{RMSE}_{\text{test}} = 0.0086$；於 \texttt{UAVdataset50} 預設操作頻寬區間（$\text{CRF } 32\text{–}42, 5\text{ fps}, \text{GOP}=3$）誤差更低至 \textbf{$\text{RMSE} = 0.00239$}（$c_0 = 1.1544, \alpha = 0.6172$），配合第~\ref{sec:qfpsr_verify} 節實測之 I/P 比例 $\eta_P = 0.3181$ 與幀率彈性 $\delta_3 = 0.8520$ 歸一至 $1\text{ fps}$ 單位基準，即反推出基準全幀內品質常數 \textbf{$c_{0,I} = c_0\big[(1 + 2\eta_P)/3\big]^{-\alpha}\, 5^{(1-\delta_3)\alpha} = 1.9443$}。
+表~\ref{tab:rd_verify} 與圖~\ref{fig:rd_proof} 在兩組獨立資料集上證實了冪律率失真模型之普適性：在三個 GOP 維度上均達成 $R^2 > 0.991$（誤差較傳統高斯指數對照壓低逾 $3\times$），奇偶 CRF 盲測維持 $\text{RMSE}_{\text{test}} = 0.0086$；於 \texttt{UAVdataset50} 預設操作頻寬區間（$\text{CRF } 32\text{–}42, 5\text{ fps}, \text{GOP}=3$）誤差更低至 \textbf{$\text{RMSE} = 0.00239$}（$c_0 = 1.1544, \alpha = 0.6172$），配合第~\ref{sec:qfpsr_verify} 節實測之 I/P 比例 $\eta_P = 0.3181$ 即直接反推出基準全幀內品質常數 \textbf{$c_{0,I} = c_0\big[(1 + 2\eta_P)/3\big]^{-\alpha} = 1.6784$}。
 
 \subsubsection{3. 由 Q–F–D 重構為對數可分離之 Q–F–G–PSR 系統守恆主方程式}
 早期 \textbf{Q–F–D} 版本曾試圖以幾何距離 $D$ 串接路徑衰減與切換閾值模型來反推通道成功率；然而跨瑞芳與福隆海岸共 19 組場測證實，$\text{PSR}$ 對 $\log_{10}(D)$ 之迴歸判定係數僅 \textbf{$R^2 = 0.2373$}（例如福隆 $4.9\text{ km}$ 仍達 $99.3\%$、同一 $8.5\text{ km}$ 點卻在 $45.43\%$–$85.72\%$ 劇烈震盪），所有依賴距離 $D$ 與未定場域參數 $(n, D_{\text{knee}})$ 的模型皆無法跨場域泛化。
 
-有鑑於此，本研究正式捨棄距離 $D$，並利用\textbf{單向飽和比例 FEC 架構}的關鍵統計簡化性質：當 TX 依飽和原則配賦固定比例之封包層 Reed-Solomon 冗餘（$\rho = r/k$，本系統三模式均維持 $1 + \rho \approx 1.514$、視訊酬載佔比鎖定於 $C_{\text{vid}} = C_{\text{pkts}}/(1+\rho) \approx 74.65\text{ pps}$）時，短至中尺度的連掉包突發微擾動幾乎皆已被 RS 碼吸收，區塊大小與景物複雜度變異對解碼機率的影響自然塌縮，使區塊存活率 $P_{\text{dec}}$ 與畫質 $Q$ 及群組 $G$ 高度解耦，簡化為極純粹的\textbf{單參數純通道冪律}（相較關閉 FEC $r=0$ 時仍需考慮群組內因果相乘，飽和 FEC 體制使其直接與編碼項分離）：
+有鑑於此，本研究正式捨棄距離 $D$，並利用\textbf{單向飽和比例 FEC 架構}的關鍵統計簡化性質：當 TX 依飽和原則配賦固定比例之封包層 Reed-Solomon 冗餘（$\rho = r/k$，本系統三模式均維持 $1 + \rho \approx 1.514$、視訊酬載佔比鎖定於 $C_{\text{vid}} = C_{\text{pkts}}/(1+\rho) \approx 74.65\text{ pps}$）時，短至中尺度的連掉包突發微擾動幾乎皆已被 RS 碼吸收，區塊大小與景物複雜度變異對解碼機率的影響自然塌縮，使 \texttt{GOP=3} 三種等頻寬模式下之區塊存活率 $P_{\text{dec}}$ 對畫質 $Q$ 近似無關，簡化為極純粹的\textbf{單參數純通道冪律}（相較關閉 FEC $r=0$ 時仍需考慮群組內因果相乘，飽和 FEC 體制使其直接與編碼項分離）：
 \begin{equation}
     P_{\text{dec}}(\text{PSR}) \approx \text{PSR}^{\,\gamma_{\text{ch}}},
     \qquad
@@ -887,24 +888,26 @@
 \end{equation}
 其中 $\gamma_{\text{ch}} \ge 1$ 為有效通道突發懲罰指數（理想慢衰落極限為 $\gamma_{\text{ch}} = 1$；本系統全 19 組實測擬合得 \textbf{$\gamma_{\text{ch}} = 1.2351$}，$R^2 = 0.9821$）。將 $F_{\text{tx}} = F_{\text{eff}}\,\text{PSR}^{-\gamma_{\text{ch}}}$ 與 $(1 + \rho)\,R_{\text{vid}} = C_{\text{pkts}}$ 代入式~\eqref{eq:rvid_expanded}，即得完全展開、無任何黑盒或待定距離參數之\textbf{乘積守恆式}與\textbf{四項完全分離對數主方程式}：
 \begin{equation}
-    \left(\frac{F_{\text{eff}}}{\text{PSR}^{\,\gamma_{\text{ch}}}}\right)^{\!\delta_G}
+    F_{\text{ref}} \cdot
+    \left(\frac{F_{\text{eff}}}{F_{\text{ref}}\,\text{PSR}^{\,\gamma_{\text{ch}}}}\right)^{\!\delta_G}
     \cdot \left(\frac{1 + (G - 1)\,\eta_P}{G}\right)
     \cdot \left(\frac{c_{0,I}\, Q}{1 - Q}\right)^{1/\alpha}
-    = \frac{C_{\text{pkts}}}{1 + \rho},
+    \cdot (1 + \rho) = C_{\text{pkts}},
 \end{equation}
 \begin{equation}
-    \underbrace{\delta_G \ln F_{\text{eff}}}_{\text{1. 幀率項 }(F)}
-    \;+\;
-    \underbrace{\ln\!\left(\frac{1 + (G - 1)\,\eta_P}{G}\right)}_{\text{2. 群組架構項 }(G)}
-    \;+\;
-    \underbrace{\frac{1}{\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)}_{\text{3. 畫質編碼項 }(Q)}
-    \;+\;
-    \underbrace{\delta_G\,\gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)}_{\text{4. 純通道衰減項 }(\text{PSR})}
-    \;=\;
-    \ln\!\left(\frac{C_{\text{pkts}}}{1 + \rho}\right).
-    \label{eq:qfpsr_master}
+\begin{aligned}
+    \underbrace{\ln F_{\text{eff}}}_{\text{1. 幀率項 }(F)}
+    +
+    \underbrace{\frac{1}{\delta_G}\ln\!\left(\frac{1 + (G - 1)\,\eta_P}{G}\right)}_{\text{2. 群組架構項 }(G)}
+    +
+    \underbrace{\frac{1}{\delta_G\,\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)}_{\text{3. 畫質編碼項 }(Q)}
+    +
+    \underbrace{\gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)}_{\text{4. 純通道衰減項 }(\text{PSR})} \\
+    = \ln\!\left[F_{\text{ref}}\left(\frac{C_{\text{pkts}}}{F_{\text{ref}}(1+\rho)}\right)^{\!1/\delta_G}\right].
+\end{aligned}
+\label{eq:qfpsr_master}
 \end{equation}
-該方程式右端完全保持為純粹的有效通道容量常數 $\ln\big(\frac{C_{\text{pkts}}}{1+\rho}\big)$，不帶任何嵌套函數或輔助參考幀率，並具備極簡特例推論：(1) 當 \textbf{All-Intra（$G=1, \delta_1=1$）} 時第 2 項 $\ln(1)=0$ 消去，退回三項線性守恆律 $\ln F_{\text{eff}} + \frac{1}{\alpha}\ln\frac{c_{0,I}Q}{1-Q} + \gamma_{\text{ch}}\ln\frac{1}{\text{PSR}} = \ln\frac{C_{\text{pkts}}}{1+\rho}$；(2) 令 \textbf{$\text{PSR}=1$}（第 4 項為 $0$）且固定 $G=3$，可直接反解不壅塞無損運作之精準幀率控制律 $F_{\text{tx}}(Q, G) = \big[\frac{C_{\text{pkts}}}{1+\rho}\cdot\frac{G}{1+(G-1)\eta_P}\cdot\big(\frac{1-Q}{c_{0,I} Q}\big)^{1/\alpha}\big]^{1/\delta_G}$；(3) 設定目標幀率維持比例 $\zeta = F_{\text{eff}}/F_{\text{tx}}$，第 2–3 項精確相抵，立刻得到與畫質、編碼模式完全無關之任務臨界通道門檻 $\text{PSR}_{\min}(\zeta) = \zeta^{1/\gamma_{\text{ch}}}$。式~\eqref{eq:qfpsr_master} 將於第~\ref{sec:qfpsr_verify} 節逐項進行獨立參數校準與跨 19 組實錄鏈路驗證。
+該方程式具備高度對稱性與極簡特例推論：(1) 當 \textbf{All-Intra（$G=1, \delta_1=1$）} 時第 2 項 $\ln(1)=0$ 且 $F_{\text{ref}}$ 完全消去，退回三項線性守恆律 $\ln F_{\text{eff}} + \frac{1}{\alpha}\ln\frac{c_{0,I}Q}{1-Q} + \gamma_{\text{ch}}\ln\frac{1}{\text{PSR}} = \ln\frac{C_{\text{pkts}}}{1+\rho}$；(2) 令 \textbf{$\text{PSR}=1$}（第 4 項為 $0$）且固定 $G=3$，可直接反解不壅塞無損運作之精準幀率控制律 $F_{\text{tx}}(Q, G)$；(3) 設定目標幀率維持比例 $\zeta = F_{\text{eff}}/F_{\text{tx}}$，第 2–3 項精確相抵，立刻得到與畫質、編碼模式完全無關之任務臨界通道門檻 $\text{PSR}_{\min}(\zeta) = \zeta^{1/\gamma_{\text{ch}}}$。式~\eqref{eq:qfpsr_master} 將於第~\ref{sec:qfpsr_verify} 節逐項進行獨立參數校準，並以 19 組實測掉包序列回放模擬驗證。須注意其適用範圍：$G$ 項僅於 $\text{PSR}=1$ 之封包需求（式~\eqref{eq:kbar_expanded}）驗證；$\text{PSR}<1$ 時本式僅於 \texttt{GOP=3} 驗證。
 
 \section{接收端 AI 模型影像重建效能評估}
 
@@ -1198,10 +1201,10 @@
 \begin{enumerate}[leftmargin=1.5em]
     \item \textbf{近距離完全無損、全數滿格輸出}：由於 $r_{\text{sat}} \approx 24$（約 $34.5\%$）僅填滿 $100\%$ PSR 影像串流後的閒置通道時槽（$44.8 + 23.6 \le 67$ 時槽／$0.6\text{ s}$ 視窗），於高成功率場次（$0.86$–$4.9\text{ km}$ 平台區）均穩定達成 \textbf{$27.5\text{–}29.0\text{ RIFE fps}$}，同時徹底保留 $0.6\text{ s}$ 低延遲手感。
     \item \textbf{中長距嚴重干擾場次實現數倍至近五十倍幀率救援}：面對 $8.5$–$12.3\text{ km}$ 與瑞芳 $3.9\text{ km}$ 等劇烈干擾場次，未開 FEC 時有效畫面近乎中斷（$0.4\text{–}5.2\text{ RIFE fps}$）；固定配置飽和 $r_{\text{sat}} \approx 24$ 後無須任何 RX 回傳，即穩定拉升至 \textbf{$11.4\text{–}25.8\text{ RIFE fps}$}（淨提升 \textbf{$+9.0$ 至 $+18.5\text{ fps}$}、幅度達 \textbf{$2.2\times$ 至 $48.0\times$}），且與事後窮舉已知全域 PSR 的理論上界差距大多僅 \textbf{$0.1\text{–}2.3\text{ RIFE fps}$}（瑞芳 $3.9\text{ km}$ 僅差 $0.9\text{ fps}$、$12/06\;12.3\text{ km (\#1)}$ 僅差 $0.6\text{ fps}$）。
-    \item \textbf{高畫質／平衡／高流暢三模式實測存活率高度不變}：因三種等頻寬整數 CRF 模式均將視訊酬載鎖定於 $66.0\%$–$66.1\%$ 並配賦相同的 $34.1\%$–$34.8\%$ 飽和 FEC，19 組實錄驗證顯示切換至\textbf{高畫質（$\text{CRF}=34, 2.45\text{ fps}$）}與\textbf{高流暢（$\text{CRF}=38, 9.80\text{ fps}$）}時，各場次區塊存活率與平衡預設僅相差 \textbf{$0.7\%$–$3.1\%$}（例如瑞芳 $3.9\text{ km}$ 為 $48.0\%$／$51.1\%$、$12/06\;12.3\text{ km (\#2)}$ 為 $86.4\%$／$89.7\%$），證實使用者可安心依任務偏重畫質或流暢度切換，而完全無損 FEC 鏈路強健度。
+    \item \textbf{高畫質／平衡／高流暢三模式存活率（回放模擬）高度不變}：因三種等頻寬整數 CRF 模式均將視訊酬載鎖定於 $66.0\%$–$66.1\%$ 並配賦相同的 $34.1\%$–$34.8\%$ 飽和 FEC，19 組實測掉包序列回放模擬顯示切換至\textbf{高畫質（$\text{CRF}=34, 2.45\text{ fps}$）}與\textbf{高流暢（$\text{CRF}=38, 9.80\text{ fps}$）}時，各場次區塊存活率與平衡預設僅相差 \textbf{$0.7\%$–$3.1\%$}（例如瑞芳 $3.9\text{ km}$ 為 $48.0\%$／$51.1\%$、$12/06\;12.3\text{ km (\#2)}$ 為 $86.4\%$／$89.7\%$），證實使用者可安心依任務偏重畫質或流暢度切換，而完全無損 FEC 鏈路強健度。
 \end{enumerate}
 
-\subsection{對數可分離 Q–F–G–PSR 方程式之逐項校準、19 組實錄驗證與工程設計律}
+\subsection{對數可分離 Q–F–G–PSR 方程式之逐項校準、19 組實測掉包序列回放驗證與工程設計律}
 \label{sec:qfpsr_verify}
 將第~\ref{sec:qfpsr_theory} 節所推導之對數可分離 \textbf{Q–F–G–PSR 系統主方程式}（式~\eqref{eq:qfpsr_master}）逐項進行獨立參數校準，並直接對齊第~6.5.1–6.5.4 節共 \textbf{19 組跨場域實測序列}（涵蓋 \texttt{11/29} 瑞芳海岸 3 組與 \texttt{12/06} 福隆海岸 16 組，共 3 模式 $\times$ 19 場次 $= 57$ 筆操作點）。
 
@@ -1210,7 +1213,7 @@
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{距離 $D$ 無法跨場域預測 $\text{PSR}$（圖~\ref{fig:why_psr}a）}：橫跨兩場域共 19 組序列，$\text{PSR}$ 對 $\log_{10}(D)$ 之判定係數僅 \textbf{$R^2 = 0.2373$}（\texttt{12/06} $8.5\text{ km}$ 數分鐘內由 $45.43\%$ 震盪至 $85.72\%$、$12.3\text{ km}$ 由 $54.78\%$ 跳升至 $94.31\%$），直接證明依賴距離項 $D$ 之模型無從跨場域泛化。
     \item \textbf{顯式 $G$ 結構展開精準吻合 $G \in \{1,2,3,5,10,30\}$（圖~\ref{fig:why_psr}b）}：於 \texttt{UAVdataset50} 等畫質（$Y\text{-SSIM} \approx 0.820$）檢驗群組式 $k_I[1 + (G-1)\eta_P]/G$，在 $5\text{ fps}$（表~\ref{tab:uav50_5fps_fec}）與 $30\text{ fps}$（表~\ref{tab:uav50_nofec}）體制下分別測得 \textbf{$k_I = 28.193\text{ pkts}, \eta_P = 0.3181$（$\text{RMSE} = 0.267\text{ pkts}, R^2 = 0.99817$）} 與 \textbf{$k_I = 28.222\text{ pkts}, \eta_P = 0.1154$（$\text{RMSE} = 0.221\text{ pkts}, R^2 = 0.99925$）}；兩者基準幀內封包 $k_I$ 幾乎完全不變（$28.19$ vs. $28.22$），僅 P 幀比例 $\eta_P$ 隨幀率升高而自然縮小。
-    \item \textbf{幀率彈性指數 $\delta_G$ 實證（圖~\ref{fig:why_psr}c）}：固定 $Y\text{-SSIM} = 0.820$ 量測 $F_{\text{tx}} \in \{5, 10, 30\}\text{ fps}$ 之純視訊封包率，\texttt{GOP=1}（All-Intra）每幀幾乎恆定（$21.83 / 21.65 / 21.60\text{ pkts}$，總包率 $109.14 / 216.50 / 647.86\text{ pps}$），對數斜率為嚴格線性 \textbf{$\delta_1 = 0.9944 \approx 1.00$}；\texttt{GOP=3} 則因高幀率縮短 $\Delta t$ 使單幀需求遞減（$11.15 / 9.61 / 8.50\text{ pkts}$，總包率 $55.75 / 96.09 / 254.92\text{ pps}$），對數斜率為次線性 \textbf{$\delta_3 = 0.8520 < 1$}。
+    \item \textbf{幀率彈性指數 $\delta_G$ 實證（圖~\ref{fig:why_psr}c）}：於 10 部代表性影片子集（與表~\ref{tab:uav50_nofec}、表~\ref{tab:uav50_5fps_fec} 之 50 部全集不同）固定 $Y\text{-SSIM} = 0.820$ 量測 $F_{\text{tx}} \in \{5, 10, 30\}\text{ fps}$ 之純視訊封包率，\texttt{GOP=1}（All-Intra）每幀幾乎恆定（$21.83 / 21.65 / 21.60\text{ pkts}$，總包率 $109.14 / 216.50 / 647.86\text{ pps}$），對數斜率為嚴格線性 \textbf{$\delta_1 = 0.9944 \approx 1.00$}；\texttt{GOP=3} 則因高幀率縮短 $\Delta t$ 使單幀需求遞減（$11.15 / 9.61 / 8.50\text{ pkts}$，總包率 $55.75 / 96.09 / 254.92\text{ pps}$），對數斜率為次線性 \textbf{$\delta_3 = 0.8520 < 1$}。
 \end{itemize}
 
 \begin{figure}[H]
@@ -1221,22 +1224,22 @@
 \end{figure}
 
 \subsubsection{2. 四項可分離主方程式全 57 筆操作點驗證與跨場域盲測}
-將上述獨立標定的編碼參數（$c_{0,I}=1.9443$、$\alpha=0.6172$、$\eta_P=0.3181$、$\delta_3=0.8520$、$C_{\text{vid}} = C_{\text{pkts}}/(1+\rho) = 74.65\text{ pps}$）搭配純通道冪律 $\text{PSR}^{\,\gamma_{\text{ch}}}$（全 19 組擬合 $\gamma_{\text{ch}} = 1.2351$；僅用 \texttt{11/29} 瑞芳 3 組序列擬合則得 $\gamma_{\text{ch}} = 1.2899$），直接代入式~\eqref{eq:qfpsr_master} 預測 Quality（$\text{CRF}=34$）、Balanced（$\text{CRF}=36$）與 Performance（$\text{CRF}=38$）於全 19 組場測之有效幀率（表~\ref{tab:qfpsr_metrics}、圖~\ref{fig:qfpsr_proof}）：
+將上述獨立標定的編碼參數（$c_{0,I}=1.6784$、$\alpha=0.6172$、$\eta_P=0.3181$、$\delta_3=0.8520$、$C_{\text{vid}}=74.65\text{ pps}$、$F_{\text{ref}}=5\text{ fps}$）搭配純通道冪律 $\text{PSR}^{\,\gamma_{\text{ch}}}$（全 19 組擬合 $\gamma_{\text{ch}} = 1.2351$；僅用 \texttt{11/29} 瑞芳 3 組序列擬合則得 $\gamma_{\text{ch}} = 1.2899$），直接代入式~\eqref{eq:qfpsr_master} 預測 Quality（$\text{CRF}=34$）、Balanced（$\text{CRF}=36$）與 Performance（$\text{CRF}=38$）於全 19 組場測之有效幀率（表~\ref{tab:qfpsr_metrics}、圖~\ref{fig:qfpsr_proof}）：
 
 \begin{table}[H]
     \centering
     \small
-    \caption{對數可分離 Q–F–G–PSR 主方程式預測全 19 組實錄序列（共 57 筆跨模式操作點）之誤差彙整}
+    \caption{對數可分離 Q–F–G–PSR 主方程式預測全 19 組實測掉包序列回放模擬（共 57 筆 \texttt{GOP=3} 跨模式操作點）之誤差彙整（通道指數 $\gamma_{\text{ch}}$ 採留一交叉驗證）}
     \label{tab:qfpsr_metrics}
     \resizebox{\textwidth}{!}{%
     \begin{tabular}{@{}lcccc@{}}
         \toprule
         驗證協議與測試範圍 & 理論／實測排程 $F_{\text{tx}}$ (fps) & 有效幀率 RMSE (TX fps) & 等效 RIFE $6\times$ RMSE & 決定係數 $R^2$ \\ \midrule
-        \textbf{純展開對數分離式}（零重擬合）— 全 57 點 & $2.59 / 5.12 / 9.97$ & \textbf{0.283} & \textbf{1.70 fps} & \textbf{0.9902} \\
-        \quad $\llcorner$ 各別模式（Qual / Bal / Perf，各 19 點） & $2.59 / 5.12 / 9.97$ & $0.214 / 0.316 / 0.307$ & — & $0.7946 / 0.8883 / 0.9751$ \\
+        \textbf{純展開對數分離式}（編碼參數零重擬合，$\gamma_{\text{ch}}$ 留一交叉驗證）— 全 57 點 & $2.59 / 5.12 / 9.97$ & \textbf{0.285} & \textbf{1.71 fps} & \textbf{0.9900} \\
+        \quad $\llcorner$ 各別模式（Qual / Bal / Perf，各 19 點） & $2.59 / 5.12 / 9.97$ & $0.214 / 0.317 / 0.312$ & — & $0.7940 / 0.8875 / 0.9742$ \\
         \textbf{跨場域盲測：11/29 ($\gamma_{\text{ch}}=1.2899$) 預測 12/06 全 48 點} & $2.59 / 5.12 / 9.97$ & \textbf{0.283} & \textbf{1.70 fps} & \textbf{0.9902} \\
-        \textbf{含實際排程上限 $F_{\text{tx}}$}（$2.45 / 4.88 / 9.80$）— 全 57 點 & $2.45 / 4.88 / 9.80$ & \textbf{0.142} & \textbf{0.85 fps} & \textbf{0.9975} \\
-        \quad $\llcorner$ 各別模式（Qual / Bal / Perf，各 19 點） & $2.45 / 4.88 / 9.80$ & \textbf{0.100 / 0.128 / 0.185} & — & \textbf{0.9552 / 0.9815 / 0.9909} \\ \bottomrule
+        \textbf{含實際排程上限 $F_{\text{tx}}$}（$2.44 / 4.88 / 9.76$）— 全 57 點 & $2.44 / 4.88 / 9.76$ & \textbf{0.137} & \textbf{0.82 fps} & \textbf{0.9977} \\
+        \quad $\llcorner$ 各別模式（Qual / Bal / Perf，各 19 點） & $2.44 / 4.88 / 9.76$ & \textbf{0.093 / 0.132 / 0.173} & — & \textbf{0.9610 / 0.9806 / 0.9921} \\ \bottomrule
     \end{tabular}%
     }
 \end{table}
@@ -1244,11 +1247,11 @@
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.98\textwidth]{report/images/fig3_qfpsr_19traces_proof.png}
-    \caption{完全展開對數分離 Q–F–G–PSR 守恆方程式於 11/29 ＋ 12/06 共 19 組真實無線序列（57 筆操作點）之端到端驗證}
+    \caption{完全展開對數分離 Q–F–G–PSR 守恆方程式於 11/29 ＋ 12/06 共 19 組實測掉包序列（57 筆操作點）之回放模擬驗證}
     \label{fig:qfpsr_proof}
 \end{figure}
 
-表~\ref{tab:qfpsr_metrics} 與圖~\ref{fig:qfpsr_proof} 揭示兩項核心實證：\textbf{(1)} 完全未對 19 組場測與三模式重新擬合編碼參數下，純對數分離式對 Quality／Balanced／Performance 預測之 TX 幀率分別為 $2.59 / 5.12 / 9.97\text{ fps}$，全 57 點決定係數即高達 \textbf{$R^2 = 0.9902$（$\text{RMSE} = 0.283\text{ TX fps} = 1.70\text{ RIFE fps}$）}；且僅以 \texttt{11/29} 瑞芳 3 組序列標定單一通道指數 $\gamma_{\text{ch}} = 1.2899$，盲測完全未見的 \texttt{12/06} 福隆 48 筆操作點依然維持 \textbf{$R^2 = 0.9902$}，展現極強的跨海岸泛化力。\textbf{(2)} 若將 GOP 邊界排程造成的微小無損幀率上限（$2.45 / 4.88 / 9.80\text{ fps}$）納入考慮，全 57 點端到端誤差更降至 \textbf{$\text{RMSE} = 0.142\text{ TX fps}$（僅 $0.85\text{ RIFE fps}$，$R^2 = 0.9975$）}，三模式各自均達 $R^2 = 0.9552\text{–}0.9909$。
+表~\ref{tab:qfpsr_metrics} 與圖~\ref{fig:qfpsr_proof} 揭示兩項核心實證：\textbf{(1)} 編碼參數完全未對 19 組場測與三模式重新擬合；通道指數 $\gamma_{\text{ch}}$ 則以留一交叉驗證取得（每次以其餘 18 組序列擬合，$\gamma_{\text{ch}} = 1.223$–$1.255$），避免以同一批序列擬合後再預測自身。在此條件下，純對數分離式對 Quality／Balanced／Performance 預測之 TX 幀率分別為 $2.59 / 5.12 / 9.97\text{ fps}$，全 57 點 \textbf{$R^2 = 0.9900$（$\text{RMSE} = 0.285\text{ TX fps} = 1.71\text{ RIFE fps}$）}。須注意合併 $R^2$ 主要反映三模式幀率本身之差異（僅以各模式平均值作為預測即達 $R^2 = 0.80$），各模式內之 $R^2$（$0.794 / 0.887 / 0.974$）方代表 PSR 冪律之解釋力。僅以 \texttt{11/29} 瑞芳 3 組序列標定 $\gamma_{\text{ch}} = 1.2899$ 預測 \texttt{12/06} 福隆 48 筆操作點，亦得 \textbf{$R^2 = 0.9902$}，顯示 $\gamma_{\text{ch}}$ 跨場域穩定（$1.29$ 對 $1.24$）。\textbf{(2)} 若改以實際排程之無損幀率上限（$2.44 / 4.88 / 9.76\text{ fps}$）取代解析預測值，全 57 點誤差降至 \textbf{$\text{RMSE} = 0.137\text{ TX fps}$（$0.82\text{ RIFE fps}$，$R^2 = 0.9977$）}，三模式各自 $R^2 = 0.9610\text{–}0.9921$；惟此上限取自 $\text{PSR}=1$ 之排程模擬結果，並非獨立預測。本節高畫質／高流暢模式係以 $2.5$／$10\text{ fps}$ 取樣編碼（$Y\text{-SSIM}$ 為 $0.8666$／$0.7617$），與表~\ref{tab:h265_modes} 之 $2.45$／$9.80\text{ fps}$ 設定（$0.8679$／$0.7632$）略有差異。
 
 \begin{figure}[H]
     \centering
@@ -1259,8 +1262,8 @@
 
 \subsubsection{3. 由對數分離主方程式直接導出之三大工程設計律（圖~\ref{fig:manifold}）}
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{設計律一（無損等頻寬模式設計律 $F_{\text{tx}}(Q, G=3)$，圖~\ref{fig:manifold}a）}：完全未對第~\ref{sec:h265_enc} 節表~\ref{tab:h265_modes} 進行任何重新擬合，僅將獨立標定的四個展開常數（$c_{0,I}=1.9443, \alpha=0.6172, \eta_P=0.3181, \delta_3=0.8520$）與 $C_{\text{vid}}=74.65\text{ pps}$ 代入 $\text{PSR}=1$ 特例解析式，預測從 $\text{CRF}=33.30$（$2.00\text{ fps}$）至 $\text{CRF}=38.00$（$9.80\text{ fps}$）全 8 組操作點之幀率誤差僅 \textbf{$\text{RMSE}_F = 0.104\text{ fps}$}。
-    \item \textbf{設計律二（三模式飽和 FEC 存活不變性與純 $\text{PSR}^{1.2351}$ 冪律，圖~\ref{fig:manifold}b）}：在定比例飽和冗餘（$1+\rho \approx 1.514$，約 $34\%$–$35\%$）下，Quality、Balanced 與 Performance 全 57 筆實測存活率嚴密匯聚於同一條單參數通道曲線 $P_{\text{dec}} = \text{PSR}^{1.2351}$（全 19 組決定係數 \textbf{$R^2 = 0.9821$、$\text{RMSE} = 2.61\%$}），從理論與實測雙重證明單向系統切換畫質模式時不需重設 FEC 比例。
+    \item \textbf{設計律一（無損等頻寬模式設計律 $F_{\text{tx}}(Q, G=3)$，圖~\ref{fig:manifold}a）}：完全未對第~\ref{sec:h265_enc} 節表~\ref{tab:h265_modes} 進行任何重新擬合，僅將獨立標定的四個展開常數（$c_{0,I}=1.6784, \alpha=0.6172, \eta_P=0.3181, \delta_3=0.8520$）與 $C_{\text{vid}}=74.65\text{ pps}$ 代入 $\text{PSR}=1$ 特例解析式，預測從 $\text{CRF}=33.30$（$2.00\text{ fps}$）至 $\text{CRF}=38.00$（$9.80\text{ fps}$）全 8 組操作點之幀率誤差僅 \textbf{$\text{RMSE}_F = 0.104\text{ fps}$}。
+    \item \textbf{設計律二（三模式飽和 FEC 存活不變性與純 $\text{PSR}^{1.2351}$ 冪律，圖~\ref{fig:manifold}b）}：在定比例飽和冗餘（$1+\rho \approx 1.514$，約 $34\%$–$35\%$）下，Quality、Balanced 與 Performance 全 57 筆回放模擬存活率嚴密匯聚於同一條單參數通道曲線 $P_{\text{dec}} = \text{PSR}^{1.2351}$（全 19 組決定係數 \textbf{$R^2 = 0.9821$、$\text{RMSE} = 2.61\%$}），從理論與實測雙重證明單向系統切換畫質模式時不需重設 FEC 比例。
     \item \textbf{設計律三（極簡任務臨界通道門檻 $\text{PSR}_{\min}(\zeta) = \zeta^{1/1.2351}$）}：相對於 $29.3\text{ RIFE fps}$ 基準，可立即解析求出維持目標流暢度比率 $\zeta$ 之最低通道成功率：\textbf{$95\%$ 維持（$\ge 27.8\text{ fps}$）}需 $\text{PSR}_{\min} = \mathbf{95.93\%}$、\textbf{$90\%$（$\ge 26.4\text{ fps}$）}需 $\mathbf{91.82\%}$、\textbf{$80\%$（$\ge 23.4\text{ fps}$）}需 $\mathbf{83.47\%}$、\textbf{$70\%$（$\ge 20.5\text{ fps}$）}需 $\mathbf{74.92\%}$、\textbf{$50\%$（$\ge 14.7\text{ fps}$）}需 $\mathbf{57.05\%}$。
 \end{itemize}
 
@@ -1269,7 +1272,7 @@
     \item \textbf{全系統標準化至自建 \texttt{UAVdataset50}（$480\times 270 \rightarrow 1920\times 1080$）}：全報告統一於自建多地貌 50 部空拍影片與 11/29（瑞芳海岸）、12/06（福隆海岸）共 19 組實錄序列完成編碼、GPU 超解析補幀與無線 FEC 驗證。
     \item \textbf{環境干擾主導 PSR，確立全距離固定 \texttt{GOP=3} 與定值飽和 FEC 策略}：實測證明距離並非決定 PSR 主因，且單向鏈路無法即時獲取 RX PSR；在 \texttt{GOP=3, CRF=36} 平衡基準下配置填滿剩餘通道的固定飽和冗餘（$r_{\text{sat}} \approx 24$ 包／GOP, $34.5\%$），即可在近距離維持無損流暢度並於全數 19 場實測貢獻 $+0.7$ 至 $+18.5\text{ RIFE fps}$ 增益。
     \item \textbf{等頻寬整數 CRF 三模式自由切換與通道結論完全解耦}：維持約 $66\%$ 視訊酬載與約 $34\%$ 飽和 FEC 佔比下以整數 CRF 控制畫質並對應調整 TX FPS，提供「高畫質（$\text{CRF}=34, 2.45\rightarrow 14.7\text{ fps}$）」、「平衡（$\text{CRF}=36, 5.00\rightarrow 30.0\text{ fps}$）」與「高流暢（$\text{CRF}=38, 9.80\rightarrow 58.8\text{ fps}$）」三種選擇，不同任務偏好下皆維持幾乎相同的封包抗損率。
-    \item \textbf{ SSIM–MSE 率失真橋樑與對數可分離 Q–F–G–PSR 系統方程式實測成立}：透過 $(1-Q)/Q = D(k_I)/D_0$、顯式 $G$ 展開項 $[1+(G-1)\eta_P]/G$（$R^2=0.9982$–$0.9993$）、幀率彈性 $\delta_3=0.8520$ 與純通道冪律 $\text{PSR}^{1.2351}$（$R^2=0.9821$），使四項對數獨立分離之 \textbf{Q–F–G–PSR} 主方程式在零重擬合下準確預測全 57 筆跨模式實錄點（$R^2 = 0.9902$，含實際排程上限達 $R^2 = 0.9975$；11/29 跨場域盲測 12/06 達 $R^2 = 0.9902$），並僅以獨立校準參數即以 $\text{RMSE}_F = 0.104\text{ fps}$ 重現無損等頻寬三模式控制律。
+    \item \textbf{ SSIM–MSE 率失真橋樑與對數可分離 Q–F–G–PSR 系統方程式於 \texttt{GOP=3} 驗證成立}：透過 $(1-Q)/Q = D(k_I)/D_0$、顯式 $G$ 展開項 $[1+(G-1)\eta_P]/G$（$R^2=0.9982$–$0.9993$）、幀率彈性 $\delta_3=0.8520$ 與純通道冪律 $\text{PSR}^{1.2351}$（$R^2=0.9821$），使四項對數獨立分離之 \textbf{Q–F–G–PSR} 主方程式在編碼參數零重擬合、通道指數留一交叉驗證下預測 \texttt{GOP=3} 全 57 筆跨模式回放模擬點（$R^2 = 0.9900$，各模式內 $0.794$–$0.974$；含實際排程上限達 $R^2 = 0.9977$；11/29 跨場域盲測 12/06 達 $R^2 = 0.9902$），並僅以獨立校準參數即以 $\text{RMSE}_F = 0.104\text{ fps}$ 重現無損等頻寬三模式控制律。
 \end{itemize}
 
 % ==============================================================================
@@ -1281,15 +1284,19 @@
     \item Wang, X., Xie, L., Dong, C., \& Shan, Y. (2021). Real-ESRGAN: Training real-world blind super-resolution with pure synthetic data. In \textit{Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)} (pp. 1905–1914).
     \item Huang, Z., Zhang, T., Heng, W., Shi, B., \& Zhou, S. (2022). Real-time intermediate flow estimation for video frame interpolation. In \textit{Proceedings of the European Conference on Computer Vision (ECCV)} (pp. 624–642).
     \item Wang, A., Chen, H., Liu, L., Chen, K., Lin, Z., Han, J., \& Ding, G. (2024). YOLOv10: Real-time end-to-end object detection. \textit{arXiv preprint arXiv:2405.14458}.
-    \item Lin, C., Zhang, S., You, S., Liu, X., \& Zhu, Z. (2021). Real-time foreground object segmentation networks using long and short skip connections. \textit{Information Sciences}, 562, 292–306.
+    \item Lin, C., Zhang, S., You, S., Liu, X., \& Zhu, Z. (2021). Real-time foreground object segmentation networks using long and short skip connections. \textit{Information Sciences}, 571, 543–559.
     \item Alliance for Open Media. (2019). \textit{AV1 Image File Format (AVIF)} (Version 1.0.0). AOMedia.
     \item Dworkin, M. (2007). \textit{Recommendation for block cipher modes of operation: Galois/Counter Mode (GCM) and GMAC} (NIST Special Publication 800-38D). National Institute of Standards and Technology.
-    \item Wang, H., Zhang, L., \& Li, X. (2021). Yagi-Uda antenna optimization using the theory of characteristic modes. \textit{ResearchGate}.
-    \item Al-Sabbagh, H. M., \& Al-Sabbagh, A. M. (2020). Compact super-directive Yagi-Uda antenna based on parabolic-shaped reflector for wireless communications. \textit{ResearchGate}.
+    \item Balanis, C. A. (2016). \textit{Antenna theory: Analysis and design} (4th ed.). John Wiley \& Sons.
+    \item Ghanim, A. M., Hussein, M., Hemdan, R., \& Yahia, A. (2020). Compact super-directive Yagi-Uda antenna based on parabolic-shaped reflector for wireless communications. \textit{International Journal of Electronics and Device Physics}, 4(1). https://doi.org/10.35840/2631-5041/1706
     \item Qorvo, Inc. (2019). \textit{SPF5189Z: 50 MHz to 4000 MHz, low noise block LNA/PA datasheet} (Rev. C). Qorvo.
     \item Qorvo, Inc. (2021). \textit{QPL9547: 0.1 to 6.0 GHz ultra low noise amplifier datasheet} (Rev. B). Qorvo.
     \item Wang, Z., Bovik, A. C., Sheikh, H. R., \& Simoncelli, E. P. (2004). Image quality assessment: from error visibility to structural similarity. \textit{IEEE Transactions on Image Processing}, 13(4), 600–612.
     \item Mallat, S., \& Falzon, F. (1998). Analysis of low bit rate image transform coding. \textit{IEEE Transactions on Signal Processing}, 46(4), 1027–1042.
+    \item Sullivan, G. J., Ohm, J.-R., Han, W.-J., \& Wiegand, T. (2012). Overview of the High Efficiency Video Coding (HEVC) standard. \textit{IEEE Transactions on Circuits and Systems for Video Technology}, 22(12), 1649–1668.
+    \item Reed, I. S., \& Solomon, G. (1960). Polynomial codes over certain finite fields. \textit{Journal of the Society for Industrial and Applied Mathematics}, 8(2), 300–304.
+    \item Gilbert, E. N. (1960). Capacity of a burst-noise channel. \textit{Bell System Technical Journal}, 39(5), 1253–1265.
+    \item Horé, A., \& Ziou, D. (2010). Image quality metrics: PSNR vs. SSIM. In \textit{Proceedings of the 20th International Conference on Pattern Recognition (ICPR)} (pp. 2366–2369).
 \end{enumerate}
 
 \end{document}
