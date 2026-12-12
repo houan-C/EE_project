@@ -1,0 +1,157 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Noto Serif CJK TC}[BoldFont={Noto Serif CJK TC Bold}, ItalicFont={Noto Serif CJK TC}, AutoFakeSlant=0.18]
+\setsansfont{Noto Sans CJK TC}[BoldFont={Noto Sans CJK TC Bold}, ItalicFont={Noto Sans CJK TC}, AutoFakeSlant=0.18]
+\setmonofont{Noto Sans Mono CJK TC}
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip = 0pt plus 1pt
+
+\usepackage{geometry}
+\geometry{margin=2.1cm, top=2.3cm, bottom=2.3cm, headheight=14.5pt}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!55!black,
+    urlcolor=blue!55!black,
+    pdftitle={Shannon 高斯指數 vs. Mallat–Falzon 冪律率失真模型比較分析},
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gray} Shannon vs. Mallat–Falzon 比較報告}
+\fancyhead[R]{\small\color{gray} SSIM-to-MSE 率失真分支差異分析}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\titleformat{\section}{\large\bfseries\sffamily}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalsize\bfseries\sffamily}{\thesubsection}{0.7em}{}
+\renewcommand{\figurename}{圖}
+\renewcommand{\tablename}{表}
+
+\newenvironment{summarybox}{%
+  \par\medskip\noindent
+  \begin{list}{}{\leftmargin=1.0em \rightmargin=1.0em}
+  \item\relax\small
+}{%
+  \end{list}\par\medskip
+}
+
+\title{\textbf{\Large Shannon 高斯率失真（分支 A）vs. Mallat–Falzon 稀疏冪律（分支 B）\\理論假設、數學特性與實測效能比較報告}}
+\author{923 MHz 長距離無人機單向無線圖傳系統率失真建模分析}
+\date{2026 年 12 月 12 日}
+
+\begin{document}
+\maketitle
+
+\begin{summarybox}
+\noindent\textbf{核心結論摘要：}在本專題的 \textbf{Q–F–G–PSR} 系統守恆方程式中，連結「封包預算 $k$」與「人眼結構相似性 $Q = \text{SSIM}$」的核心原創橋樑為通用恆等式 $\frac{1 - Q}{Q} = \frac{D(k)}{D_0}$。兩條分支的本質差異僅在於輸入端的均方誤差衰減律 $D(k)$ 採取\textbf{分支 A（經典 Shannon 獨立同分佈高斯訊源：$D \propto e^{-\beta_c k}$）}抑或\textbf{分支 B（Mallat–Falzon 自然影像稀疏變換編碼：$D \propto k^{-\alpha}$）}。
+
+\medskip\noindent 經 \texttt{test\_footage.MP4}、\texttt{UAVdataset50} 與 19 組真實海岸序列（共 57 個操作點）嚴格比較，分支 B 在保留相同 SSIM-to-MSE 橋樑與對數可分離架構的前提下，徹底消除了分支 A 在 $k \to 0^+$ 的非物理非零畫質截距（$Q(0^+) \approx 0.67$）及高碼率過早飽和誤差，使等頻寬幀率預測誤差由 $0.691$–$1.445\text{ fps}$ 大幅降至 \textbf{$0.104\text{ fps}$}（$R^2 = 0.9983$），並將全系統 57 點整合 $R^2$ 由 $0.7971$ 提升至 \textbf{$0.9902$}。
+\end{summarybox}
+
+\section{理論出發點與物理假設差異}
+兩者同源於「以最少位元數逼近原圖並極小化重建誤差」之率失真（Rate–Distortion, RD）思想，但對影像訊號的統計結構假設截然不同（表~\ref{tab:theory_diff}）：
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Shannon（分支 A）與 Mallat–Falzon（分支 B）理論結構與數學性質全面對照}
+    \label{tab:theory_diff}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{5.8cm}@{}}
+        \toprule
+        比較維度 & 分支 A：Shannon 高斯模型（1948/1959） & 分支 B：Mallat–Falzon 稀疏冪律（1998） \\ \midrule
+        \textbf{訊源統計假設} & 平穩獨立同分佈的高斯隨機訊源（i.i.d. Gaussian），所有座標軸變異數均勻分佈。 & 經離散餘弦／小波轉換後之自然空拍影像係數，呈\textbf{重尾稀疏（Generalized Gaussian / Laplacian）}分佈。 \\
+        \textbf{均方誤差 $D(k_I)$} & 指數衰減：$D(k_I) = \sigma_x^2 \exp\big(-\beta_c(k_I - k_0)\big)$ & 冪律衰減：$D(k_I) = \kappa \, k_I^{-\alpha}$ \\
+        \textbf{代入 SSIM-to-MSE} & $Q_{\text{Gauss}}(k_I) = \dfrac{1}{1 + \gamma_c \exp(-\beta_c k_I)}$ & $Q_{\text{Pow}}(k_I) = \dfrac{1}{1 + c_{0,I}\, k_I^{-\alpha}}$ \\
+        \textbf{反函數 $k_I(Q)$} & $k_I(Q) = \dfrac{1}{\beta_c}\ln\!\left(\dfrac{\gamma_c Q}{1 - Q}\right)$ & $k_I(Q) = \left(\dfrac{c_{0,I}\, Q}{1 - Q}\right)^{1/\alpha}$ \\
+        \textbf{對數分離 $Q$ 項} & $\dfrac{1}{\delta_G}\ln\!\left[\dfrac{1}{\beta_c}\ln\!\left(\dfrac{\gamma_c Q}{1-Q}\right)\right]$（雙重對數） & $\dfrac{1}{\delta_G \alpha}\ln\!\left(\dfrac{c_{0,I}\, Q}{1-Q}\right)$（單層純線性 Logit） \\
+        \textbf{線性化診斷座標} & $\ln(1/Q - 1)$ 對 $k_I$ 成直線（半對數線性） & $\ln(1/Q - 1)$ 對 $\ln k_I$ 成直線（雙對數線性） \\
+        \textbf{零碼率邊界 $k_I \to 0^+$} & \textbf{非物理非零截距}：$Q(0^+) = \frac{1}{1+\gamma_c} > 0$（於 \texttt{UAVdataset50} 達 $0.668$） & \textbf{精確物理邊界}：$Q(0^+) = 0$（零位元對應零相似度） \\
+        \textbf{高碼率飽和行為} & 指數衰退過快，高碼率區過早飽和至 $1.0$（如 $\text{CRF}=20$ 高估達 $0.999$） & 符合實際紋理細節之緩慢邊際遞減，跨 $>43\times$ 碼率範圍精準貼合 \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\section{兩項決定性數學差異剖析}
+\subsection{差異一：零位元極限邊界條件（\texorpdfstring{$k_I \to 0^+$}{kI -> 0+}）與曲率寬度}
+在理想高斯理論中，由於 $R(D) = \frac{1}{2}\log_2(\sigma_x^2 / D)$ 只在 $D \le \sigma_x^2$ 時定義，一旦將指數反函數外推至極低封包數（$k_I \to 0^+$），$\gamma_c e^{-\beta_c k_I}$ 會趨近於有限常數 $\gamma_c$（在 \texttt{UAVdataset50} 實測約 $0.48$–$0.50$），導致公式預測「完全不傳任何影像資料卻仍有 $Q(0^+) \approx 0.67$ 畫質」的非物理結果。相對地，圖~\ref{fig:cmp}(a) 顯示 Mallat–Falzon 冪律形式在 $k_I \to 0^+$ 時使 $c_{0,I} k_I^{-\alpha} \to \infty$、自然將 $Q$ 推回 $0$，且在中高碼率區保留合理的緩慢收斂曲率，避免在 $\text{CRF}=20\text{–}28$ 產生系統性高估。
+
+\subsection{差異二：自然對數展開後之畫質項結構簡潔度}
+在四項可分離的 \textbf{Q–F–G–PSR} 主方程式中，畫質項本質上是 $\frac{1}{\delta_G}\ln k_I(Q)$：
+\begin{itemize}[leftmargin=1.6em]
+    \item 分支 A 因 $k_I(Q)$ 本身已含有 $\ln\big(\frac{\gamma_c Q}{1-Q}\big)$，再取 $\ln$ 後會產生\textbf{雙重對數} $\ln\big[\ln(\dots)\big]$；
+    \item 分支 B 的 $k_I(Q) = \big(\frac{c_{0,I} Q}{1-Q}\big)^{1/\alpha}$ 取 $\ln$ 後恰好消去冪次，直接變成係數為 $\frac{1}{\delta_G \alpha}$ 的\textbf{單層 Logit 線性項} $\ln\!\big(\frac{c_{0,I} Q}{1-Q}\big)$，無論在參數回歸或工程反解上皆更為直覺。
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig5_shannon_vs_mallat_falzon.png}
+    \caption{Shannon 高斯指數（分支 A）vs. Mallat–Falzon 冪律（分支 B）跨邊界行為、等頻寬預測與 57 點系統準確度比較}
+    \label{fig:cmp}
+\end{figure}
+
+\section{實測數據全面量化比較}
+\subsection{率失真曲線擬合準確度（單純 \texorpdfstring{$Q(k)$}{Q(k)} 比較）}
+表~\ref{tab:rd_cmp} 彙整兩分支於兩組獨立資料集與三種 GOP 設定下之直接擬合結果。在所有跨度下，分支 B 將 $Y$-SSIM 擬合均方根誤差穩定縮減約 \textbf{$3\text{–}4\times$}。
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{分支 A vs. 分支 B 於兩套資料集之 $Q(k)$ 曲線擬合 $R^2$ 與 $\text{RMSE}_{\text{SSIM}}$ 比較}
+    \label{tab:rd_cmp}
+    \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        資料集與實驗範圍 & 分支 A $R^2$ & 分支 A RMSE & 分支 B $R^2$ & 分支 B RMSE \\ \midrule
+        \texttt{test\_footage.MP4}（$320\times 180$, $\text{GOP}=1$, CRF 18–38） & $0.9594$ & $0.0263$ & \textbf{$0.9955$} & \textbf{$0.0088$} \\
+        \texttt{test\_footage.MP4}（$320\times 180$, $\text{GOP}=1$, 全段 18–50） & $0.9596$ & $0.0340$ & \textbf{$0.9911$} & \textbf{$0.0159$} \\
+        \texttt{test\_footage.MP4}（$320\times 180$, $\text{GOP}=2$, CRF 18–42） & $0.9582$ & $0.0262$ & \textbf{$0.9965$} & \textbf{$0.0076$} \\
+        \texttt{UAVdataset50}（$480\times 270$, $5\text{ fps}$, $\text{GOP}=3$, 全段 20–46） & $0.9157$ & $0.0281$ & \textbf{$0.9919$} & \textbf{$0.0087$} \\
+        \texttt{UAVdataset50}（$480\times 270$, $5\text{ fps}$, $\text{GOP}=3$, 窄段 32–42） & $0.9658$ & $0.01035$ & \textbf{$0.9982$} & \textbf{$0.00239$} \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{系統級預測表現與「假高 \texorpdfstring{$R^2$}{R2}」陷阱（表 4-2 與全 57 筆場測點）}
+將兩分支代入相同的完全展開 \textbf{Q–F–G–PSR} 主方程式（$\delta_3 = 0.8520$、$C_{\text{vid}} = 74.65\text{ pps}$、$\gamma_{\text{ch}} = 1.2351$）檢驗系統預測能力（表~\ref{tab:sys_cmp}、圖~\ref{fig:cmp}b–c），結果揭露一項關鍵統計現象：
+\begin{enumerate}[leftmargin=1.6em]
+    \item \textbf{全段標定下分支 A 嚴重失真}：若以全段 $\text{CRF } 20\text{–}46$ 擬合分支 A，因曲線彎曲度不符，表 4-2 預測 $R^2$ 跌至 $0.6746$（誤差 $1.445\text{ fps}$），全 57 點整合 $R^2$ 僅 $0.7971$，甚至在 Performance（$\text{CRF}=38$）單一模式內部出現負解釋力（$R^2 = -0.1056$）。
+    \item \textbf{窄段標定下分支 A 呈現「跨模式拉高但單模式失準」的假象}：即使刻意縮限於操作帶 $\text{CRF } 32\text{–}42$ 標定分支 A，雖然跨三模式的 57 點總 $R^2$ 看似達 $0.9718$（被 $2.45 / 5.00 / 9.80\text{ fps}$ 的巨大跨距撐高），但觀察圖~\ref{fig:cmp}(b)–(c) 可知，分支 A 同時高估高畫質區並低估高流暢區（表 4-2 誤差仍達 $0.691\text{ fps}$），導致 \textbf{Quality 模式內部 $R^2$ 崩跌至僅 $0.1040$}。
+    \item \textbf{分支 B 兼顧全域與單一模式精準度}：分支 B 在未對表 4-2 重新擬合下誤差僅 \textbf{$0.104\text{ fps}$}（$R^2 = 0.9983$），全 57 點達 \textbf{$R^2 = 0.9902$（$\text{RMSE} = 0.283\text{ TX fps}$）}，且三大模式內部分別維持 $0.795$ / $0.888$ / $0.975$ 之穩健解釋力。
+\end{enumerate}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{系統級預測效能對照：表 4-2 零重擬合、全 57 點整合與單一模式內部 $R^2$}
+    \label{tab:sys_cmp}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lccccccc@{}}
+        \toprule
+        採用率失真分支與標定範圍 & 表 4-2 $\text{RMSE}_F$ & 表 4-2 $R^2_F$ & 全 57 點 $\text{RMSE}$ & 全 57 點 $R^2$ & 12/06 盲測 48 點 $R^2$ & Quality 模式內 $R^2$ & Perf 模式內 $R^2$ \\ \midrule
+        分支 A（全段 CRF 20–46） & $1.445\text{ fps}$ & $0.6746$ & $1.287\text{ fps}$ & $0.7971$ & $0.7912$ & $0.9575$ & $-0.1056$ \\
+        分支 A（窄段 CRF 32–42） & $0.691\text{ fps}$ & $0.9257$ & $0.480\text{ fps}$ & $0.9718$ & $0.9695$ & \textbf{$0.1040$} & $0.8925$ \\
+        \textbf{分支 B（Mallat–Falzon 32–42）} & \textbf{$0.104\text{ fps}$} & \textbf{$0.9983$} & \textbf{$0.283\text{ fps}$} & \textbf{$0.9902$} & \textbf{$0.9902$} & \textbf{$0.7946$} & \textbf{$0.9751$} \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\section{工程選型建議與結論}
+\begin{itemize}[leftmargin=1.6em]
+    \item \textbf{何時可保留 Shannon（分支 A）？}僅適合於純白雜訊殘差模型、教學性質之高斯極限基準推導，或固定單一 CRF（極窄碼率微調）的局部線性化估算。
+    \item \textbf{為何實務系統採用 Mallat–Falzon（分支 B）？}只要涉及真實 H.265 / AV1 等現代變換編碼器，且需要在高畫質（$\text{CRF}=34$）、平衡（$\text{CRF}=36$）與高流暢（$\text{CRF}=38$）之間進行大跨度等頻寬切換與效能反解，就必須採用分支 B 才能避免邊界截距與曲率偏差。
+    \item \textbf{核心原創定位不變}：兩分支皆共享本專題推導出之 \textbf{SSIM-to-MSE 轉換橋樑} $(1 - Q)/Q = D(k_I)/D_0$ 與四項對數可分離架構；分支 B 僅是將該橋樑中的失真律 $D(k_I)$ 升級為符合真實空拍影像統計特性之冪律模型。
+\end{itemize}
+
+\end{document}

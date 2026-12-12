@@ -55,8 +55,10 @@ class TrtSRGeneric:
         self.ctx.set_tensor_address(self.engine.get_tensor_name(1), int(self.out.data_ptr()))
 
     def infer_gpu(self, lr_rgb: torch.Tensor) -> torch.Tensor:
-        self.inp.copy_(lr_rgb)
-        self.ctx.execute_async_v3(stream_handle=self.stream.cuda_stream)
+        self.stream.wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(self.stream):
+            self.inp.copy_(lr_rgb)
+            self.ctx.execute_async_v3(stream_handle=self.stream.cuda_stream)
         self.stream.synchronize()
         return self.out.clamp(0.0, 1.0).clone()
 
@@ -115,49 +117,53 @@ class TrtRifePad:
             self.imgs[:, :, :, self.w :].copy_(self.imgs[:, :, :, self.w - 1 : self.w])
 
     def infer_multi_gpu(self, f0: torch.Tensor, f1: torch.Tensor, timesteps: list[float]) -> list[torch.Tensor]:
-        self.stage_pair(f0, f1)
+        self.stream.wait_stream(torch.cuda.current_stream())
         outs = []
-        for ts in timesteps:
-            self.timestep.fill_(float(ts))
-            self.ctx.execute_async_v3(stream_handle=self.stream.cuda_stream)
-            self.stream.synchronize()
-            outs.append(self.out[:, :, : self.h, : self.w].clamp(0.0, 1.0).clone())
+        with torch.cuda.stream(self.stream):
+            self.stage_pair(f0, f1)
+            for ts in timesteps:
+                self.timestep.fill_(float(ts))
+                self.ctx.execute_async_v3(stream_handle=self.stream.cuda_stream)
+                outs.append(self.out[:, :, : self.h, : self.w].clamp(0.0, 1.0).clone())
+        self.stream.synchronize()
         return outs
 
     def infer_flow_and_warp_hr(self, f0_lr, f1_lr, f0_hr, f1_hr, timesteps: list[float]):
-        self.stage_pair(f0_lr, f1_lr)
+        self.stream.wait_stream(torch.cuda.current_stream())
         outs = []
         flow_s = 0.0
         warp_s = 0.0
-        for ts in timesteps:
-            t0 = time.perf_counter()
-            self.timestep.fill_(float(ts))
-            self.ctx.execute_async_v3(stream_handle=self.stream.cuda_stream)
-            self.stream.synchronize()
-            t1 = time.perf_counter()
-            flow_s += t1 - t0
+        with torch.cuda.stream(self.stream):
+            self.stage_pair(f0_lr, f1_lr)
+            for ts in timesteps:
+                t0 = time.perf_counter()
+                self.timestep.fill_(float(ts))
+                self.ctx.execute_async_v3(stream_handle=self.stream.cuda_stream)
+                self.stream.synchronize()
+                t1 = time.perf_counter()
+                flow_s += t1 - t0
 
-            fl_lr = self.flow[:, :, : self.h, : self.w]
-            mk_lr = torch.sigmoid(self.mask_logits[:, :, : self.h, : self.w])
-            fl_hr = F.interpolate(fl_lr, size=(self.hr_h, self.hr_w), mode="bilinear", align_corners=False) * 4.0
-            mk_hr = F.interpolate(mk_lr, size=(self.hr_h, self.hr_w), mode="bilinear", align_corners=False)
+                fl_lr = self.flow[:, :, : self.h, : self.w]
+                mk_lr = torch.sigmoid(self.mask_logits[:, :, : self.h, : self.w])
+                fl_hr = F.interpolate(fl_lr, size=(self.hr_h, self.hr_w), mode="bilinear", align_corners=False) * 4.0
+                mk_hr = F.interpolate(mk_lr, size=(self.hr_h, self.hr_w), mode="bilinear", align_corners=False)
 
-            g0 = torch.cat(
-                [self.hr_grid[:, 0:1] + fl_hr[:, 0:1] / self.norm_x, self.hr_grid[:, 1:2] + fl_hr[:, 1:2] / self.norm_y],
-                dim=1,
-            ).permute(0, 2, 3, 1)
-            g1 = torch.cat(
-                [self.hr_grid[:, 0:1] + fl_hr[:, 2:3] / self.norm_x, self.hr_grid[:, 1:2] + fl_hr[:, 3:4] / self.norm_y],
-                dim=1,
-            ).permute(0, 2, 3, 1)
+                g0 = torch.cat(
+                    [self.hr_grid[:, 0:1] + fl_hr[:, 0:1] / self.norm_x, self.hr_grid[:, 1:2] + fl_hr[:, 1:2] / self.norm_y],
+                    dim=1,
+                ).permute(0, 2, 3, 1)
+                g1 = torch.cat(
+                    [self.hr_grid[:, 0:1] + fl_hr[:, 2:3] / self.norm_x, self.hr_grid[:, 1:2] + fl_hr[:, 3:4] / self.norm_y],
+                    dim=1,
+                ).permute(0, 2, 3, 1)
 
-            w0 = F.grid_sample(f0_hr, g0, mode="bilinear", padding_mode="border", align_corners=True)
-            w1 = F.grid_sample(f1_hr, g1, mode="bilinear", padding_mode="border", align_corners=True)
-            out = (w0 * mk_hr + w1 * (1.0 - mk_hr)).clamp(0.0, 1.0)
-            torch.cuda.synchronize()
-            t2 = time.perf_counter()
-            warp_s += t2 - t1
-            outs.append(out)
+                w0 = F.grid_sample(f0_hr, g0, mode="bilinear", padding_mode="border", align_corners=True)
+                w1 = F.grid_sample(f1_hr, g1, mode="bilinear", padding_mode="border", align_corners=True)
+                out = (w0 * mk_hr + w1 * (1.0 - mk_hr)).clamp(0.0, 1.0)
+                self.stream.synchronize()
+                t2 = time.perf_counter()
+                warp_s += t2 - t1
+                outs.append(out)
         return outs, flow_s, warp_s
 
 

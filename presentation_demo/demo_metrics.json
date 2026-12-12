@@ -1,0 +1,39 @@
+{
+  "qfd": {
+    "keyframes": 51,
+    "y_ssim": 0.8393007193637323,
+    "avg_bytes": 3819.0392156862745
+  },
+  "uav30_v1_vs_final": {
+    "clip": "UAVdataset50/30.mp4",
+    "seed": 208,
+    "realized_psr_pct": 75.35,
+    "burst_L": 4.31,
+    "webp_q": 19,
+    "webp_y_ssim": 0.8557,
+    "webp_avg_k": 19.6,
+    "webp_sent_frames": 114,
+    "webp_ok_frames": 19,
+    "webp_eff_fps": 0.95,
+    "h265_y_ssim": 0.8562,
+    "h265_avg_k_per_gop": 31.0,
+    "h265_avg_r_per_gop": 36.0,
+    "h265_sent_gops": 32,
+    "h265_ok_gops": 32,
+    "h265_eff_fps": 4.8
+  },
+  "uav40_nofec_vs_fec": {
+    "clip": "UAVdataset50/40.mp4",
+    "seed": 2024,
+    "realized_psr_pct": 70.27,
+    "burst_L": 4.31,
+    "h265_y_ssim": 0.8746,
+    "avg_k_per_gop": 30.8,
+    "fec_avg_r_per_gop": 36.2,
+    "sent_gops": 32,
+    "nofec_ok_gops": 1,
+    "nofec_eff_fps": 0.15,
+    "fec_ok_gops": 31,
+    "fec_eff_fps": 4.65
+  }
+}
