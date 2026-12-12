@@ -85,10 +85,10 @@ $$
 
 ### 3.2 顯式群組長度展開（<i>G</i> 對 <i>k</i><sub>I</sub> 與 <i>k</i><sub>P</sub> 的物理結構）
 
-當採用差分壓縮群組 GOP = <i>G</i> 時，每個最小獨立解碼單元包含 1 張幀內編碼關鍵幀（I 幀，大小 <i>k</i><sub>I</sub>）與 (<i>G</i> − 1) 張前向預測幀（P 幀，平均大小為基準幀內之固定比例 <i>η</i><sub>P</sub> = <i>k</i><sub>P</sub> / <i>k</i><sub>I</sub> ∈ (0, 1)）。因此於參考採樣幀率 <i>F</i><sub>ref</sub>（例如本系統預設 5 fps）下，平均每幀資料封包需求嚴格展開為：
+當採用差分壓縮群組 GOP = <i>G</i> 時，每個最小獨立解碼單元包含 1 張幀內編碼關鍵幀（I 幀，大小 <i>k</i><sub>I</sub>）與 (<i>G</i> − 1) 張前向預測幀（P 幀，平均大小為基準幀內之固定比例 <i>η</i><sub>P</sub> = <i>k</i><sub>P</sub> / <i>k</i><sub>I</sub> ∈ (0, 1)）。平均每幀資料封包需求嚴格展開為：
 
 $$
-\bar{k}(Q, G; F_{\text{ref}}) = \frac{k_I(Q) + (G - 1)\,\eta_P\, k_I(Q)}{G}
+\bar{k}(Q, G) = \frac{k_I(Q) + (G - 1)\,\eta_P\, k_I(Q)}{G}
 = \left(\frac{1 + (G - 1)\,\eta_P}{G}\right) \cdot \left(\frac{c_{0,I}\, Q}{1 - Q}\right)^{1/\alpha}
 $$
 
@@ -96,11 +96,11 @@ $$
 
 ### 3.3 為何幀率項必須引入群組彈性指數 <i>δ</i><sub>G</sub>？
 
-在 All-Intra（<i>G</i> = 1）下，每一幀完全獨立壓縮，增加一倍 TX 幀率 <i>F</i><sub>tx</sub> 即嚴格增加一倍資料量（總封包率 ∝ <i>F</i><sub>tx</sub><sup>1.00</sup>）。然而於差分壓縮（<i>G</i> ≥ 2）下，提高 <i>F</i><sub>tx</sub> 會縮短相鄰影格之時間間隔 Δ<i>t</i> = 1/<i>F</i><sub>tx</sub>、提升時域相關性並縮小 P 幀運動殘差，使相同畫質 <i>Q</i> 下之平均每幀包數微幅下降。據此，將編碼器輸出純視訊封包率 <i>R</i><sub>vid</sub> 展開為對參考幀率 <i>F</i><sub>ref</sub> 之冪次彈性縮放：
+在 All-Intra（<i>G</i> = 1）下，每一幀完全獨立壓縮，增加一倍 TX 幀率 <i>F</i><sub>tx</sub> 即嚴格增加一倍資料量（總封包率 ∝ <i>F</i><sub>tx</sub><sup>1.00</sup>）。然而於差分壓縮（<i>G</i> ≥ 2）下，提高 <i>F</i><sub>tx</sub> 會縮短相鄰影格之時間間隔 Δ<i>t</i> = 1/<i>F</i><sub>tx</sub>、提升時域相關性並縮小 P 幀運動殘差，使相同畫質 <i>Q</i> 下之平均每幀包數微幅下降。據此，以 1 fps 為無因次基準（將標定幀率縮放因子併入 <i>c</i><sub>0,I</sub>），編碼器輸出純視訊封包率 <i>R</i><sub>vid</sub> 對幀率之冪次彈性縮放寫為：
 
 $$
 R_{\text{vid}}(Q, F_{\text{tx}}, G)
-= F_{\text{ref}} \left(\frac{F_{\text{tx}}}{F_{\text{ref}}}\right)^{\!\delta_G}
+= F_{\text{tx}}^{\,\delta_G}
   \left(\frac{1 + (G - 1)\,\eta_P}{G}\right)
   \left(\frac{c_{0,I}\, Q}{1 - Q}\right)^{1/\alpha}
 $$
@@ -125,35 +125,34 @@ $$
 
 ### 4.2 完整顯式守恆方程式及其對數四項完全分離形式
 
-將 <i>F</i><sub>tx</sub> = <i>F</i><sub>eff</sub> · PSR<sup>−γ<sub>ch</sub></sup> 與 (1 + ρ) <i>R</i><sub>vid</sub> = <i>C</i><sub>pkts</sub> 代入編碼輸出公式，立即得到 **不含黑盒 <i>k</i>(<i>Q</i>, <i>G</i>)、不含未定距離常數** 之完全顯式乘積守恆式：
+將 <i>F</i><sub>tx</sub> = <i>F</i><sub>eff</sub> · PSR<sup>−γ<sub>ch</sub></sup> 與 (1 + ρ) <i>R</i><sub>vid</sub> = <i>C</i><sub>pkts</sub> 代入編碼輸出公式，立即得到 **不含黑盒 <i>k</i>(<i>Q</i>, <i>G</i>)、不含未定距離常數、且無任何嵌套輔助常數** 之完全顯式乘積守恆式：
 
 $$
-F_{\text{ref}} \cdot
-\left(\frac{F_{\text{eff}}}{F_{\text{ref}}\,\text{PSR}^{\,\gamma_{\text{ch}}}}\right)^{\!\delta_G}
+\left(\frac{F_{\text{eff}}}{\text{PSR}^{\,\gamma_{\text{ch}}}}\right)^{\!\delta_G}
 \cdot \left(\frac{1 + (G - 1)\,\eta_P}{G}\right)
 \cdot \left(\frac{c_{0,I}\, Q}{1 - Q}\right)^{1/\alpha}
-\cdot (1 + \rho) = C_{\text{pkts}}
+= \frac{C_{\text{pkts}}}{1 + \rho}
 $$
 
-兩邊取自然對數 ln 並整理為獨立物理項，即得 **四項完全分離之對數守恆主方程式**：
+兩邊取自然對數 ln 並整理為獨立物理項，即得 **四項完全分離之對數守恆主方程式**（右端直接保持為純粹的有效通道容量常數 ln[<i>C</i><sub>pkts</sub> / (1 + <i>ρ</i>)]）：
 
 $$
-\underbrace{\ln F_{\text{eff}}}_{\text{1. 幀率項 }(F)}
+\underbrace{\delta_G \ln F_{\text{eff}}}_{\text{1. 幀率項 }(F)}
 \;+\;
-\underbrace{\frac{1}{\delta_G}\ln\!\left(\frac{1 + (G - 1)\,\eta_P}{G}\right)}_{\text{2. 群組架構項 }(G)}
+\underbrace{\ln\!\left(\frac{1 + (G - 1)\,\eta_P}{G}\right)}_{\text{2. 群組架構項 }(G)}
 \;+\;
-\underbrace{\frac{1}{\delta_G\,\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)}_{\text{3. 畫質編碼項 }(Q)}
+\underbrace{\frac{1}{\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)}_{\text{3. 畫質編碼項 }(Q)}
 \;+\;
-\underbrace{\gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)}_{\text{4. 純通道衰減項 }(\text{PSR})}
+\underbrace{\delta_G\,\gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)}_{\text{4. 純通道衰減項 }(\text{PSR})}
 \;=\;
-\ln\!\left[F_{\text{ref}}\left(\frac{C_{\text{pkts}}}{F_{\text{ref}}(1+\rho)}\right)^{\!1/\delta_G}\right]
+\ln\!\left(\frac{C_{\text{pkts}}}{1 + \rho}\right)
 $$
 
-若選用原本之高斯率失真分支 A，僅需將第 3 項替換為 (1 / <i>δ</i><sub>G</sub>) ln[(1 / <i>β</i><sub>c</sub>) ln(<i>γ</i><sub>c</sub> <i>Q</i> / (1 − <i>Q</i>))]，其餘三項結構完全不變。
+若選用原本之高斯率失真分支 A，僅需將第 3 項替換為 ln[(1 / <i>β</i><sub>c</sub>) ln(<i>γ</i><sub>c</sub> <i>Q</i> / (1 − <i>Q</i>))]，其餘三項結構完全不變。
 
 ### 4.3 特例檢查與系統設計意義
 
-1. **All-Intra 單幀極限（<i>G</i> = 1）**：代入 <i>G</i> = 1 與 <i>δ</i><sub>1</sub> = 1，第 2 項 ln(1) = 0 消滅且 <i>F</i><sub>ref</sub> 完全消去，主方程式退回極簡三項守恆律：
+1. **All-Intra 單幀極限（<i>G</i> = 1）**：代入 <i>G</i> = 1 與 <i>δ</i><sub>1</sub> = 1，第 2 項 ln(1) = 0 消滅，主方程式直接退回極簡三項守恆律：
 
 $$
 \ln F_{\text{eff}}
@@ -166,10 +165,10 @@ $$
 
 $$
 F_{\text{tx}}(Q, G)
-= F_{\text{ref}}\left[\frac{C_{\text{pkts}}}{F_{\text{ref}}(1+\rho)} \cdot \frac{G}{1+(G-1)\eta_P} \cdot \left(\frac{1-Q}{c_{0,I}\, Q}\right)^{1/\alpha}\right]^{\!1/\delta_G}
+= \left[\frac{C_{\text{pkts}}}{1+\rho} \cdot \frac{G}{1+(G-1)\eta_P} \cdot \left(\frac{1-Q}{c_{0,I}\, Q}\right)^{1/\alpha}\right]^{\!1/\delta_G}
 $$
 
-3. **任務臨界通道門檻 PSR<sub>min</sub>**：當要求有效幀率維持率達 <i>ζ</i> = <i>F</i><sub>eff</sub> / <i>F</i><sub>tx</sub> 時，第 1–3 項相抵後直接給出與畫質・模式無關的通用臨界門檻：
+3. **任務臨界通道門檻 PSR<sub>min</sub>**：當要求有效幀率維持率達 <i>ζ</i> = <i>F</i><sub>eff</sub> / <i>F</i><sub>tx</sub> 時，第 2–3 項相抵後直接給出與畫質・模式無關的通用臨界門檻：
 
 $$
 \text{PSR}_{\min}(\zeta) = \zeta^{\,1/\gamma_{\text{ch}}}

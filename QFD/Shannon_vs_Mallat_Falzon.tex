@@ -77,7 +77,7 @@
         \textbf{均方誤差 $D(k_I)$} & 指數衰減：$D(k_I) = \sigma_x^2 \exp\big(-\beta_c(k_I - k_0)\big)$ & 冪律衰減：$D(k_I) = \kappa \, k_I^{-\alpha}$ \\
         \textbf{代入 SSIM-to-MSE} & $Q_{\text{Gauss}}(k_I) = \dfrac{1}{1 + \gamma_c \exp(-\beta_c k_I)}$ & $Q_{\text{Pow}}(k_I) = \dfrac{1}{1 + c_{0,I}\, k_I^{-\alpha}}$ \\
         \textbf{反函數 $k_I(Q)$} & $k_I(Q) = \dfrac{1}{\beta_c}\ln\!\left(\dfrac{\gamma_c Q}{1 - Q}\right)$ & $k_I(Q) = \left(\dfrac{c_{0,I}\, Q}{1 - Q}\right)^{1/\alpha}$ \\
-        \textbf{對數分離 $Q$ 項} & $\dfrac{1}{\delta_G}\ln\!\left[\dfrac{1}{\beta_c}\ln\!\left(\dfrac{\gamma_c Q}{1-Q}\right)\right]$（雙重對數） & $\dfrac{1}{\delta_G \alpha}\ln\!\left(\dfrac{c_{0,I}\, Q}{1-Q}\right)$（單層純線性 Logit） \\
+        \textbf{對數分離 $Q$ 項} & $\ln\!\left[\dfrac{1}{\beta_c}\ln\!\left(\dfrac{\gamma_c Q}{1-Q}\right)\right]$（雙重對數） & $\dfrac{1}{\alpha}\ln\!\left(\dfrac{c_{0,I}\, Q}{1-Q}\right)$（單層純線性 Logit） \\
         \textbf{線性化診斷座標} & $\ln(1/Q - 1)$ 對 $k_I$ 成直線（半對數線性） & $\ln(1/Q - 1)$ 對 $\ln k_I$ 成直線（雙對數線性） \\
         \textbf{零碼率邊界 $k_I \to 0^+$} & \textbf{非物理非零截距}：$Q(0^+) = \frac{1}{1+\gamma_c} > 0$（於 \texttt{UAVdataset50} 達 $0.668$） & \textbf{精確物理邊界}：$Q(0^+) = 0$（零位元對應零相似度） \\
         \textbf{高碼率飽和行為} & 指數衰退過快，高碼率區過早飽和至 $1.0$（如 $\text{CRF}=20$ 高估達 $0.999$） & 符合實際紋理細節之緩慢邊際遞減，跨 $>43\times$ 碼率範圍精準貼合 \\ \bottomrule
@@ -90,10 +90,10 @@
 在理想高斯理論中，由於 $R(D) = \frac{1}{2}\log_2(\sigma_x^2 / D)$ 只在 $D \le \sigma_x^2$ 時定義，一旦將指數反函數外推至極低封包數（$k_I \to 0^+$），$\gamma_c e^{-\beta_c k_I}$ 會趨近於有限常數 $\gamma_c$（在 \texttt{UAVdataset50} 實測約 $0.48$–$0.50$），導致公式預測「完全不傳任何影像資料卻仍有 $Q(0^+) \approx 0.67$ 畫質」的非物理結果。相對地，圖~\ref{fig:cmp}(a) 顯示 Mallat–Falzon 冪律形式在 $k_I \to 0^+$ 時使 $c_{0,I} k_I^{-\alpha} \to \infty$、自然將 $Q$ 推回 $0$，且在中高碼率區保留合理的緩慢收斂曲率，避免在 $\text{CRF}=20\text{–}28$ 產生系統性高估。
 
 \subsection{差異二：自然對數展開後之畫質項結構簡潔度}
-在四項可分離的 \textbf{Q–F–G–PSR} 主方程式中，畫質項本質上是 $\frac{1}{\delta_G}\ln k_I(Q)$：
+在四項可分離的 \textbf{Q–F–G–PSR} 主方程式中，畫質項本質上是 $\ln k_I(Q)$：
 \begin{itemize}[leftmargin=1.6em]
     \item 分支 A 因 $k_I(Q)$ 本身已含有 $\ln\big(\frac{\gamma_c Q}{1-Q}\big)$，再取 $\ln$ 後會產生\textbf{雙重對數} $\ln\big[\ln(\dots)\big]$；
-    \item 分支 B 的 $k_I(Q) = \big(\frac{c_{0,I} Q}{1-Q}\big)^{1/\alpha}$ 取 $\ln$ 後恰好消去冪次，直接變成係數為 $\frac{1}{\delta_G \alpha}$ 的\textbf{單層 Logit 線性項} $\ln\!\big(\frac{c_{0,I} Q}{1-Q}\big)$，無論在參數回歸或工程反解上皆更為直覺。
+    \item 分支 B 的 $k_I(Q) = \big(\frac{c_{0,I} Q}{1-Q}\big)^{1/\alpha}$ 取 $\ln$ 後恰好消去冪次，直接變成係數為 $\frac{1}{\alpha}$ 的\textbf{單層 Logit 線性項} $\ln\!\big(\frac{c_{0,I} Q}{1-Q}\big)$，無論在參數回歸或工程反解上皆更為直覺。
 \end{itemize}
 
 \begin{figure}[H]

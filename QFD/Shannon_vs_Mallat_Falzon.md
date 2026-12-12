@@ -17,7 +17,7 @@
 | **均方誤差 <i>D</i>(<i>k</i><sub>I</sub>)** | 指數衰減：<i>D</i>(<i>k</i><sub>I</sub>) = σ<sub>x</sub><sup>2</sup> exp(−<i>β</i><sub>c</sub>(<i>k</i><sub>I</sub> − <i>k</i><sub>0</sub>)) | 冪律衰減：<i>D</i>(<i>k</i><sub>I</sub>) = <i>κ</i> · <i>k</i><sub>I</sub><sup>−<i>α</i></sup> |
 | **代入 SSIM-to-MSE** | <i>Q</i><sub>Gauss</sub>(<i>k</i><sub>I</sub>) = 1 / [1 + <i>γ</i><sub>c</sub> exp(−<i>β</i><sub>c</sub><i>k</i><sub>I</sub>)] | <i>Q</i><sub>Pow</sub>(<i>k</i><sub>I</sub>) = 1 / (1 + <i>c</i><sub>0,I</sub> <i>k</i><sub>I</sub><sup>−<i>α</i></sup>) |
 | **反函數 <i>k</i><sub>I</sub>(<i>Q</i>)** | <i>k</i><sub>I</sub>(<i>Q</i>) = (1 / <i>β</i><sub>c</sub>) ln(<i>γ</i><sub>c</sub><i>Q</i> / (1 − <i>Q</i>)) | <i>k</i><sub>I</sub>(<i>Q</i>) = [<i>c</i><sub>0,I</sub> <i>Q</i> / (1 − <i>Q</i>)]<sup>1/<i>α</i></sup> |
-| **對數分離 <i>Q</i> 項** | (1 / <i>δ</i><sub>G</sub>) ln[(1 / <i>β</i><sub>c</sub>) ln(<i>γ</i><sub>c</sub><i>Q</i> / (1 − <i>Q</i>))]（雙重對數） | [1 / (<i>δ</i><sub>G</sub> <i>α</i>)] ln(<i>c</i><sub>0,I</sub> <i>Q</i> / (1 − <i>Q</i>))（單層純線性 Logit） |
+| **對數分離 <i>Q</i> 項** | ln[(1 / <i>β</i><sub>c</sub>) ln(<i>γ</i><sub>c</sub><i>Q</i> / (1 − <i>Q</i>))]（雙重對數） | (1 / <i>α</i>) ln(<i>c</i><sub>0,I</sub> <i>Q</i> / (1 − <i>Q</i>))（單層純線性 Logit） |
 | **線性化診斷座標** | ln(1/<i>Q</i> − 1) 對 <i>k</i><sub>I</sub> 成直線（半對數線性） | ln(1/<i>Q</i> − 1) 對 ln <i>k</i><sub>I</sub> 成直線（雙對數線性） |
 | **零碼率邊界 <i>k</i><sub>I</sub> → 0<sup>+</sup>** | **非物理非零截距**：<i>Q</i>(0<sup>+</sup>) = 1/(1 + <i>γ</i><sub>c</sub>) > 0（`UAVdataset50` 達 0.668） | **精確物理邊界**：<i>Q</i>(0<sup>+</sup>) = 0（零位元對應零相似度） |
 | **高碼率飽和行為** | 指數衰退過快，高碼率區過早飽和至 1.0（如 CRF=20 高估達 0.999） | 符合實際紋理細節之緩慢邊際遞減，跨 >43× 碼率範圍精準貼合 |
@@ -32,9 +32,9 @@
 
 ### 2.2 差異二：自然對數展開後之畫質項結構簡潔度
 
-在四項可分離的 **Q–F–G–PSR** 主方程式中，畫質項本質上是 (1 / <i>δ</i><sub>G</sub>) ln <i>k</i><sub>I</sub>(<i>Q</i>)：
+在四項可分離的 **Q–F–G–PSR** 主方程式中，畫質項本質上是 ln <i>k</i><sub>I</sub>(<i>Q</i>)：
 - **分支 A** 因 <i>k</i><sub>I</sub>(<i>Q</i>) 本身已含有 ln(<i>γ</i><sub>c</sub><i>Q</i> / (1 − <i>Q</i>))，再取 ln 後會產生 **雙重對數** ln[ln(…)]；
-- **分支 B** 的 <i>k</i><sub>I</sub>(<i>Q</i>) = [<i>c</i><sub>0,I</sub><i>Q</i> / (1 − <i>Q</i>)]<sup>1/<i>α</i></sup> 取 ln 後恰好消去冪次，直接變成係數為 1 / (<i>δ</i><sub>G</sub><i>α</i>) 的 **單層 Logit 線性項** ln(<i>c</i><sub>0,I</sub><i>Q</i> / (1 − <i>Q</i>))，無論在參數回歸或工程反解上皆更為直覺。
+- **分支 B** 的 <i>k</i><sub>I</sub>(<i>Q</i>) = [<i>c</i><sub>0,I</sub><i>Q</i> / (1 − <i>Q</i>)]<sup>1/<i>α</i></sup> 取 ln 後恰好消去冪次，直接變成係數為 1 / <i>α</i> 的 **單層 Logit 線性項** ln(<i>c</i><sub>0,I</sub><i>Q</i> / (1 − <i>Q</i>))，無論在參數回歸或工程反解上皆更為直覺。
 
 ![Shannon vs Mallat-Falzon 全面比較](figures/fig5_shannon_vs_mallat_falzon.png)
 

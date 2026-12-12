@@ -4,11 +4,11 @@
 > 本報告將原先依賴幾何距離 <i>D</i> 的 **Q–F–D** 架構重構為直接以封包成功率（PSR）為核心變數的系統守恆方程式，並將隱含的編碼資料需求 <i>k</i>(<i>Q</i>, <i>G</i>) 與差分幀率縮放特性 **完全顯式展開** 為畫質（<i>Q</i>）、編碼群組長度（<i>G</i>）與幀率彈性指數（<i>δ</i><sub>G</sub>），寫為 **取自然對數 ln 後四項完全分離** 的極簡解析主方程式：
 
 $$
-\ln F_{\text{eff}}
-+ \frac{1}{\delta_G}\ln\!\left(\frac{1 + (G - 1)\,\eta_P}{G}\right)
-+ \frac{1}{\delta_G\,\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)
-+ \gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)
-= \ln\!\left[F_{\text{ref}}\left(\frac{C_{\text{pkts}}}{F_{\text{ref}}(1+\rho)}\right)^{\!1/\delta_G}\right]
+\delta_G \ln F_{\text{eff}}
++ \ln\!\left(\frac{1 + (G - 1)\,\eta_P}{G}\right)
++ \frac{1}{\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)
++ \delta_G\,\gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)
+= \ln\!\left(\frac{C_{\text{pkts}}}{1 + \rho}\right)
 $$
 
 > 經橫跨 `test_footage.MP4`（320×180, GOP=1, 2）、`UAVdataset50`（50 部影片 480×270, GOP=1–30）及 **11/29 瑞芳（3 組）＋ 12/06 福隆（16 組）共 19 組實錄無線序列**（PSR 涵蓋 45.43%–99.92%）之端到端驗證，證實此完全展開的對數可分離架構兼具理論簡潔性與極高實測準確度：
@@ -37,32 +37,31 @@ $$
 完整推導見 [SSIM_2_MSE.md](SSIM_2_MSE.md)。將幾何距離 <i>D</i> 捨棄並將編碼需求 <i>k</i>(<i>Q</i>, <i>G</i>) 與幀率時間預測效應顯式展開後，系統守恆關係直接寫為乘積形式與對數可加形式：
 
 $$
-F_{\text{ref}} \cdot
-\left(\frac{F_{\text{eff}}}{F_{\text{ref}}\,\text{PSR}^{\,\gamma_{\text{ch}}}}\right)^{\!\delta_G}
+\left(\frac{F_{\text{eff}}}{\text{PSR}^{\,\gamma_{\text{ch}}}}\right)^{\!\delta_G}
 \cdot \left(\frac{1 + (G - 1)\,\eta_P}{G}\right)
 \cdot \left(\frac{c_{0,I}\, Q}{1 - Q}\right)^{1/\alpha}
-\cdot (1 + \rho) = C_{\text{pkts}}
+= \frac{C_{\text{pkts}}}{1 + \rho}
 $$
 
 $$
-\underbrace{\ln F_{\text{eff}}}_{\text{1. 幀率項 }(F)}
+\underbrace{\delta_G \ln F_{\text{eff}}}_{\text{1. 幀率項 }(F)}
 \;+\;
-\underbrace{\frac{1}{\delta_G}\ln\!\left(\frac{1 + (G - 1)\,\eta_P}{G}\right)}_{\text{2. 群組架構項 }(G)}
+\underbrace{\ln\!\left(\frac{1 + (G - 1)\,\eta_P}{G}\right)}_{\text{2. 群組架構項 }(G)}
 \;+\;
-\underbrace{\frac{1}{\delta_G\,\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)}_{\text{3. 畫質編碼項 }(Q)}
+\underbrace{\frac{1}{\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)}_{\text{3. 畫質編碼項 }(Q)}
 \;+\;
-\underbrace{\gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)}_{\text{4. 純通道衰減項 }(\text{PSR})}
+\underbrace{\delta_G\,\gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)}_{\text{4. 純通道衰減項 }(\text{PSR})}
 \;=\;
-\ln\!\left[F_{\text{ref}}\left(\frac{C_{\text{pkts}}}{F_{\text{ref}}(1+\rho)}\right)^{\!1/\delta_G}\right]
+\ln\!\left(\frac{C_{\text{pkts}}}{1 + \rho}\right)
 $$
 
-當 <i>G</i> = 1（All-Intra）時，<i>δ</i><sub>1</sub> = 1 且第 2 項為 ln(1) = 0，同時 <i>F</i><sub>ref</sub> 消去，主方程式直接還原為最單純的三項線性守恆式。
+當 <i>G</i> = 1（All-Intra）時，<i>δ</i><sub>1</sub> = 1 且第 2 項為 ln(1) = 0，主方程式直接還原為最單純的三項線性守恆式。
 
 ---
 
 ## 2. 驗證一：顯式 <i>Q</i> 項——SSIM-to-MSE 率失真定理跨集實證
 
-透過通用橋樑 (1 − <i>Q</i>)/<i>Q</i> = <i>D</i>(<i>k</i><sub>I</sub>)/<i>D</i><sub>0</sub>，比較理想高斯指數分支與推廣冪律分支 <i>Q</i><sub>Pow</sub>(<i>k</i>) = 1 / (1 + <i>c</i><sub>0</sub> <i>k</i><sup>−<i>α</i></sup>) 於 `test_footage.MP4` 與 `UAVdataset50` 之擬合與盲測誤差。其中於 `UAVdataset50` 操作頻寬段（CRF 32–42, 5 fps, GOP=3）擬合得 <i>c</i><sub>0</sub> = 1.1544、<i>α</i> = 0.6172（RMSE<sub>Q</sub> = 0.00239），搭配實測 <i>η</i><sub>P</sub> = 0.3181 即可反推出基準 All-Intra 常數 <i>c</i><sub>0,I</sub> = 1.6784。
+透過通用橋樑 (1 − <i>Q</i>)/<i>Q</i> = <i>D</i>(<i>k</i><sub>I</sub>)/<i>D</i><sub>0</sub>，比較理想高斯指數分支與推廣冪律分支 <i>Q</i><sub>Pow</sub>(<i>k</i>) = 1 / (1 + <i>c</i><sub>0</sub> <i>k</i><sup>−<i>α</i></sup>) 於 `test_footage.MP4` 與 `UAVdataset50` 之擬合與盲測誤差。其中於 `UAVdataset50` 操作頻寬段（CRF 32–42, 5 fps, GOP=3）擬合得 <i>c</i><sub>0</sub> = 1.1544、<i>α</i> = 0.6172（RMSE<sub>Q</sub> = 0.00239），搭配實測 <i>η</i><sub>P</sub> = 0.3181 與 <i>δ</i><sub>3</sub> = 0.8520 歸一至 1 fps 單位基準，即反推出基準 All-Intra 常數 <i>c</i><sub>0,I</sub> = 1.9443。
 
 | 資料集與設定（解析度 / GOP / CRF 範圍） | 樣本點數 | 冪律分支 <i>c</i><sub>0</sub> | 冪律指數 <i>α</i> | 冪律 RMSE<sub>SSIM</sub> | 冪律 <i>R</i><sup>2</sup> | 原高斯指數 RMSE<sub>SSIM</sub> |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -98,7 +97,7 @@ $$
 
 ### 4.1 跨 3 模式 × 19 實錄（57 筆操作點）與跨場域盲測
 
-將前述獨立標定的參數（<i>c</i><sub>0,I</sub> = 1.6784、<i>α</i> = 0.6172、<i>η</i><sub>P</sub> = 0.3181、<i>δ</i><sub>3</sub> = 0.8520、<i>C</i><sub>vid</sub> = 74.65 pps、<i>F</i><sub>ref</sub> = 5 fps）搭配純通道冪律 PSR<sup><i>γ</i><sub>ch</sub></sup>（全 19 組擬合 <i>γ</i><sub>ch</sub> = 1.2351；僅用 11/29 瑞芳 3 組序列擬合則得 <i>γ</i><sub>ch</sub> = 1.2899），直接代入對數分離式預測 Quality（CRF=34）、Balanced（CRF=36）與 Performance（CRF=38）於 19 組場測之有效幀率：
+將前述獨立標定的參數（<i>c</i><sub>0,I</sub> = 1.9443、<i>α</i> = 0.6172、<i>η</i><sub>P</sub> = 0.3181、<i>δ</i><sub>3</sub> = 0.8520、<i>C</i><sub>vid</sub> = <i>C</i><sub>pkts</sub> / (1 + <i>ρ</i>) = 74.65 pps）搭配純通道冪律 PSR<sup><i>γ</i><sub>ch</sub></sup>（全 19 組擬合 <i>γ</i><sub>ch</sub> = 1.2351；僅用 11/29 瑞芳 3 組序列擬合則得 <i>γ</i><sub>ch</sub> = 1.2899），直接代入對數分離式預測 Quality（CRF=34）、Balanced（CRF=36）與 Performance（CRF=38）於 19 組場測之有效幀率：
 
 | 驗證協議與測試範圍 | 理論預測 <i>F</i><sub>tx</sub> (fps) | 有效幀率 RMSE (TX fps) | 等效 RIFE 6× RMSE | 決定係數 <i>R</i><sup>2</sup> |
 | :--- | :---: | :---: | :---: | :---: |
@@ -142,7 +141,7 @@ $$
 
 ![對數分離 Q-F-G-PSR 方程式之工程設計律與臨界通道門檻](figures/fig4_qfpsr_operating_manifold.png)
 
-1. **無損端等頻寬模式設計律極精準成立（圖 4a）**：完全未對報告表 4-2 進行任何重新擬合，僅將獨立校準的四個展開參數（<i>c</i><sub>0,I</sub> = 1.6784、<i>α</i> = 0.6172、<i>η</i><sub>P</sub> = 0.3181、<i>δ</i><sub>3</sub> = 0.8520）與 <i>C</i><sub>vid</sub> = 74.65 pps 代入無損展開公式，預測表 4-2 從 CRF=33.30（2.00 fps）至 CRF=38.00（9.80 fps）全 8 點之幀率均方根誤差僅 **RMSE<sub>F</sub> = 0.104 fps**。
+1. **無損端等頻寬模式設計律極精準成立（圖 4a）**：完全未對報告表 4-2 進行任何重新擬合，僅將獨立校準的四個展開參數（<i>c</i><sub>0,I</sub> = 1.9443、<i>α</i> = 0.6172、<i>η</i><sub>P</sub> = 0.3181、<i>δ</i><sub>3</sub> = 0.8520）與 <i>C</i><sub>vid</sub> = 74.65 pps 代入無損展開公式，預測表 4-2 從 CRF=33.30（2.00 fps）至 CRF=38.00（9.80 fps）全 8 點之幀率均方根誤差僅 **RMSE<sub>F</sub> = 0.104 fps**。
 2. **三模式飽和 FEC 存活不變性與純 PSR 冪律（圖 4b）**：在定比例飽和冗餘（≈ 34%–35%）下，Quality、Balanced 與 Performance 全 57 筆操作點嚴密匯聚於同一條單參數曲線 PSR<sup>1.2351</sup>（<i>R</i><sup>2</sup> = 0.9821），從理論與實測雙重證明了單向系統切換畫質模式時不需重新調整 FEC 策略。
 3. **極簡臨界通道門檻 PSR<sub>min</sub>(<i>ζ</i>) = <i>ζ</i><sup>1/1.2351</sup>**：由圖 4(b) 可直接計算不同幀率維持率（相對於 29.3 RIFE fps 基準）所需之最低封包成功率：
    - **95% 維持（RIFE ≥ 27.8 fps）**：PSR<sub>min</sub> = **95.93%**

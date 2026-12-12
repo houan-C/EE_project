@@ -58,11 +58,11 @@
 \begin{summarybox}
 \noindent\textbf{摘要（Executive Summary）：}本報告將原先依賴幾何距離 $D$ 的 \textbf{Q–F–D} 架構重構為直接以封包成功率（$\text{PSR}$）為核心變數的系統守恆方程式，並將隱含的編碼資料需求 $k(Q, G)$ 與差分幀率縮放特性\textbf{完全顯式展開}為畫質（$Q$）、編碼群組長度（$G$）與幀率彈性指數（$\delta_G$），寫為\textbf{取自然對數 $\ln$ 後四項完全分離}的極簡解析主方程式：
 \[
-    \ln F_{\text{eff}}
-    + \frac{1}{\delta_G}\ln\!\left(\frac{1 + (G - 1)\,\eta_P}{G}\right)
-    + \frac{1}{\delta_G\,\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)
-    + \gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)
-    = \ln\!\left[F_{\text{ref}}\left(\frac{C_{\text{pkts}}}{F_{\text{ref}}(1+\rho)}\right)^{\!1/\delta_G}\right].
+    \delta_G \ln F_{\text{eff}}
+    + \ln\!\left(\frac{1 + (G - 1)\,\eta_P}{G}\right)
+    + \frac{1}{\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)
+    + \delta_G\,\gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)
+    = \ln\!\left(\frac{C_{\text{pkts}}}{1 + \rho}\right).
 \]
 經橫跨 \texttt{test\_footage.MP4}（$320\times 180$, $\text{GOP}=1, 2$）、\texttt{UAVdataset50}（50 部影片 $480\times 270$, $\text{GOP}=1\text{–}30$）及 \textbf{11/29 瑞芳（3 組）＋ 12/06 福隆（16 組）共 19 組實錄無線序列}（$\text{PSR}$ 涵蓋 $45.43\%$–$99.92\%$）之端到端驗證，證實此完全展開的對數可分離架構兼具理論簡潔性與極高實測準確度：
 \begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
@@ -99,27 +99,26 @@
 \subsection{完全展開之四項可分離 Q–F–G–PSR 系統主方程式}
 完整推導見 \texttt{SSIM\_2\_MSE.tex}。將幾何距離 $D$ 捨棄並將編碼需求 $k(Q, G)$ 與幀率時間預測效應顯式展開後，系統守恆關係直接寫為乘積形式與對數可加形式：
 \begin{equation}
-    F_{\text{ref}} \cdot
-    \left(\frac{F_{\text{eff}}}{F_{\text{ref}}\,\text{PSR}^{\,\gamma_{\text{ch}}}}\right)^{\!\delta_G}
+    \left(\frac{F_{\text{eff}}}{\text{PSR}^{\,\gamma_{\text{ch}}}}\right)^{\!\delta_G}
     \cdot \left(\frac{1 + (G - 1)\,\eta_P}{G}\right)
     \cdot \left(\frac{c_{0,I}\, Q}{1 - Q}\right)^{1/\alpha}
-    \cdot (1 + \rho) = C_{\text{pkts}},
+    = \frac{C_{\text{pkts}}}{1 + \rho},
 \end{equation}
 \begin{equation}
-    \underbrace{\ln F_{\text{eff}}}_{\text{1. 幀率項 }(F)}
+    \underbrace{\delta_G \ln F_{\text{eff}}}_{\text{1. 幀率項 }(F)}
     \;+\;
-    \underbrace{\frac{1}{\delta_G}\ln\!\left(\frac{1 + (G - 1)\,\eta_P}{G}\right)}_{\text{2. 群組架構項 }(G)}
+    \underbrace{\ln\!\left(\frac{1 + (G - 1)\,\eta_P}{G}\right)}_{\text{2. 群組架構項 }(G)}
     \;+\;
-    \underbrace{\frac{1}{\delta_G\,\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)}_{\text{3. 畫質編碼項 }(Q)}
+    \underbrace{\frac{1}{\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)}_{\text{3. 畫質編碼項 }(Q)}
     \;+\;
-    \underbrace{\gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)}_{\text{4. 純通道衰減項 }(\text{PSR})}
+    \underbrace{\delta_G\,\gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)}_{\text{4. 純通道衰減項 }(\text{PSR})}
     \;=\;
-    \ln\!\left[F_{\text{ref}}\left(\frac{C_{\text{pkts}}}{F_{\text{ref}}(1+\rho)}\right)^{\!1/\delta_G}\right].
+    \ln\!\left(\frac{C_{\text{pkts}}}{1 + \rho}\right).
 \end{equation}
-當 $G = 1$（All-Intra）時，$\delta_1 = 1$ 且第 2 項為 $\ln(1) = 0$，同時 $F_{\text{ref}}$ 消去，式 (2) 直接還原為最單純的三項線性守恆式：$\ln F_{\text{eff}} + \frac{1}{\alpha}\ln\frac{c_{0,I} Q}{1-Q} + \gamma_{\text{ch}}\ln\frac{1}{\text{PSR}} = \ln\frac{C_{\text{pkts}}}{1+\rho}$。
+當 $G = 1$（All-Intra）時，$\delta_1 = 1$ 且第 2 項為 $\ln(1) = 0$，式 (2) 直接還原為最單純的三項線性守恆式：$\ln F_{\text{eff}} + \frac{1}{\alpha}\ln\frac{c_{0,I} Q}{1-Q} + \gamma_{\text{ch}}\ln\frac{1}{\text{PSR}} = \ln\frac{C_{\text{pkts}}}{1+\rho}$。
 
 \section{驗證一：顯式 \texorpdfstring{$Q$}{Q} 項——SSIM-to-MSE 率失真定理跨集實證}
-透過通用橋樑 $(1 - Q)/Q = D(k_I)/D_0$，表~\ref{tab:rd_verify} 與圖~\ref{fig:rd_proof} 比較理想高斯指數分支與推廣冪律分支 $Q_{\text{Pow}}(k) = 1 / (1 + c_0 k^{-\alpha})$ 於 \texttt{test\_footage.MP4} 與 \texttt{UAVdataset50} 之擬合與盲測誤差。其中於 \texttt{UAVdataset50} 操作頻寬段（$\text{CRF } 32\text{–}42, 5\text{ fps}, \text{GOP}=3$）擬合得 $c_0 = 1.1544$、$\alpha = 0.6172$（$\text{RMSE}_Q = 0.00239$），搭配實測 $\eta_P = 0.3181$ 即可反推出基準 All-Intra 常數 $c_{0,I} = 1.6784$。
+透過通用橋樑 $(1 - Q)/Q = D(k_I)/D_0$，表~\ref{tab:rd_verify} 與圖~\ref{fig:rd_proof} 比較理想高斯指數分支與推廣冪律分支 $Q_{\text{Pow}}(k) = 1 / (1 + c_0 k^{-\alpha})$ 於 \texttt{test\_footage.MP4} 與 \texttt{UAVdataset50} 之擬合與盲測誤差。其中於 \texttt{UAVdataset50} 操作頻寬段（$\text{CRF } 32\text{–}42, 5\text{ fps}, \text{GOP}=3$）擬合得 $c_0 = 1.1544$、$\alpha = 0.6172$（$\text{RMSE}_Q = 0.00239$），搭配實測 $\eta_P = 0.3181$ 與 $\delta_3 = 0.8520$ 歸一至 $1\text{ fps}$ 單位基準，即反推出基準 All-Intra 常數 $c_{0,I} = 1.9443$。
 
 \begin{table}[H]
     \centering
@@ -198,7 +197,7 @@
 
 \section{驗證三：可分離 Q–F–G–PSR 主方程式於全 19 組序列之驗證}
 \subsection{跨 3 模式 × 19 實錄（57 筆操作點）與跨場域盲測}
-將前述獨立標定的參數（$c_{0,I}=1.6784$、$\alpha=0.6172$、$\eta_P=0.3181$、$\delta_3=0.8520$、$C_{\text{vid}}=74.65\text{ pps}$、$F_{\text{ref}}=5\text{ fps}$）搭配純通道冪律 $\text{PSR}^{\,\gamma_{\text{ch}}}$（全 19 組擬合 $\gamma_{\text{ch}} = 1.2351$；僅用 11/29 瑞芳 3 組序列擬合則得 $\gamma_{\text{ch}} = 1.2899$），直接代入式 (2) 預測 Quality（$\text{CRF}=34$）、Balanced（$\text{CRF}=36$）與 Performance（$\text{CRF}=38$）於 19 組場測之有效幀率（表~\ref{tab:qfpsr_metrics}、圖~\ref{fig:qfpsr_proof}）。
+將前述獨立標定的參數（$c_{0,I} = 1.9443$、$\alpha=0.6172$、$\eta_P=0.3181$、$\delta_3=0.8520$、$C_{\text{vid}} = C_{\text{pkts}}/(1+\rho) = 74.65\text{ pps}$）搭配純通道冪律 $\text{PSR}^{\,\gamma_{\text{ch}}}$（全 19 組擬合 $\gamma_{\text{ch}} = 1.2351$；僅用 11/29 瑞芳 3 組序列擬合則得 $\gamma_{\text{ch}} = 1.2899$），直接代入式 (2) 預測 Quality（$\text{CRF}=34$）、Balanced（$\text{CRF}=36$）與 Performance（$\text{CRF}=38$）於 19 組場測之有效幀率（表~\ref{tab:qfpsr_metrics}、圖~\ref{fig:qfpsr_proof}）。
 
 \begin{table}[H]
     \centering
@@ -270,7 +269,7 @@
 \end{figure}
 
 \begin{enumerate}[leftmargin=1.6em]
-    \item \textbf{無損端等頻寬模式設計律極精準成立（圖~\ref{fig:manifold}a）}：完全未對報告表 4-2 進行任何重新擬合，僅將獨立校準的四個展開參數（$c_{0,I}=1.6784$、$\alpha=0.6172$、$\eta_P=0.3181$、$\delta_3=0.8520$）與 $C_{\text{vid}} = 74.65\text{ pps}$ 代入無損展開公式，預測表 4-2 從 $\text{CRF}=33.30$（$2.00\text{ fps}$）至 $\text{CRF}=38.00$（$9.80\text{ fps}$）全 8 點之幀率均方根誤差僅 \textbf{$\text{RMSE}_F = 0.104\text{ fps}$}。
+    \item \textbf{無損端等頻寬模式設計律極精準成立（圖~\ref{fig:manifold}a）}：完全未對報告表 4-2 進行任何重新擬合，僅將獨立校準的四個展開參數（$c_{0,I} = 1.9443$、$\alpha=0.6172$、$\eta_P=0.3181$、$\delta_3=0.8520$）與 $C_{\text{vid}} = 74.65\text{ pps}$ 代入無損展開公式，預測表 4-2 從 $\text{CRF}=33.30$（$2.00\text{ fps}$）至 $\text{CRF}=38.00$（$9.80\text{ fps}$）全 8 點之幀率均方根誤差僅 \textbf{$\text{RMSE}_F = 0.104\text{ fps}$}。
     \item \textbf{三模式飽和 FEC 存活不變性與純 $\text{PSR}$ 冪律（圖~\ref{fig:manifold}b）}：在定比例飽和冗餘（$\approx 34\%$–$35\%$）下，Quality、Balanced 與 Performance 全 57 筆操作點嚴密匯聚於同一條單參數曲線 $\text{PSR}^{1.2351}$（$R^2 = 0.9821$），從理論與實測雙重證明了單向系統切換畫質模式時不需重新調整 FEC 策略。
     \item \textbf{極簡臨界通道門檻 $\text{PSR}_{\min}(\zeta) = \zeta^{1/1.2351}$}：由圖~\ref{fig:manifold}(b) 可直接計算不同幀率維持率（相對於 $29.3\text{ RIFE fps}$ 基準）所需之最低封包成功率：
     \begin{itemize}[leftmargin=1.5em]

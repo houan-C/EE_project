@@ -115,18 +115,18 @@
 壓縮編碼器所屬之特定常數（$c_{0,I}, \alpha$ 或 $\beta_c, \gamma_c$）全數集中於此純 $Q$ 函數內部，與通道及後續鏈路無關。
 
 \subsection{顯式群組長度展開（\texorpdfstring{$G$}{G} 對 \texorpdfstring{$k_I$}{kI} 與 \texorpdfstring{$k_P$}{kP} 的物理結構）}
-當採用差分壓縮群組 $\text{GOP} = G$ 時，每個最小獨立解碼單元包含 $1$ 張幀內編碼關鍵幀（I 幀，大小 $k_I$）與 $(G - 1)$ 張前向預測幀（P 幀，平均大小為基準幀內之固定比例 $\eta_P = k_P / k_I \in (0, 1)$）。因此於參考採樣幀率 $F_{\text{ref}}$（例如本系統預設 $5\text{ fps}$）下，平均每幀資料封包需求嚴格展開為：
+當採用差分壓縮群組 $\text{GOP} = G$ 時，每個最小獨立解碼單元包含 $1$ 張幀內編碼關鍵幀（I 幀，大小 $k_I$）與 $(G - 1)$ 張前向預測幀（P 幀，平均大小為基準幀內之固定比例 $\eta_P = k_P / k_I \in (0, 1)$）。平均每幀資料封包需求嚴格展開為：
 \begin{equation}
-    \bar{k}(Q, G; F_{\text{ref}}) = \frac{k_I(Q) + (G - 1)\,\eta_P\, k_I(Q)}{G}
+    \bar{k}(Q, G) = \frac{k_I(Q) + (G - 1)\,\eta_P\, k_I(Q)}{G}
     = \left(\frac{1 + (G - 1)\,\eta_P}{G}\right) \cdot \left(\frac{c_{0,I}\, Q}{1 - Q}\right)^{1/\alpha}.
 \end{equation}
 當 $G = 1$（All-Intra）時，括號項 $\frac{1 + (1-1)\eta_P}{1} = 1$ 自動消失，精確退回純幀內形式 $k_I(Q)$；在 \texttt{UAVdataset50} 跨 $G \in \{1, 2, 3, 5, 10, 30\}$ 等畫質實測中，式 (9) 僅憑單一物理常數 $\eta_P$ 即達到 $R^2 = 0.9982$–$0.9993$ 之極高擬合度。
 
 \subsection{為何幀率項必須引入群組彈性指數 \texorpdfstring{$\delta_G$}{delta\_G}？}
-在 All-Intra（$G = 1$）下，每一幀完全獨立壓縮，增加一倍 TX 幀率 $F_{\text{tx}}$ 即嚴格增加一倍資料量（總封包率 $\propto F_{\text{tx}}^{1.00}$）。然而於差分壓縮（$G \ge 2$）下，提高 $F_{\text{tx}}$ 會縮短相鄰影格之時間間隔 $\Delta t = 1/F_{\text{tx}}$、提升時域相關性並縮小 P 幀運動殘差，使相同畫質 $Q$ 下之平均每幀包數微幅下降。據此，將編碼器輸出純視訊封包率 $R_{\text{vid}}$ 展開為對參考幀率 $F_{\text{ref}}$ 之冪次彈性縮放：
+在 All-Intra（$G = 1$）下，每一幀完全獨立壓縮，增加一倍 TX 幀率 $F_{\text{tx}}$ 即嚴格增加一倍資料量（總封包率 $\propto F_{\text{tx}}^{1.00}$）。然而於差分壓縮（$G \ge 2$）下，提高 $F_{\text{tx}}$ 會縮短相鄰影格之時間間隔 $\Delta t = 1/F_{\text{tx}}$、提升時域相關性並縮小 P 幀運動殘差，使相同畫質 $Q$ 下之平均每幀包數微幅下降。據此，以 $1\text{ fps}$ 為無因次基準（將標定幀率縮放因子併入 $c_{0,I}$），編碼器輸出純視訊封包率 $R_{\text{vid}}$ 對幀率之冪次彈性縮放寫為：
 \begin{equation}
     R_{\text{vid}}(Q, F_{\text{tx}}, G)
-    = F_{\text{ref}} \left(\frac{F_{\text{tx}}}{F_{\text{ref}}}\right)^{\!\delta_G}
+    = F_{\text{tx}}^{\,\delta_G}
       \left(\frac{1 + (G - 1)\,\eta_P}{G}\right)
       \left(\frac{c_{0,I}\, Q}{1 - Q}\right)^{1/\alpha},
 \end{equation}
@@ -143,43 +143,42 @@
 其中 $\gamma_{\text{ch}} \ge 1$ 為有效通道突發懲罰指數（理想慢衰落開關極限為 $\gamma_{\text{ch}} = 1$；本系統全 19 組實測為 $\gamma_{\text{ch}} = 1.235$，$R^2 = 0.9821$）。\footnote{註：僅當系統完全關閉 FEC（$r=0$）時，群組內掉任一包即牽連後續 $G-1$ 幀，通道存活才無法脫離 $G$ 與 $k$ 而必須改用因果連乘 $p(1-\alpha_{\text{ch}})^{K_m - 1}$；但在本系統採用的飽和比例 FEC 架構下，式 (11) 完全成立。}
 
 \subsection{完整顯式守恆方程式及其對數四項完全分離形式}
-將 $F_{\text{tx}} = F_{\text{eff}}\,\text{PSR}^{-\gamma_{\text{ch}}}$ 與 $(1 + \rho)\, R_{\text{vid}} = C_{\text{pkts}}$ 代入式 (10)，立即得到\textbf{不含黑盒 $k(Q, G)$、不含未定距離常數}之完全顯式乘積守恆式：
+將 $F_{\text{tx}} = F_{\text{eff}}\,\text{PSR}^{-\gamma_{\text{ch}}}$ 與 $(1 + \rho)\, R_{\text{vid}} = C_{\text{pkts}}$ 代入式 (10)，立即得到\textbf{不含黑盒 $k(Q, G)$、不含未定距離常數、且無任何嵌套輔助常數}之完全顯式乘積守恆式：
 \begin{equation}
-    F_{\text{ref}} \cdot
-    \left(\frac{F_{\text{eff}}}{F_{\text{ref}}\,\text{PSR}^{\,\gamma_{\text{ch}}}}\right)^{\!\delta_G}
+    \left(\frac{F_{\text{eff}}}{\text{PSR}^{\,\gamma_{\text{ch}}}}\right)^{\!\delta_G}
     \cdot \left(\frac{1 + (G - 1)\,\eta_P}{G}\right)
     \cdot \left(\frac{c_{0,I}\, Q}{1 - Q}\right)^{1/\alpha}
-    \cdot (1 + \rho) = C_{\text{pkts}}.
+    = \frac{C_{\text{pkts}}}{1 + \rho}.
 \end{equation}
-兩邊取自然對數 $\ln$ 並整理為獨立物理項，即得\textbf{四項完全分離之對數守恆主方程式}：
+兩邊取自然對數 $\ln$ 並整理為獨立物理項，即得\textbf{四項完全分離之對數守恆主方程式}（右端直接保持為純粹的有效通道容量常數 $\ln\frac{C_{\text{pkts}}}{1+\rho}$）：
 \begin{equation}
-    \underbrace{\ln F_{\text{eff}}}_{\text{1. 幀率項 }(F)}
+    \underbrace{\delta_G \ln F_{\text{eff}}}_{\text{1. 幀率項 }(F)}
     \;+\;
-    \underbrace{\frac{1}{\delta_G}\ln\!\left(\frac{1 + (G - 1)\,\eta_P}{G}\right)}_{\text{2. 群組架構項 }(G)}
+    \underbrace{\ln\!\left(\frac{1 + (G - 1)\,\eta_P}{G}\right)}_{\text{2. 群組架構項 }(G)}
     \;+\;
-    \underbrace{\frac{1}{\delta_G\,\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)}_{\text{3. 畫質編碼項 }(Q)}
+    \underbrace{\frac{1}{\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)}_{\text{3. 畫質編碼項 }(Q)}
     \;+\;
-    \underbrace{\gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)}_{\text{4. 純通道衰減項 }(\text{PSR})}
+    \underbrace{\delta_G\,\gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)}_{\text{4. 純通道衰減項 }(\text{PSR})}
     \;=\;
-    \ln\!\left[F_{\text{ref}}\left(\frac{C_{\text{pkts}}}{F_{\text{ref}}(1+\rho)}\right)^{\!1/\delta_G}\right].
+    \ln\!\left(\frac{C_{\text{pkts}}}{1 + \rho}\right).
 \end{equation}
-若選用原本之高斯率失真分支 A，僅需將式 (13) 第 3 項替換為 $\frac{1}{\delta_G}\ln\!\left[\frac{1}{\beta_c}\ln\!\left(\frac{\gamma_c Q}{1-Q}\right)\right]$，其餘三項結構完全不變。
+若選用原本之高斯率失真分支 A，僅需將式 (13) 第 3 項替換為 $\ln\!\left[\frac{1}{\beta_c}\ln\!\left(\frac{\gamma_c Q}{1-Q}\right)\right]$，其餘三項結構完全不變。
 
 \subsection{特例檢查與系統設計意義}
 \begin{enumerate}[leftmargin=1.6em]
-    \item \textbf{All-Intra 單幀極限（$G = 1$）}：代入 $G = 1$ 與 $\delta_1 = 1$，第 2 項 $\ln(1) = 0$ 消滅且 $F_{\text{ref}}$ 完全消去，式 (13) 退回極簡三項守恆律：
+    \item \textbf{All-Intra 單幀極限（$G = 1$）}：代入 $G = 1$ 與 $\delta_1 = 1$，第 2 項 $\ln(1) = 0$ 消滅，式 (13) 直接退回極簡三項守恆律：
     \begin{equation}
         \ln F_{\text{eff}}
         + \frac{1}{\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)
         + \gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)
         = \ln\!\left(\frac{C_{\text{pkts}}}{1 + \rho}\right).
     \end{equation}
-    \item \textbf{無損等頻寬模式設計律（$\text{PSR} = 1$）}：令 $\text{PSR} = 1$（第 4 項為 $0$）且固定 $G = 3$，直接反解出任意目標畫質 $Q$ 所需之精準不壅塞幀率 $F_{\text{tx}}(Q)$：
+    \item \textbf{無損等頻寬模式設計律（$\text{PSR} = 1$）}：令 $\text{PSR} = 1$（第 4 項為 $0$）且固定 $G = 3$，直接反解出任意目標畫質 $Q$ 所需之精準不壅塞幀率 $F_{\text{tx}}(Q, G)$：
     \begin{equation}
         F_{\text{tx}}(Q, G)
-        = F_{\text{ref}}\left[\frac{C_{\text{pkts}}}{F_{\text{ref}}(1+\rho)} \cdot \frac{G}{1+(G-1)\eta_P} \cdot \left(\frac{1-Q}{c_{0,I}\, Q}\right)^{1/\alpha}\right]^{\!1/\delta_G}.
+        = \left[\frac{C_{\text{pkts}}}{1+\rho} \cdot \frac{G}{1+(G-1)\eta_P} \cdot \left(\frac{1-Q}{c_{0,I}\, Q}\right)^{1/\alpha}\right]^{\!1/\delta_G}.
     \end{equation}
-    \item \textbf{任務臨界通道門檻 $\text{PSR}_{\min}$}：當要求有效幀率維持率達 $\zeta = F_{\text{eff}} / F_{\text{tx}}$ 時，第 1–3 項相抵後直接給出與畫質・模式無關的通用臨界門檻：
+    \item \textbf{任務臨界通道門檻 $\text{PSR}_{\min}$}：當要求有效幀率維持率達 $\zeta = F_{\text{eff}} / F_{\text{tx}}$ 時，第 2–3 項相抵後直接給出與畫質・模式無關的通用臨界門檻：
     \begin{equation}
         \text{PSR}_{\min}(\zeta) = \zeta^{\,1/\gamma_{\text{ch}}}.
     \end{equation}
