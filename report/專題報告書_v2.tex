@@ -1,9 +1,21 @@
 \documentclass[11pt,a4paper]{report}
 
 \usepackage{fontspec}
-\setmainfont{Noto Serif CJK TC}[BoldFont={Noto Serif CJK TC Bold}, ItalicFont={Noto Serif CJK TC}, AutoFakeSlant=0.18]
-\setsansfont{Noto Sans CJK TC}[BoldFont={Noto Sans CJK TC Bold}, ItalicFont={Noto Sans CJK TC}, AutoFakeSlant=0.18]
-\setmonofont{Noto Sans Mono CJK TC}
+\IfFontExistsTF{Noto Serif CJK TC}{%
+  \setmainfont{Noto Serif CJK TC}[BoldFont={Noto Serif CJK TC Bold}, ItalicFont={Noto Serif CJK TC}, AutoFakeSlant=0.18]
+}{%
+  \setmainfont{NotoSerifTC-Regular.ttf}[Path=report/fonts/, BoldFont={NotoSerifTC-Bold.ttf}, ItalicFont={NotoSerifTC-Regular.ttf}, AutoFakeSlant=0.18]
+}
+\IfFontExistsTF{Noto Sans CJK TC}{%
+  \setsansfont{Noto Sans CJK TC}[BoldFont={Noto Sans CJK TC Bold}, ItalicFont={Noto Sans CJK TC}, AutoFakeSlant=0.18]
+}{%
+  \setsansfont{NotoSansTC-Regular.ttf}[Path=report/fonts/, BoldFont={NotoSansTC-Bold.ttf}, ItalicFont={NotoSansTC-Regular.ttf}, AutoFakeSlant=0.18]
+}
+\IfFontExistsTF{Noto Sans Mono CJK TC}{%
+  \setmonofont{Noto Sans Mono CJK TC}
+}{%
+  \setmonofont{NotoSansTC-Regular.ttf}[Path=report/fonts/, BoldFont={NotoSansTC-Bold.ttf}]
+}
 \XeTeXlinebreaklocale "zh"
 \XeTeXlinebreakskip = 0pt plus 1pt
 
@@ -227,7 +239,7 @@
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{第一章　緒論}：說明研究動機、背景，以及系統面臨之技術挑戰與最終設計目標。
     \item \textbf{第二章　系統架構設計}：展示系統架構圖，概述發送端（TX）至接收端（RX）的流程，以及軟硬體協同運作之架構。
-    \item \textbf{第三章　硬體射頻通訊與天線設計}：針對 $923\text{ MHz}$ 通訊頻段，詳述帶通濾波器之選用、功率放大器（PA）與低雜訊放大器（LNA）的微帶線阻抗匹配實作，以及為長距離通訊打造的 12 單元八木天線設計。
+    \item \textbf{第三章　硬體射頻通訊與天線設計}：針對 $923\text{ MHz}$ 通訊頻段，詳述發送端功率放大器（PA）的改版與阻抗匹配實作、接收端低雜訊放大器（LNA）結合帶通濾波器之訊噪比提升設計，以及為長距離通訊打造的 12 單元八木天線。
     \item \textbf{第四章　發送端 (TX)：影像編碼演進與邊緣運算}：第 4.1 節以自建多地貌空拍標準資料集 \texttt{UAVdataset50}（$480\times 270$，僅保留純視訊編碼酬載）比較 WebP、單張 AVIF、AV1 原生差分、自研 AVIF 動態差分與 H.265 不同 GOP 的單幀與最小獨立解碼單元（MDU）資料量特性，並回顧與說明捨棄動態差分方案之原因；第 4.2 節聚焦選定之 \texttt{H.265} 固定 \texttt{GOP=3} 架構，提出以整數 $\text{CRF} \in \{34, 36, 38\}$ 為控制旋鈕的等頻寬三模式設計；第 4.3 節與第 4.4 節則分別詳述封包層前向錯誤更正（FEC）之單向定值飽和策略，以及 YOLOv10n 與 AES-GCM 資安加密封裝機制。
     \item \textbf{第五章　接收端 (RX)：AI 模型影像重建與人機介面}：說明地面站如何利用 TensorRT FP16 雙引擎進行 $480\times 270 \rightarrow 1920\times 1080$ 影像還原，探討 Real-ESRGAN 空間超解析度、RIFE 光流補幀、視訊增強管線順序分析與「關鍵幀 SR + 低解析度光流高階形變」混合加速模型之實作，並展示以 Qt Framework 開發之整合式人機監控介面。
     \item \textbf{第六章　系統整合實驗與效能分析}：展示不同場域與距離下之訊號強度（RSSI）與封包成功率，於 \texttt{UAVdataset50} 上分析無 AI／無 FEC 與飽和 FEC 之 GOP 權衡；提出原創之 \textbf{SSIM-to-MSE 感知率失真橋樑} 完整代數推導，並將原距離模型 \textbf{Q–F–D} 重構為顯式展開且對數可分離之 \textbf{Q–F–G–PSR 系統守恆方程式}，說明全距離固定採用 \texttt{GOP=3} 之依據；接續以 RTX 2060 實測 $480\times 270 \rightarrow 1920\times 1080$ STVSR 加速效能，最後以 11/29 瑞芳海岸與 12/06 福隆海岸共 19 組實測通道序列驗證單一定值飽和 FEC 與 Q–F–G–PSR 四項可分離主方程式之端到端準確度（\texttt{GOP=3} 之 57 筆跨模式操作點，通道指數留一交叉驗證 $R^2 = 0.9900$–$0.9977$）。
@@ -280,10 +292,134 @@
 % ==============================================================================
 \chapter{硬體射頻通訊與天線設計}
 
-本章將探討帶通濾波器、發送端功率放大器（PA）、接收端低雜訊放大器（LNA）之設計與選用，以及接收端高指向性 12 單元八木天線的設計實作。
+本章將探討發送端功率放大器（PA）的演進與阻抗匹配設計、接收端低雜訊放大器（LNA）與 923MHz 帶通濾波器之整合應用，以及接收端高指向性 12 單元八木天線的設計實作。
 
-\section{923MHz 帶通濾波器}
-在長距離微弱訊號接收環境中，環境中的頻外干擾會嚴重影響解調正確率。為確保進入接收端（RX）的訊號純淨，系統於 LNA 前端串接了\textbf{通帶涵蓋 923 MHz 工作頻點的帶通濾波器（Band-Pass Filter，通帶 902–928 MHz）}（圖~\ref{fig:bpf}）。
+\section{發送端 (TX)：功率放大器 (PA) 與阻抗匹配}
+為彌補長距離傳輸之路徑損耗（Path Loss），發送端必須提高發射功率。本系統在無人機端配置了功率放大器（PA），開發過程中歷經第一版分立式設計與第二版整合型晶片之改版。
+
+\subsection*{第一版 PA 設計與失效檢討（AFT09MS007NT1）}
+第一版功率放大器選用 Freescale \textbf{AFT09MS007NT1} 進行設計。由於原廠資料手冊僅提供 $870\text{ MHz}$ 之範例電路，若欲調整至本系統之 $915$–$923\text{ MHz}$ 工作頻段，理論上需對所有被動元件數值微調約 $5\%$；考量此微調量小於手焊 PCB 所引入的寄生誤差，團隊改採簡化範例電路之策略（合併並聯電容並省略部分元件），並將部分匹配元件改為可調式電容，規劃於組裝完成後再利用向量網路分析儀（VNA）微調阻抗匹配。此外，PCB 佈局（Pipistrellus）特別最大化接地面積以降低接地阻抗，並於板中央露出大面積 ground plane，預留以銅板構築法拉第籠將輸入端與輸出端隔離，降低兩側互相干擾（圖~\ref{fig:pa_v1}）。
+
+然而在實際測試階段發現，高頻射頻走線對於元件之寄生參數與精密度極為敏感，\textbf{射頻走線須採用精密的貼片電阻與低寄生貼片元件}方能維持穩定的阻抗連續性與偏壓匹配；第一版以手焊分立與可調元件實作之射頻走線因寄生與公差過大而導致放大器失效，最終決定放棄該版本，改採整合度更高、外圍電路精簡之方案。
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{report/images/pa_v1_ref_sch.png}
+        \caption{870MHz 原廠範例電路}
+        \label{fig:pa_v1_ref_sch}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{report/images/pa_v1_ref_pcb.png}
+        \caption{原廠範例 PCB 佈局}
+        \label{fig:pa_v1_ref_pcb}
+    \end{subfigure}
+    \vspace{0.25cm}
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{report/images/pa_v1_sim_sch.png}
+        \caption{簡化後之電路圖}
+        \label{fig:pa_v1_sim_sch}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{report/images/pa_v1_sim_pcb.png}
+        \caption{自研 PCB 佈局圖}
+        \label{fig:pa_v1_sim_pcb}
+    \end{subfigure}
+    \vspace{0.25cm}
+    \begin{subfigure}[b]{0.62\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{report/images/pa_v1_photo_clean.jpg}
+        \caption{第一版手焊實體成品}
+        \label{fig:pa_v1_photo}
+    \end{subfigure}
+    \caption{第一版發送端功率放大器（AFT09MS007NT1）設計圖與實體成品}
+    \label{fig:pa_v1}
+\end{figure}
+
+\subsection*{第二版 PA 設計（SPF5189Z）}
+記取第一版之經驗，第二版功率放大器改採內建 $50\text{ }\Omega$ 匹配基礎且外圍精簡的 \textbf{SPF5189Z}，搭配精密貼片被動元件重新設計電路原理圖與 PCB 佈局（圖~\ref{fig:pa_design}）。其關鍵外圍電路設計要點如下：
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.9\textwidth}
+        \centering
+        \includegraphics[width=0.80\textwidth]{report/images/image6.png}
+        \caption{功率放大器 (PA) 之 Schematic}
+        \label{fig:pa_sch}
+    \end{subfigure}
+    \vspace{0.35cm}
+    \begin{subfigure}[b]{0.9\textwidth}
+        \centering
+        \includegraphics[width=0.80\textwidth]{report/images/image7.png}
+        \caption{功率放大器 (PA) 之 PCB 佈局圖}
+        \label{fig:pa_pcb}
+    \end{subfigure}
+    \caption{第二版發送端功率放大器（SPF5189Z）電路與佈局設計}
+    \label{fig:pa_design}
+\end{figure}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{射頻扼流圈（RF Choke，$L_2 = 150\text{ nH}$）}：SPF5189Z 之 $5\text{ V}$ 直流偏壓由射頻輸出端饋入，$L_2$ 用於導通直流電源，同時在 $923\text{ MHz}$ 下呈現遠高於 $50\text{ }\Omega$ 的感抗，避免高頻射頻訊號漏入電源網路。
+    \item \textbf{直流阻斷（DC Blocking，$C_3, C_4 = 100\text{ pF}$）}：配置於射頻輸入與輸出路徑，隔離前後級直流偏壓並讓 $923\text{ MHz}$ 高頻訊號以低損耗通過。
+    \item \textbf{輸入阻抗微調與多級電源去耦（$L_1 = 1.5\text{ nH}$；$C_1, C_2, C_5$）}：輸入端串聯小電感 $L_1$ 補償殘餘容抗，使輸入阻抗趨近 $50\text{ }\Omega$ 以降低反射；偏壓端則並聯多組不同容值之去耦電容（$4.7\text{ }\mu\text{F}$、$100\text{ nF}$ 與 $100\text{ pF}$），涵蓋低頻儲能至高頻旁路以抑制電源雜訊。
+\end{enumerate}
+
+\section{接收端 (RX)：低雜訊放大器 (LNA) 與 923MHz 帶通濾波器設計}
+接收端低雜訊放大器（LNA）採用 \textbf{QPL9547}，其電路原理圖與 PCB 佈局如圖~\ref{fig:lna_design} 所示，VNA 實測增益與阻抗匹配結果如圖~\ref{fig:lna_vna} 所示。
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.9\textwidth}
+        \centering
+        \includegraphics[width=0.78\textwidth]{report/images/image8.png}
+        \caption{低雜訊放大器 (LNA) 之 Schematic 圖}
+        \label{fig:lna_sch}
+    \end{subfigure}
+    \vspace{0.35cm}
+    \begin{subfigure}[b]{0.9\textwidth}
+        \centering
+        \includegraphics[width=0.84\textwidth]{report/images/image9.png}
+        \caption{低雜訊放大器 (LNA) 之 PCB 佈局圖}
+        \label{fig:lna_pcb}
+    \end{subfigure}
+    \caption{接收端低雜訊放大器電路與佈局設計}
+    \label{fig:lna_design}
+\end{figure}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{PCB 幾何不連續補償與阻抗匹配設計}：
+    QPL9547 採用小型 DFN 封裝，其 RF 引腳尺寸與 PCB 上的 $50\text{ }\Omega$ 微帶線線寬存在明顯差異。當訊號由微帶線進入元件時，線寬與幾何結構的改變可能產生局部寄生電容與寄生電感，使傳輸線阻抗偏離 $50\text{ }\Omega$，造成高頻訊號反射。因此，本設計於 RF 輸入端預留阻抗元件位置，並利用 Smith Chart 分析 PCB 與元件所形成的輸入阻抗；透過調整串聯或並聯的感性與容性元件，可補償 PCB 幾何不連續所造成的虛部阻抗，使輸入阻抗朝 $50+j0\text{ }\Omega$ 匹配點靠近，降低反射係數 $S_{11}$。
+    \item \textbf{VNA 實測調校}：
+    PCB 製作完成後，利用向量網路分析儀（VNA）量測 S-parameters，並依實際 $S_{11}$ 與 Smith Chart 結果調整預留匹配元件。如圖~\ref{fig:lna_vna} 所示，調校後於 $923\text{ MHz}$ 工作頻點測得順向增益 $S_{21} = 16.71\text{ dB}$（輸入阻抗 $57.03 + j13.88\text{ }\Omega$），且於 $920\text{ MHz}$ 測得反射係數 $S_{11} = -16.79\text{ dB}$（輸入阻抗 $56.43 + j14.14\text{ }\Omega$），顯示輸入端已良好匹配至 $50\text{ }\Omega$ 附近，有效提高 Return Loss 並減少輸入訊號反射。
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{report/images/image10.jpeg}
+        \caption{VNA 增益（$923\text{ MHz}, S_{21}=16.71\text{ dB}$）}
+        \label{fig:lna_vna_s21}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{report/images/lna_vna_s11.jpg}
+        \caption{VNA 反射係數（$920\text{ MHz}, S_{11}=-16.79\text{ dB}$）}
+        \label{fig:lna_vna_s11}
+    \end{subfigure}
+    \caption{低雜訊放大器 (LNA) 之 VNA 增益與 $S_{11}$ 阻抗匹配實測}
+    \label{fig:lna_vna}
+\end{figure}
+
+\subsection*{923MHz 帶通濾波器整合與訊噪比提升}
+由上述 VNA 量測結果可知，低雜訊放大器可將工作頻段內的訊號功率放大約 \textbf{48 倍}（$S_{21} \approx 16.71\text{ dB}$），然而在放大微弱目標訊號的同時，亦會將環境中的雜訊與頻外干擾一併放大。因此，本系統於 LNA 前端串接了\textbf{通帶涵蓋 $923\text{ MHz}$ 工作頻點的帶通濾波器（Band-Pass Filter，通帶 $902$–$928\text{ MHz}$）}（圖~\ref{fig:bpf}），藉以濾除頻外雜訊、提升接收鏈路整體訊噪比（SNR），確保長距離微弱訊號之解調正確率。
 
 \begin{figure}[H]
     \centering
@@ -304,100 +440,7 @@
     \label{fig:bpf}
 \end{figure}
 
-該濾波器具備以下電氣特性：
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{中心頻率與帶寬}：通帶範圍為 $902$–$928\text{ MHz}$（中心頻率約 $915\text{ MHz}$），完全涵蓋本系統使用的 $923\text{ MHz}$ 通訊頻點。
-    \item \textbf{低插損與高抑制}：採用雙面電路板設計與進口貼片元件，通帶內具備較好的紋波係數與極小的插入損耗（Insertion Loss），同時對通帶外的頻率提供較強的抑制能力。
-    \item \textbf{實體規格}：兩端配備 SMA 接頭（母頭／公頭），尺寸較小（$35\text{ mm} \times 7\text{ mm} \times 6.5\text{ mm}$）且重量僅 $5.42\text{ g}$，最大承受功率可達 $1\text{ W}$。
-\end{itemize}
-
-\section{發送端 (TX)：功率放大器 (PA) 與阻抗匹配}
-為彌補路徑損耗（Path Loss），發送端必須提高發射功率。本系統在無人機端配置了功率放大器（PA），其電路原理圖與 PCB 佈局如圖~\ref{fig:pa_design} 所示。
-
-\begin{figure}[H]
-    \centering
-    \begin{subfigure}[b]{0.9\textwidth}
-        \centering
-        \includegraphics[width=0.82\textwidth]{report/images/image6.png}
-        \caption{功率放大器 (PA) 之 Schematic}
-        \label{fig:pa_sch}
-    \end{subfigure}
-    \vspace{0.4cm}
-    \begin{subfigure}[b]{0.9\textwidth}
-        \centering
-        \includegraphics[width=0.82\textwidth]{report/images/image7.png}
-        \caption{功率放大器 (PA) 之 PCB 佈局圖}
-        \label{fig:pa_pcb}
-    \end{subfigure}
-    \caption{發送端功率放大器電路設計}
-    \label{fig:pa_design}
-\end{figure}
-
-\begin{enumerate}[leftmargin=1.5em]
-    \item \textbf{射頻扼流圈 RF Choke（$L_2 = 150\text{ nH}$）}：
-    SPF5189Z 的直流偏壓是從射頻輸出端（Pin 3）饋入的。$L_2$ 的作用是讓 $5\text{ V}$ 直流電通過為晶片供電，同時阻擋 $923\text{ MHz}$ 的高頻射頻訊號漏進電源端。根據電感感抗公式 $X_L = 2\pi f L$，當系統頻率 $f = 923\text{ MHz}$、電感 $L = 150\text{ nH}$ 時：
-    \begin{equation}
-        X_L = 2\pi \times (923 \times 10^6) \times (150 \times 10^{-9}) \approx 869.9\text{ }\Omega.
-    \end{equation}
-    其理論感抗約為 $870\text{ }\Omega$，明顯高於系統的 $50\text{ }\Omega$ 阻抗，因此在 $923\text{ MHz}$ 下可對偏壓支路形成較高的射頻阻抗，降低 RF 訊號流入電源網路，使射頻輸出主要沿 RF 訊號路徑傳送。
-
-    \item \textbf{直流阻斷 DC Blocking（$C_3, C_4 = 100\text{ pF}$）}：
-    配置於射頻輸入（Pin 1）與輸出（Pin 3）路徑上，用來阻擋直流偏壓干擾前後級元件，對 $923\text{ MHz}$ 射頻訊號造成的阻抗影響較小。根據電容容抗公式 $X_C = \frac{1}{2\pi f C}$，當系統頻率 $f = 923\text{ MHz}$、電容 $C = 100\text{ pF}$ 時：
-    \begin{equation}
-        X_C = \frac{1}{2\pi \times (923 \times 10^6) \times (100 \times 10^{-12})} \approx 1.72\text{ }\Omega.
-    \end{equation}
-    此約 $1.72\text{ }\Omega$ 的容抗相對於 $50\text{ }\Omega$ 系統而言極小，對 $923\text{ MHz}$ 訊號近乎短路，確保高頻訊號能以較低損耗進行傳輸。
-
-    \item \textbf{輸入阻抗微調與多級電源去耦（$L_1$、$C_1$、$C_2$、$C_5$）}：
-    \begin{itemize}[leftmargin=1.5em]
-        \item \textbf{輸入匹配電感（$L_1 = 1.5\text{ nH}$）}：SPF5189Z 在實際工作頻率下的輸入阻抗並非完全等於理想的 $50\text{ }\Omega$ 純電阻，因此於 RF 輸入端串聯 $L_1$ 進行阻抗微調。當 $f = 923\text{ MHz}$、$L = 1.5\text{ nH}$ 時，其理想感抗為：
-        \begin{equation}
-            X_L = 2\pi f L = 2\pi (923 \times 10^6)(1.5 \times 10^{-9}) \approx 8.7\text{ }\Omega.
-        \end{equation}
-        因此 $L_1$ 可提供約 $+j8.7\text{ }\Omega$ 的電抗，用以補償輸入端可能存在的電容性電抗，使輸入阻抗往 $50\text{ }\Omega$ 調整，進而降低訊號反射並改善輸入匹配。
-        \item \textbf{多級電源去耦（$C_1 = 100\text{ nF}$、$C_2 = 100\text{ pF}$、$C_5 = 4.7\text{ }\mu\text{F}$）}：$C_1$、$C_2$ 與 $C_5$ 並聯配置於電源偏壓端，利用不同容量電容在不同頻率範圍具有較低阻抗的特性，形成寬頻電源去耦網路。較大的 $C_5$ 主要提供低頻電源穩定與能量儲存，$C_1$ 進一步抑制較高頻率的電源雜訊，而小容量 $C_2$ 則提供高頻 RF 成分的低阻抗旁路路徑。以理想模型計算 $C_2$ 在 $923\text{ MHz}$ 下的容抗：
-        \begin{equation}
-            X_C = \frac{1}{2\pi f C} = \frac{1}{2\pi (923 \times 10^6)(100 \times 10^{-12})} \approx 1.72\text{ }\Omega.
-        \end{equation}
-        相較於 $50\text{ }\Omega$ 系統阻抗，其容抗較低，因此可將偏壓節點上的高頻成分有效旁路到 GND。
-    \end{itemize}
-\end{enumerate}
-
-\section{接收端 (RX)：低雜訊放大器 (LNA) 設計}
-接收端低雜訊放大器（LNA）採用 QPL9547，其電路原理圖與 PCB 佈局如圖~\ref{fig:lna_design} 所示，VNA 實測阻抗匹配結果如圖~\ref{fig:lna_vna} 所示。
-
-\begin{figure}[H]
-    \centering
-    \begin{subfigure}[b]{0.9\textwidth}
-        \centering
-        \includegraphics[width=0.78\textwidth]{report/images/image8.png}
-        \caption{低雜訊放大器 (LNA) 之 Schematic 圖}
-        \label{fig:lna_sch}
-    \end{subfigure}
-    \vspace{0.4cm}
-    \begin{subfigure}[b]{0.9\textwidth}
-        \centering
-        \includegraphics[width=0.84\textwidth]{report/images/image9.png}
-        \caption{低雜訊放大器 (LNA) 之 PCB 佈局圖}
-        \label{fig:lna_pcb}
-    \end{subfigure}
-    \caption{接收端低雜訊放大器電路與佈局設計}
-    \label{fig:lna_design}
-\end{figure}
-
-\begin{enumerate}[leftmargin=1.5em]
-    \item \textbf{PCB 幾何不連續補償與阻抗匹配設計}：
-    QPL9547 採用小型 DFN 封裝，其 RF 引腳尺寸與 PCB 上的 $50\text{ }\Omega$ 微帶線線寬存在明顯差異。當訊號由微帶線進入元件時，線寬與幾何結構的改變可能產生局部寄生電容與寄生電感，使傳輸線阻抗偏離 $50\text{ }\Omega$，造成高頻訊號反射。因此，本設計於 RF 輸入端預留阻抗元件位置，並利用 Smith Chart 分析 PCB 與元件所形成的輸入阻抗；透過調整串聯或並聯的感性與容性元件，可補償 PCB 幾何不連續所造成的虛部阻抗，使輸入阻抗朝 $50+j0\text{ }\Omega$ 匹配點靠近，降低反射係數 $S_{11}$。
-    \item \textbf{VNA 實測調校}：
-    PCB 製作完成後，利用向量網路分析儀（VNA）量測 S-parameters，並依實際 $S_{11}$ 與 Smith Chart 結果調整預留匹配元件。設計目標為降低工作頻率附近的 $|S_{11}|$，使輸入阻抗接近 $50\text{ }\Omega$，進而提高 Return Loss、減少輸入訊號反射。
-\end{enumerate}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.68\textwidth]{report/images/image10.jpeg}
-    \caption{低雜訊放大器 (LNA) 之 VNA 阻抗匹配實測}
-    \label{fig:lna_vna}
-\end{figure}
+該濾波器之通帶範圍為 $902$–$928\text{ MHz}$（中心頻率約 $915\text{ MHz}$），完全涵蓋本系統使用的 $923\text{ MHz}$ 通訊頻點。
 
 \section{接收端 (RX)：長距離定向 12 單元八木天線系統}
 為達成超視距傳輸，地面接收端捨棄了全向性天線，自主設計並製作了一組 12 單元八木天線（圖~\ref{fig:yagi}）。

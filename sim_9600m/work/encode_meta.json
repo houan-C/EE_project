@@ -1,0 +1,16 @@
+{
+  "crf": 38,
+  "gop": 2,
+  "n_frames": 582,
+  "n_blocks": 291,
+  "mean_i_bytes": 1006.5876288659794,
+  "mean_p_bytes": 70.3917525773196,
+  "mean_frame_bytes": 538.4896907216495,
+  "mean_k": 5.690721649484536,
+  "min_k": 4,
+  "max_k": 8,
+  "encode_ssim_mean": 0.7105583013204902,
+  "encode_psnr_mean": 27.223033264753642,
+  "bitrate_kbps_30fps": 129.10841735584003,
+  "tx_duration_s": 19.4194
+}
