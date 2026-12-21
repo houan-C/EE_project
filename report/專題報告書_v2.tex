@@ -1,31 +1,59 @@
-\documentclass[11pt,a4paper]{report}
+\RequirePackage{fix-cm}
+\documentclass[12pt,a4paper]{report}
 
-\usepackage{fontspec}
-\IfFontExistsTF{Noto Serif CJK TC}{%
-  \setmainfont{Noto Serif CJK TC}[BoldFont={Noto Serif CJK TC Bold}, ItalicFont={Noto Serif CJK TC}, AutoFakeSlant=0.18]
+\usepackage{amsmath}
+\renewcommand{\rmdefault}{ntxtlf}
+\usepackage{newtxmath}
+\usepackage[no-math]{fontspec}
+\usepackage{xeCJK}
+
+% 英文與數字：Times New Roman 12pt（Linux 環境自動退回度量相容之 Liberation Serif）
+\IfFontExistsTF{Times New Roman}{%
+  \setmainfont{Times New Roman}
 }{%
-  \setmainfont{NotoSerifTC-Regular.ttf}[Path=report/fonts/, BoldFont={NotoSerifTC-Bold.ttf}, ItalicFont={NotoSerifTC-Regular.ttf}, AutoFakeSlant=0.18]
+  \setmainfont{Liberation Serif}
+}
+\IfFontExistsTF{Arial}{%
+  \setsansfont{Arial}
+}{%
+  \setsansfont{Liberation Sans}
+}
+\IfFontExistsTF{Courier New}{%
+  \setmonofont{Courier New}[Scale=0.90]
+}{%
+  \setmonofont{Liberation Mono}[Scale=0.90]
+}
+
+% 中文：標楷體 12pt（優先使用系統標楷體，否則自動使用 report/fonts/TW-Kai-98_1.ttf）
+\IfFontExistsTF{DFKai-SB}{%
+  \setCJKmainfont{DFKai-SB}[AutoFakeBold=2.2, AutoFakeSlant=0.18]
+}{%
+  \IfFontExistsTF{BiauKai}{%
+    \setCJKmainfont{BiauKai}[AutoFakeBold=2.2, AutoFakeSlant=0.18]
+  }{%
+    \setCJKmainfont{TW-Kai-98_1.ttf}[Path=report/fonts/, AutoFakeBold=2.2, AutoFakeSlant=0.18]
+  }%
 }
 \IfFontExistsTF{Noto Sans CJK TC}{%
-  \setsansfont{Noto Sans CJK TC}[BoldFont={Noto Sans CJK TC Bold}, ItalicFont={Noto Sans CJK TC}, AutoFakeSlant=0.18]
+  \setCJKsansfont{Noto Sans CJK TC}[BoldFont={Noto Sans CJK TC Bold}, AutoFakeSlant=0.18]
 }{%
-  \setsansfont{NotoSansTC-Regular.ttf}[Path=report/fonts/, BoldFont={NotoSansTC-Bold.ttf}, ItalicFont={NotoSansTC-Regular.ttf}, AutoFakeSlant=0.18]
+  \setCJKsansfont{NotoSansTC-Regular.ttf}[Path=report/fonts/, BoldFont={NotoSansTC-Bold.ttf}, AutoFakeSlant=0.18]
 }
 \IfFontExistsTF{Noto Sans Mono CJK TC}{%
-  \setmonofont{Noto Sans Mono CJK TC}
+  \setCJKmonofont{Noto Sans Mono CJK TC}[Scale=0.90]
 }{%
-  \setmonofont{NotoSansTC-Regular.ttf}[Path=report/fonts/, BoldFont={NotoSansTC-Bold.ttf}]
+  \setCJKmonofont{TW-Kai-98_1.ttf}[Path=report/fonts/, AutoFakeBold=2.2]
 }
-\XeTeXlinebreaklocale "zh"
-\XeTeXlinebreakskip = 0pt plus 1pt
+\xeCJKsetup{PunctStyle=plain}
 
+% 版面配置：A4 標準邊界（上/下 2.54cm，左/右 3.17cm）
 \usepackage{geometry}
-\geometry{margin=2.3cm, top=2.5cm, bottom=2.5cm}
+\geometry{a4paper, top=2.54cm, bottom=2.54cm, left=3.17cm, right=3.17cm}
 
-\usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{multirow}
+\usepackage{diagbox}
 \usepackage{graphicx}
 \usepackage{float}
 \usepackage{caption}
@@ -125,9 +153,9 @@
     pdfauthor={陳厚安、楊建軒、謝喆宇、陳柏鈞}
 }
 
-% Traditional Chinese Chapter Formatting
+% Traditional Chinese Chapter Formatting (依範本格式：第一章 緒論)
 \newcommand{\zhnum}[1]{%
-  \ifcase#1 零\or 一\or 二\or 三\or 四\or 五\or 六\or 七\or 八\or 九\or 十\fi%
+  \ifcase#1 零\or 一\or 二\or 三\or 四\or 五\or 六\or 七\or 八\or 九\or 十\or 十一\or 十二\fi%
 }
 \renewcommand{\contentsname}{目錄}
 \renewcommand{\figurename}{圖}
@@ -136,64 +164,92 @@
 \renewcommand{\thetable}{\thechapter-\arabic{table}}
 
 \titleformat{\chapter}[block]
-  {\normalfont\LARGE\bfseries}
-  {第\zhnum{\value{chapter}}章、}
+  {\normalfont\fontsize{18pt}{24pt}\selectfont\bfseries}
+  {第\zhnum{\value{chapter}}章}
+  {0.8em}
+  {}
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\fontsize{18pt}{24pt}\selectfont\bfseries\centering}
+  {}
   {0pt}
   {}
-\titlespacing*{\chapter}{0pt}{-10pt}{16pt}
+\titlespacing*{\chapter}{0pt}{-12pt}{16pt}
 
 \titleformat{\section}
-  {\normalfont\Large\bfseries}
+  {\normalfont\fontsize{14pt}{20pt}\selectfont\bfseries}
   {\thesection}
   {0.6em}
   {}
 \titleformat{\subsection}
-  {\normalfont\large\bfseries}
+  {\normalfont\fontsize{12pt}{18pt}\selectfont\bfseries}
   {\thesubsection}
   {0.6em}
   {}
+\titleformat{\subsubsection}
+  {\normalfont\fontsize{12pt}{18pt}\selectfont\bfseries}
+  {\thesubsubsection}
+  {0.5em}
+  {}
 
 \titlecontents{chapter}[0em]
-  {\addvspace{6pt}\bfseries}
-  {第\zhnum{\thecontentslabel}章、}
+  {\addvspace{4pt}\bfseries}
+  {第\zhnum{\thecontentslabel}章\hspace{0.8em}}
   {}
   {\titlerule*[0.5pc]{.}\contentspage}
 
+% 頁尾頁碼（比照範本右下角 Page N）
 \pagestyle{fancy}
 \fancyhf{}
-\fancyfoot[C]{\thepage}
+\fancyfoot[R]{Page \thepage}
 \renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyfoot[R]{Page \thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
 
 \captionsetup{font=small, labelfont=bf}
+% 段落：單行間距、左右對齊
 \setlength{\parskip}{4pt}
-\linespread{1.22}
+\linespread{1.15}
 \setlength{\emergencystretch}{3em}
 
 \begin{document}
 
 % ==============================================================================
-% 封面 (Cover Page)
+% 封面 (Cover Page — 依專題成果報告範本格式)
 % ==============================================================================
 \begin{titlepage}
+    \thispagestyle{empty}
     \centering
-    \vspace*{0.8cm}
-    {\LARGE\bfseries 專題實務研究 \par}
-    \vspace{0.9cm}
-    {\Huge\bfseries 藉由AI模型優化長距離無人機影像之傳輸 \par}
-    \vspace{0.4cm}
-    {\Large\bfseries Optimizing Long-Range UAV Image Transmission via AI Models \par}
-    \vspace{1.2cm}
-    \begin{figure}[H]
-        \centering
-        \sysarchdiagram{0.48\textwidth}
-    \end{figure}
+    \vspace*{0.4cm}
+    {\fontsize{20pt}{28pt}\selectfont\bfseries 國立臺灣科技大學電機工程系 \par}
+    \vspace{0.55cm}
+    {\fontsize{18pt}{26pt}\selectfont \underline{\hspace{0.7em}115\hspace{0.7em}}學年度第\underline{\hspace{0.7em}一\hspace{0.7em}}學期實務專題 \par}
+    \vspace{0.65cm}
+    {\fontsize{18pt}{26pt}\selectfont\bfseries 專題成果報告 \par}
+    \vspace{1.4cm}
+    {\fontsize{24pt}{34pt}\selectfont\bfseries 藉由AI模型優化長距離無人機影像之傳輸 \par}
+    \vspace{0.45cm}
+    {\fontsize{15pt}{22pt}\selectfont\bfseries Optimizing Long-Range UAV Image Transmission via AI Models \par}
+
     \vfill
-    {\Large
-    專題生：陳厚安、楊建軒、謝喆宇、陳柏鈞 \\[8pt]
-    指導教授：黃騰毅 教授 \par
-    }
-    \vspace{0.9cm}
-    {\Large 中華民國 一百一十五年 十二月 \par}
+
+    \begin{flushleft}
+    \fontsize{14pt}{22pt}\selectfont
+    \renewcommand{\arraystretch}{1.28}
+    \hspace*{0.3cm}\begin{tabular}{@{}l@{\hspace{0.4em}}l@{}}
+        組\hspace{1em}別： & 系統工程C05-1151 \\[6pt]
+        組\hspace{1em}員： & 姓名：\underline{\makebox[3.2cm][c]{陳柏鈞}}\hspace{1.0em}學號：\underline{\makebox[3.5cm][c]{B11230001}} \\
+                           & 姓名：\underline{\makebox[3.2cm][c]{陳厚安}}\hspace{1.0em}學號：\underline{\makebox[3.5cm][c]{B11230005}} \\
+                           & 姓名：\underline{\makebox[3.2cm][c]{謝喆宇}}\hspace{1.0em}學號：\underline{\makebox[3.5cm][c]{B11230006}} \\
+                           & 姓名：\underline{\makebox[3.2cm][c]{楊建軒}}\hspace{1.0em}學號：\underline{\makebox[3.5cm][c]{B11230031}} \\[8pt]
+        指導老師： & 黃騰毅 教授\hspace{0.6em}\underline{\makebox[4.8cm][c]{}}（簽名） \\
+    \end{tabular}
+    \end{flushleft}
+
+    \vspace{1.1cm}
+    {\fontsize{16pt}{24pt}\selectfont 中華民國\hspace{1.2em}一一五\hspace{1.2em}年\hspace{1.2em}十二\hspace{1.2em}月\hspace{2.2em}日 \par}
     \vspace*{0.4cm}
 \end{titlepage}
 
@@ -220,36 +276,35 @@
 
 本研究因而提出核心構想：在資源極度受限的機載傳送端，建構輕量化的影像壓縮與封包層錯誤更正機制，以最少的資料量傳送畫面，並讓畫面在掉包下仍能解碼；而在地面端則藉由 AI 模型負責解析度與流暢度的重構優化。透過重新分配端到端的運算負載，在 Sub-GHz 極窄頻寬環境下實現高畫質且低延遲的影像傳輸，此即為本研究之出發點與研究動機。
 
-\section{系統目標與挑戰}
-為達成此目標，本專案選用 $923\text{ MHz}$ 低頻專用頻段作為傳輸基底，捨棄傳統市售無人機常用的 $2.4\text{ GHz}$ 或 $5.8\text{ GHz}$ 頻段，以換取優異的電磁波繞射與障礙物穿透能力，提升鏈路的物理韌性。然而，選用低頻段與挑戰長距離傳輸，在系統設計上伴隨著以下的工程挑戰：
+\section{文獻回顧}
+為實現 Sub-GHz 極窄頻寬下之長距離高畫質無人機影像傳輸，本專題整合射頻通訊與天線工程、抗掉包視訊壓縮與通道編碼、以及深度學習時空影像重建三大領域之相關文獻與技術基礎：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{頻寬與影像品質的矛盾}：低頻段有著頻寬窄、速率低的瓶頸。當載具進行遠距離飛行時，訊號快速衰減將導致傳輸頻寬大幅受限，傳統的即時串流無法在此環境下穩定運作。
-    \item \textbf{邊緣裝置的算力與功耗限制}：無人機（發送端，TX）受限於電池容量與載重，無法搭載耗能且沉重的運算設備進行複雜的影像處理，必須維持輕量化的前端架構。
-    \item \textbf{多變的無線通道狀態}：在載具移動過程中，無線鏈路的訊號強度（RSSI）與可用頻寬呈現劇烈變動，且掉包常集中成連續的一段，影像編碼與傳輸方式必須在這種連續掉包下仍能持續解碼。
+    \item \textbf{長距離射頻放大與定向天線設計}：依據經典天線理論（Balanis, 2016）與定向八木天線增益最佳化研究（Ghanim et al., 2020），在 Sub-GHz 頻段採用多單元 Yagi-Uda 定向接收天線可顯著集中主瓣能量並抑制側向干擾；同時搭配整合型高線性度功率放大器（Qorvo SPF5189Z）、超低雜訊放大器（Qorvo QPL9547）與 $902$–$928\text{ MHz}$ 帶通濾波器，可有效補償長距離自由空間路徑損耗並提升接收端訊噪比。
+    \item \textbf{低位元率影像編碼、率失真與突發掉包容錯}：於視訊壓縮領域，新一代幀內格式 AVIF（AOMedia, 2019）與高效視訊編碼標準 H.265/HEVC（Sullivan et al., 2012）在極低位元率下皆顯著優於傳統編碼；感知品質評估方面，結構相似度指標 SSIM（Wang et al., 2004）與傳統 PSNR/MSE 之映射特性（Horé \& Ziou, 2010）以及低位元率轉換編碼之冪律率失真模型（Mallat \& Falzon, 1998），提供了建立畫質與資料量解析關係的理論根基。在無線通道傳輸層，Gilbert（1960）指出無線鏈路掉包多呈現具記憶性之連續突發（Burst Loss）分佈，而 Reed 與 Solomon（1960）提出之最大距離可分離（MDS）抹除碼可在無須重傳請求（ARQ）下於單向鏈路實現高效封包層前向錯誤更正（FEC）。
+    \item \textbf{深度學習時空視訊重建與邊緣資安整合}：針對低解析度且低幀率之接收畫面，Real-ESRGAN（Wang et al., 2021）能透過盲超解析度訓練有效重建真實世界高頻紋理並抑制壓縮偽影，RIFE（Huang et al., 2022）則以即時中間光流估測實現高倍數平順補幀。此外，在發送端導入輕量化物件偵測網路 YOLOv10（Wang et al., 2024）與符合 NIST SP 800-38D 標準之 AES-GCM 認證加密（Dworkin, 2007），可兼顧邊緣即時目標警示與無線傳輸資安。
 \end{itemize}
 
-針對上述挑戰，本研究的\textbf{核心系統目標}為：捨棄傳統僅依賴電信網路或單一高頻模組的作法，提出一套「非對稱式軟硬體協同架構」：
+綜觀既有研究與實務部署，將上述技術整合於 $923\text{ MHz}$ 單向長距離無人機圖傳仍面臨三大工程挑戰：\textbf{(1) 頻寬與影像品質的矛盾}（窄頻鏈路難以負荷傳統即時串流）；\textbf{(2) 邊緣裝置算力與功耗限制}（機載 TX 端無法承載重度運算）；以及\textbf{(3) 多變無線通道與連續掉包}（環境干擾主導封包成功率且單向鏈路缺乏即時回傳資訊）。
+
+\section{專題貢獻}
+針對上述挑戰，本專題提出並完整實作一套「非對稱式軟硬體協同長距離圖傳架構」，主要貢獻歸納如下：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{硬體層面}：導入射頻功率放大器（PA）、低雜訊放大器（LNA）以及接收端的八木天線，從物理層面上補償長距離傳輸的空間路徑損耗。
-    \item \textbf{軟體層面}：經由 WebP、單張 AVIF、AVIF 動態差分到 H.265 的編碼演進，選定低依賴延遲之固定群組 H.265 GOP3 作為全距離基礎架構，於固定通道佔比下提供高畫質（Quality）、平衡預設（Balanced）與高流暢（Performance）三種等頻寬模式，並結合填滿剩餘通道之定值飽和前向錯誤更正（FEC）抵抗連續掉包；同時將重度影像運算任務轉移至地面接收端（RX），整合經 NVIDIA TensorRT FP16 加速之 Real-ESRGAN（$480\times 270 \rightarrow 1920\times 1080$）與 RIFE 光流補幀模型，透過管線順序最佳化與混合模型融合（關鍵幀超解析度搭配低解析度光流高階形變合成），於極端弱訊號與高倍數補幀需求下即時重構為高解析度高流暢監控畫面。
+    \item \textbf{硬體射頻鏈路改版與實測整合}：完成 $923\text{ MHz}$ 發送端功率放大器由 AFT09MS007NT1 改版至 SPF5189Z、接收端 QPL9547 低雜訊放大器（$S_{21}=16.71\text{ dB}, S_{11}=-16.79\text{ dB}$）串接 $902$–$928\text{ MHz}$ 帶通濾波器，以及 4nec2 模擬與自製之 12 單元定向八木天線，於開闊環境達成 $8\text{ km}$ 以上穩定鏈路驗證。
+    \item \textbf{自建標準資料集與等頻寬固定 \texttt{GOP=3} ＋飽和 FEC 架構}：建立多地貌空拍基準 \texttt{UAVdataset50}（50 部、29,999 幀），系統性驗證編碼由 WebP、單張 AVIF、AVIF 動態差分至 H.265 之演進；確立全距離固定 \texttt{GOP=3} 與整數 $\text{CRF} \in \{34, 36, 38\}$ 等頻寬三模式設計，並結合填滿剩餘通道之單向定值飽和 FEC（$r_{\text{sat}} \approx 24$ 包／GOP, $34.5\%$），於 19 組外場實測序列較無 FEC 淨增 $+0.7$ 至 $+18.5\text{ RIFE fps}$。
+    \item \textbf{混合式 STVSR 加速管線與 Qt 地面站整合}：於 RTX 2060 TensorRT FP16 平台提出「關鍵幀單次 Real-ESRGAN $4\times$ ＋ 低解析度 RIFE $6\times$ 光流 $4\times$ 放大高解析度形變融合」架構，於 $5 \rightarrow 30\text{ fps}$（$480\times 270 \rightarrow 1920\times 1080$）端到端僅需 $77.92\text{ ms}$（較 \texttt{RIFE $\rightarrow$ SR} 加速 $2.51\times$），並整合 YOLOv10n 警示與 AES-GCM 256-bit 加密至跨平台 Qt 監控介面。
+    \item \textbf{原創 SSIM–MSE 率失真橋樑與對數可分離 Q–F–G–PSR 主方程式}：推導並以 19 組實測通道序列（全 57 筆跨模式操作點）驗證四項對數獨立分離之系統守恆方程式，在編碼參數零重擬合與通道指數留一交叉驗證下達 $R^2 = 0.9900$（含排程上限 $R^2 = 0.9977$），直接導出無損模式控制律與臨界 $\text{PSR}_{\min}$ 任務門檻。
 \end{itemize}
 
-\section{章節大綱}
-為完整闡述本「藉由AI模型優化長距離無人機影像之傳輸」專題研究之設計理念與實作細節，本報告之章節編排如下：
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{第一章　緒論}：說明研究動機、背景，以及系統面臨之技術挑戰與最終設計目標。
-    \item \textbf{第二章　系統架構設計}：展示系統架構圖，概述發送端（TX）至接收端（RX）的流程，以及軟硬體協同運作之架構。
-    \item \textbf{第三章　硬體射頻通訊與天線設計}：針對 $923\text{ MHz}$ 通訊頻段，詳述發送端功率放大器（PA）的改版與阻抗匹配實作、接收端低雜訊放大器（LNA）結合帶通濾波器之訊噪比提升設計，以及為長距離通訊打造的 12 單元八木天線。
-    \item \textbf{第四章　發送端 (TX)：影像編碼演進與邊緣運算}：第 4.1 節以自建多地貌空拍標準資料集 \texttt{UAVdataset50}（$480\times 270$，僅保留純視訊編碼酬載）比較 WebP、單張 AVIF、AV1 原生差分、自研 AVIF 動態差分與 H.265 不同 GOP 的單幀與最小獨立解碼單元（MDU）資料量特性，並回顧與說明捨棄動態差分方案之原因；第 4.2 節聚焦選定之 \texttt{H.265} 固定 \texttt{GOP=3} 架構，提出以整數 $\text{CRF} \in \{34, 36, 38\}$ 為控制旋鈕的等頻寬三模式設計；第 4.3 節與第 4.4 節則分別詳述封包層前向錯誤更正（FEC）之單向定值飽和策略，以及 YOLOv10n 與 AES-GCM 資安加密封裝機制。
-    \item \textbf{第五章　接收端 (RX)：AI 模型影像重建與人機介面}：說明地面站如何利用 TensorRT FP16 雙引擎進行 $480\times 270 \rightarrow 1920\times 1080$ 影像還原，探討 Real-ESRGAN 空間超解析度、RIFE 光流補幀、視訊增強管線順序分析與「關鍵幀 SR + 低解析度光流高階形變」混合加速模型之實作，並展示以 Qt Framework 開發之整合式人機監控介面。
-    \item \textbf{第六章　系統整合實驗與效能分析}：展示不同場域與距離下之訊號強度（RSSI）與封包成功率，於 \texttt{UAVdataset50} 上分析無 AI／無 FEC 與飽和 FEC 之 GOP 權衡；提出原創之 \textbf{SSIM-to-MSE 感知率失真橋樑} 完整代數推導，並將原距離模型 \textbf{Q–F–D} 重構為顯式展開且對數可分離之 \textbf{Q–F–G–PSR 系統守恆方程式}，說明全距離固定採用 \texttt{GOP=3} 之依據；接續以 RTX 2060 實測 $480\times 270 \rightarrow 1920\times 1080$ STVSR 加速效能，最後以 11/29 瑞芳海岸與 12/06 福隆海岸共 19 組實測通道序列驗證單一定值飽和 FEC 與 Q–F–G–PSR 四項可分離主方程式之端到端準確度（\texttt{GOP=3} 之 57 筆跨模式操作點，通道指數留一交叉驗證 $R^2 = 0.9900$–$0.9977$）。
-    \item \textbf{第七章　參考文獻}。
-\end{itemize}
+本報告依循標準專題架構編排如下：\textbf{第一章 緒論}闡述研究背景、動機、文獻回顧與核心貢獻；\textbf{第二章 理論背景}依序介紹系統總體架構、射頻硬體與八木天線設計、發送端編碼／FEC／邊緣資安機制，以及接收端混合 STVSR 重建與 Qt 介面；\textbf{第三章 實驗數據}詳列多場域射頻實測、\texttt{UAVdataset50} 權衡實驗、GPU 推論加速與 19 組實測通道之 FEC 及 Q–F–G–PSR 驗證結果；\textbf{第四章 建議與結論}與\textbf{第五章 未來發展方向}彙整核心結論、實務部署建議與後續演進規劃；\textbf{第六章至第九章}則依序附上時間進度表（甘特圖）、參考資料、工作分配與經費表。
 
 % ==============================================================================
-% 第二章、系統架構設計
+% 第二章 理論背景
 % ==============================================================================
-\chapter{系統架構設計}
+\chapter{理論背景}
+
+本章整合本專題之整體系統架構與軟硬體核心理論設計，依資料流向分為系統總體架構（第~2.1 節）、$923\text{ MHz}$ 射頻前端與定向天線設計（第~2.2 節）、發送端影像編碼演進與容錯資安機制（第~2.3 節），以及接收端深度學習時空影像重建與人機介面設計（第~2.4 節）。
+
+\section{系統架構設計}
 
 本系統的運作流程涵蓋了影像擷取、邊緣運算、射頻通訊、以及地面站的 AI 重構與監控。整體資料流架構如圖~\ref{fig:sys_arch} 所示：
 
@@ -287,17 +342,17 @@
     \item \textbf{接收端 (RX) 解碼與 AI 重構}：地面站收到封包並驗證解密後，先以 FEC 還原遺失的封包，再進行 H.265 解碼。接著利用接收端充沛的 GPU 算力進行時空超解析度（STVSR）影像重建：在基礎雙階段架構中，經實驗驗證先執行 RIFE 光流補幀再進行 Real-ESRGAN 超解析度（\texttt{RIFE $\rightarrow$ SR}）較 \texttt{SR $\rightarrow$ RIFE} 具備更高的推論速度（兩者畫質相當）；進一步將兩者融合為「關鍵幀 SR 搭配低解析度光流與高解析度形變（Hybrid Keyframe-SR + LR-Flow $\rightarrow$ HR-Warp）」架構後，可僅對關鍵幀執行一次超解析度，同時維持高流暢與高銳利度，大幅降低運算延遲。最後重構後的影像會顯示在 Qt 開發的監控介面上。
 \end{itemize}
 
-% ==============================================================================
-% 第三章、硬體射頻通訊與天線設計
-% ==============================================================================
-\chapter{硬體射頻通訊與天線設計}
+% ------------------------------------------------------------------------------
+% 2.2 硬體射頻通訊與天線設計
+% ------------------------------------------------------------------------------
+\section{硬體射頻通訊與天線設計}
 
-本章將探討發送端功率放大器（PA）的演進與阻抗匹配設計、接收端低雜訊放大器（LNA）與 923MHz 帶通濾波器之整合應用，以及接收端高指向性 12 單元八木天線的設計實作。
+本節將探討發送端功率放大器（PA）的演進與阻抗匹配設計、接收端低雜訊放大器（LNA）與 923MHz 帶通濾波器之整合應用，以及接收端高指向性 12 單元八木天線的設計實作。
 
-\section{發送端 (TX)：功率放大器 (PA) 與阻抗匹配}
+\subsection{發送端 (TX)：功率放大器 (PA) 與阻抗匹配}
 為彌補長距離傳輸之路徑損耗（Path Loss），發送端必須提高發射功率。本系統在無人機端配置了功率放大器（PA），開發過程中歷經第一版分立式設計與第二版整合型晶片之改版。
 
-\subsection*{第一版 PA 設計與失效檢討（AFT09MS007NT1）}
+\subsubsection*{第一版 PA 設計與失效檢討（AFT09MS007NT1）}
 第一版功率放大器選用 Freescale \textbf{AFT09MS007NT1} 進行設計。由於原廠資料手冊僅提供 $870\text{ MHz}$ 之範例電路，若欲調整至本系統之 $915$–$923\text{ MHz}$ 工作頻段，理論上需對所有被動元件數值微調約 $5\%$；考量此微調量小於手焊 PCB 所引入的寄生誤差，團隊改採簡化範例電路之策略（合併並聯電容並省略部分元件），並將部分匹配元件改為可調式電容，規劃於組裝完成後再利用向量網路分析儀（VNA）微調阻抗匹配。此外，PCB 佈局（Pipistrellus）特別最大化接地面積以降低接地阻抗，並於板中央露出大面積 ground plane，預留以銅板構築法拉第籠將輸入端與輸出端隔離，降低兩側互相干擾（圖~\ref{fig:pa_v1}）。
 
 然而在實際測試階段發現，高頻射頻走線對於元件之寄生參數與精密度極為敏感，\textbf{射頻走線須採用精密的貼片電阻與低寄生貼片元件}方能維持穩定的阻抗連續性與偏壓匹配；第一版以手焊分立與可調元件實作之射頻走線因寄生與公差過大而導致放大器失效，最終決定放棄該版本，改採整合度更高、外圍電路精簡之方案。
@@ -342,7 +397,7 @@
     \label{fig:pa_v1}
 \end{figure}
 
-\subsection*{第二版 PA 設計（SPF5189Z）}
+\subsubsection*{第二版 PA 設計（SPF5189Z）}
 記取第一版之經驗，第二版功率放大器改採內建 $50\text{ }\Omega$ 匹配基礎且外圍精簡的 \textbf{SPF5189Z}，搭配精密貼片被動元件重新設計電路原理圖與 PCB 佈局（圖~\ref{fig:pa_design}）。其關鍵外圍電路設計要點如下：
 
 \begin{figure}[H]
@@ -370,7 +425,7 @@
     \item \textbf{輸入阻抗微調與多級電源去耦（$L_1 = 1.5\text{ nH}$；$C_1, C_2, C_5$）}：輸入端串聯小電感 $L_1$ 補償殘餘容抗，使輸入阻抗趨近 $50\text{ }\Omega$ 以降低反射；偏壓端則並聯多組不同容值之去耦電容（$4.7\text{ }\mu\text{F}$、$100\text{ nF}$ 與 $100\text{ pF}$），涵蓋低頻儲能至高頻旁路以抑制電源雜訊。
 \end{enumerate}
 
-\section{接收端 (RX)：低雜訊放大器 (LNA) 與 923MHz 帶通濾波器設計}
+\subsection{接收端 (RX)：低雜訊放大器 (LNA) 與 923MHz 帶通濾波器設計}
 接收端低雜訊放大器（LNA）採用 \textbf{QPL9547}，其電路原理圖與 PCB 佈局如圖~\ref{fig:lna_design} 所示，VNA 實測增益與阻抗匹配結果如圖~\ref{fig:lna_vna} 所示。
 
 \begin{figure}[H]
@@ -418,21 +473,21 @@
     \label{fig:lna_vna}
 \end{figure}
 
-\subsection*{923MHz 帶通濾波器整合與訊噪比提升}
+\subsubsection*{923MHz 帶通濾波器整合與訊噪比提升}
 由上述 VNA 量測結果可知，低雜訊放大器可將工作頻段內的訊號功率放大約 \textbf{48 倍}（$S_{21} \approx 16.71\text{ dB}$），然而在放大微弱目標訊號的同時，亦會將環境中的雜訊與頻外干擾一併放大。因此，本系統於 LNA 前端串接了\textbf{通帶涵蓋 $923\text{ MHz}$ 工作頻點的帶通濾波器（Band-Pass Filter，通帶 $902$–$928\text{ MHz}$）}（圖~\ref{fig:bpf}），藉以濾除頻外雜訊、提升接收鏈路整體訊噪比（SNR），確保長距離微弱訊號之解調正確率。
 
 \begin{figure}[H]
     \centering
     \begin{subfigure}[b]{0.46\textwidth}
         \centering
-        \includegraphics[height=4.8cm]{report/images/image4.png}
+        \includegraphics[height=4.8cm, width=\textwidth, keepaspectratio]{report/images/image4.png}
         \caption{帶通濾波器實體外觀}
         \label{fig:bpf_photo}
     \end{subfigure}
     \hfill
     \begin{subfigure}[b]{0.50\textwidth}
         \centering
-        \includegraphics[height=4.8cm]{report/images/image5.png}
+        \includegraphics[height=4.8cm, width=\textwidth, keepaspectratio]{report/images/image5.png}
         \caption{帶通濾波器參數圖}
         \label{fig:bpf_spec}
     \end{subfigure}
@@ -442,7 +497,7 @@
 
 該濾波器之通帶範圍為 $902$–$928\text{ MHz}$（中心頻率約 $915\text{ MHz}$），完全涵蓋本系統使用的 $923\text{ MHz}$ 通訊頻點。
 
-\section{接收端 (RX)：長距離定向 12 單元八木天線系統}
+\subsection{接收端 (RX)：長距離定向 12 單元八木天線系統}
 為達成超視距傳輸，地面接收端捨棄了全向性天線，自主設計並製作了一組 12 單元八木天線（圖~\ref{fig:yagi}）。
 
 \begin{figure}[H]
@@ -468,17 +523,17 @@
 
 根據 4nec2 模擬結果，在 $923\text{ MHz}$ 下，其最大增益達到了 $14.4\text{ dBi}$。主波束高度集中於天線前端方向，並具備優異的側瓣與後瓣抑制能力，能有效抵銷環境雜訊並精確地接收來自傳送端的訊號。
 
-% ==============================================================================
-% 第四章、發送端 (TX)：影像編碼演進與邊緣運算
-% ==============================================================================
-\chapter{發送端 (TX)：影像編碼演進與邊緣運算}
+% ------------------------------------------------------------------------------
+% 2.3 發送端 (TX)：影像編碼演進與邊緣運算
+% ------------------------------------------------------------------------------
+\section{發送端 (TX)：影像編碼演進與邊緣運算}
 
-發送端受限於載重與電池功耗，無法搭載耗能且重型的運算設備，所以本系統在 TX 端採用輕量化架構。影像編碼方式歷經 WebP、單張 AVIF、AVIF 動態差分（含與 AV1 原生差分對照）到 H.265 的演進。本章第 4.1 節先於本團隊自建之多樣地貌空拍標準資料集 \texttt{UAVdataset50} 上梳理編碼演進脈絡，包含跨編碼器等畫質與「最小獨立解碼單元資料量（Minimum Decodable Unit, MDU）」比較，以及自研 AVIF 動態差分架構之回顧與淘汰原因；隨後於第 4.2 節聚焦最終選定方案 \textbf{H.265（固定 \texttt{GOP=3}）}，提出以整數 CRF 為控制旋鈕的等頻寬三模式設計，並分別於第 4.3 節與第 4.4 節詳述單向飽和前向錯誤更正（FEC）與 YOLOv10n／AES-GCM 邊緣運算封裝。
+發送端受限於載重與電池功耗，無法搭載耗能且重型的運算設備，所以本系統在 TX 端採用輕量化架構。影像編碼方式歷經 WebP、單張 AVIF、AVIF 動態差分（含與 AV1 原生差分對照）到 H.265 的演進。第~2.3.1 節先於本團隊自建之多樣地貌空拍標準資料集 \texttt{UAVdataset50} 上梳理編碼演進脈絡，包含跨編碼器等畫質與「最小獨立解碼單元資料量（Minimum Decodable Unit, MDU）」比較，以及自研 AVIF 動態差分架構之回顧與淘汰原因；隨後於第~2.3.2 節聚焦最終選定方案 \textbf{H.265（固定 \texttt{GOP=3}）}，提出以整數 CRF 為控制旋鈕的等頻寬三模式設計，並分別於第~2.3.3 節與第~2.3.4 節詳述單向飽和前向錯誤更正（FEC）與 YOLOv10n／AES-GCM 邊緣運算封裝。
 
-\section{影像編碼方案之演進與選擇}
-\subsection{跨編碼器等畫質與最小獨立解碼單元（MDU）比較}
+\subsection{影像編碼方案之演進與選擇}
+\subsubsection*{跨編碼器等畫質與最小獨立解碼單元（MDU）比較}
 \label{sec:codec_mdu}
-本系統的影像編碼測試涵蓋六種配置：WebP（單張）、單張 AVIF、AV1 原生差分壓縮（\texttt{libaom-av1}, \texttt{GOP=30}）、自研 AVIF 動態差分（GMC + Sky Mask, \texttt{GOP=30}）、H.265（\texttt{GOP=1}）與 H.265（\texttt{GOP=30}）。為確保全篇報告採用具備代表性且尺度一致之基準，本研究將各章節評估統一於本團隊自行採集建立的標準測試資料集 \textbf{UAVdataset50}——收錄海洋、河川、山岳、都市、森林等多元環境空拍飛行片段（共 50 部原始 \textbf{$1920\times 1080$} 影片，合計 29,999 幀）。為大幅縮減無線鏈路所需傳輸的檔案資料量，所有影片於機載編碼前均預先縮放為原始解析度的 $1/4$（即 \textbf{$480\times 270$}，$30\text{ fps}$），並以全域固定編碼參數將各編碼器對齊至 \textbf{H.265 \texttt{CRF=32}（\texttt{GOP=30}）之資料集平均亮度結構相似性（$Y\text{-SSIM} \approx 0.822$）}；其中第 4 章之 $Y$-SSIM 皆以縮放後未壓縮之 $480\times 270$ 影像作為參考以純粹衡量壓縮編碼損失，而第 6.4 節接收端 AI 還原為 Full HD 後之指標則直接對照原始 $1920\times 1080$ 影片計算。
+本系統的影像編碼測試涵蓋六種配置：WebP（單張）、單張 AVIF、AV1 原生差分壓縮（\texttt{libaom-av1}, \texttt{GOP=30}）、自研 AVIF 動態差分（GMC + Sky Mask, \texttt{GOP=30}）、H.265（\texttt{GOP=1}）與 H.265（\texttt{GOP=30}）。為確保全篇報告採用具備代表性且尺度一致之基準，本研究將各章節評估統一於本團隊自行採集建立的標準測試資料集 \textbf{UAVdataset50}——收錄海洋、河川、山岳、都市、森林等多元環境空拍飛行片段（共 50 部原始 \textbf{$1920\times 1080$} 影片，合計 29,999 幀）。為大幅縮減無線鏈路所需傳輸的檔案資料量，所有影片於機載編碼前均預先縮放為原始解析度的 $1/4$（即 \textbf{$480\times 270$}，$30\text{ fps}$），並以全域固定編碼參數將各編碼器對齊至 \textbf{H.265 \texttt{CRF=32}（\texttt{GOP=30}）之資料集平均亮度結構相似性（$Y\text{-SSIM} \approx 0.822$）}；其中第~2.3 節之 $Y$-SSIM 皆以縮放後未壓縮之 $480\times 270$ 影像作為參考以純粹衡量壓縮編碼損失，而第~3.4 節接收端 AI 還原為 Full HD 後之指標則直接對照原始 $1920\times 1080$ 影片計算。
 
 為確保比較聚焦於編碼演算法本身的壓縮率而非封裝格式差異，本實驗預先移除解碼非必需、或接收端可依固定協定與佔位（Placeholder）重建之容器包裝及冗餘標頭資訊，僅量測真正屬於視訊編碼核心之純淨位元流大小。本節僅列出衡量編碼效能的兩個關鍵指標：\textbf{平均每幀資料量（Bytes）}與\textbf{最小獨立解碼單元資料量（MDU, Bytes）}——後者定義為「在完全不參考先前封包下，成功獨立解出該畫面群（1 個 GOP）所需累積之總位元組數」。結果彙整如表~\ref{tab:codec_evolution} 與圖~\ref{fig:codec_mdu_cmp}。
 
@@ -515,15 +570,15 @@
     \item \textbf{H.265 壓縮優勢與「低平均大小 vs. 高 MDU」之雙面刃}：原生 H.265（\texttt{GOP=30}）直接以編碼器內建之區塊級運動估測達到平均每幀僅 \textbf{$800.9\text{ B}$}，亦小於即時設定下之 \texttt{libaom-av1}（$998.4\text{ B}$）。然而圖~\ref{fig:codec_mdu_cmp}(b) 亦揭示了低平均位元組背後的潛在陷阱：在 \texttt{GOP=30} 下，單一最小獨立解碼單元高達 \textbf{$24,023.1\text{ B}$}（相當於逾 $108$ 個 $222\text{ B}$ RF 封包）。當無線鏈路存在非 $100\%$ 封包成功率時，一旦其中單一封包遺失即可能牽連該 GOP 後續所有依賴影格無法解碼，反而重挫接收端有效幀率。這正是本系統必須壓低 GOP 或搭配封包層飽和 FEC 保護的核心原因——關於 GOP 長度對抗隨機／Gilbert 突發掉包之精細權衡，以及結合接收端 AI 補幀後發生的策略反轉，將於第~\ref{sec:uav50_gop_fec} 節進行完整量化驗證。
 \end{itemize}
 
-\subsection{AVIF 動態差分編碼（架構回顧與淘汰結論）}
+\subsubsection*{AVIF 動態差分編碼（架構回顧與淘汰結論）}
 \label{sec:avif_diff}
 為嘗試突破靜態逐幀壓縮之頻寬瓶頸，本研究前期曾實作以單張 AVIF 為基底的「全局運動補償（GMC）＋ 天空遮罩（Sky Mask）」局部動態差分編碼演算法。其核心流程依序為：(1) 擷取 Shi-Tomasi 地面角點並以 Lucas-Kanade 稀疏光流法搭配 RANSAC 仿射變換與 EMA 平滑濾波（$\alpha=0.3$–$0.4$）估算全域相機位移 $(dx, dy)$，將接收端既有背景進行仿射對齊 $\widetilde{I}_{\text{bg}}$；(2) 於 HSV 色彩空間結合影像上方 $40\%$–$70\%$ 高度先驗權重建立 Sky Mask，區分地面低門檻（$T_{\text{ground}} \ge 15$）與天空高門檻（$T_{\text{sky}}=50$）以避免雲層微動誤報；(3) 僅裁切含動態目標之 Bounding Box 區域編碼為 AVIF 補丁與 $6\text{ B}$ 位移座標發送，當更新面積超過全畫面 $75\%$ 或間隔達預設上限時觸發全畫格重置。
 
-經第~\ref{sec:codec_mdu} 節於 \texttt{UAVdataset50} 全面量化評估後（表~\ref{tab:codec_evolution} 階段 3a–3b），本演算法確認止步於實驗驗證階段並由原生 H.265 取代：雖其在同等 \texttt{Q=34} 參數下位元數小幅優於單張 AVIF，且保有遠低於 \texttt{AV1 GOP=30} 之 MDU，但補償失真迫使品質升階至 \texttt{Q=35} 後即在等畫質基準上失去優勢，無法負荷高動態無人機空拍之位元預算。
+經第~2.3.1 節於 \texttt{UAVdataset50} 全面量化評估後（表~\ref{tab:codec_evolution} 階段 3a–3b），本演算法確認止步於實驗驗證階段並由原生 H.265 取代：雖其在同等 \texttt{Q=34} 參數下位元數小幅優於單張 AVIF，且保有遠低於 \texttt{AV1 GOP=30} 之 MDU，但補償失真迫使品質升階至 \texttt{Q=35} 後即在等畫質基準上失去優勢，無法負荷高動態無人機空拍之位元預算。
 
-\section{選定方案最佳化：H.265 編碼與等頻寬三模式設計}
+\subsection{選定方案最佳化：H.265 編碼與等頻寬三模式設計}
 \label{sec:h265_enc}
-綜合第~4.1 節編碼演進結論，本系統選定 \textbf{H.265} 作為核心視訊壓縮架構，使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zerolatency} 調校，以降低機載端的運算量與編碼延遲。全系統實驗皆統一以原始 $1920\times 1080$ 影像經 \texttt{INTER\_AREA} 縮放為 $1/4$ 解析度（\textbf{$480\times 270$}）作為編碼輸入標準，並關閉 B 幀與場景切換偵測（\texttt{bframes=0:scenecut=0}），確保每個 GOP 皆以含完整參數集（VPS/SPS/PPS）的 I 幀開頭而能獨立解碼，某一組遺失不會影響後續 GOP。
+綜合第~2.3.1 節編碼演進結論，本系統選定 \textbf{H.265} 作為核心視訊壓縮架構，使用 \texttt{libx265} 的 \texttt{ultrafast} 預設與 \texttt{zerolatency} 調校，以降低機載端的運算量與編碼延遲。全系統實驗皆統一以原始 $1920\times 1080$ 影像經 \texttt{INTER\_AREA} 縮放為 $1/4$ 解析度（\textbf{$480\times 270$}）作為編碼輸入標準，並關閉 B 幀與場景切換偵測（\texttt{bframes=0:scenecut=0}），確保每個 GOP 皆以含完整參數集（VPS/SPS/PPS）的 I 幀開頭而能獨立解碼，某一組遺失不會影響後續 GOP。
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{畫質控制與 GOP-CRF 相依性}：以整數 CRF 控制感知畫質。實驗確認在固定 CRF 下，\texttt{x265} 會因 GOP 長度與目標幀率不同而改變 I／P 幀量化偏移（如 \texttt{GOP=1} 與 \texttt{GOP=3} 在相同 CRF 下的實際 SSIM 並不相同），因此在進行跨 GOP 比較或參數調整時須依實際（FPS, GOP）重新校準（詳見第~\ref{sec:uav50_gop_fec} 節）。
     \item \textbf{移除非解碼必要之重複標頭}：實作與評測皆關閉預設寫入的編碼器資訊（\texttt{info=0}），免除短 GOP 下的額外標頭負擔。
@@ -573,7 +628,7 @@
     \label{fig:h265_visual}
 \end{figure}
 
-\section{封包層前向錯誤更正（FEC）設計}
+\subsection{封包層前向錯誤更正（FEC）設計}
 \label{sec:fec_design}
 第~\ref{sec:fec_sim} 節的實測顯示，長距離下的掉包常是連續的一段，而一張畫面通常需要好幾個封包，只要其中一包遺失整張就無法解碼。因此本系統在封包層加入前向錯誤更正：發送端在每個區塊後加上冗餘封包，接收端只要收到足夠的封包即可還原，不需要回傳要求重送。
 \begin{itemize}[leftmargin=1.5em]
@@ -581,30 +636,30 @@
     \item \textbf{區塊劃分}：全系統統一以 \texttt{H.265 GOP3} 三幀為一個保護區塊；早期的 GOP1、WebP 與單張 AVIF 則以一幀為一個區塊。
     \item \textbf{資料包數}：$k = \lceil \sum_{j=0}^{G-1}(\text{幀大小}_j + 40) / 222 \rceil$，其中 $40\text{ bytes}$ 為每幀標頭（$12\text{ bytes}$）與 AES-GCM 開銷（$28\text{ bytes}$），$222\text{ bytes}$ 為每個 $230\text{ bytes}$ RF 封包扣除 $8\text{ B}$ 封包標頭後可用的資料量。以 \texttt{UAVdataset50}（$480\times 270$）之 \texttt{GOP=3} 平衡預設模式（$\text{CRF}=36$, $5.00\text{ fps}$）為例，每個 $0.6\text{ s}$ 區塊平均資料包為 $k \approx 44.8\text{ 包/GOP}$（每秒約 $74.7\text{ pps}$，對應飽和冗餘 $r_{\text{sat}} \approx 23.6\text{ 包/GOP}$，約 $34.5\%$）；切換至等頻寬高畫質（$\text{CRF}=34$, $2.45\text{ fps}$, $k \approx 91.5$）或高流暢（$\text{CRF}=38$, $9.80\text{ fps}$, $k \approx 22.8$）時，均維持相同約 $66\%$ 影像頻寬佔比與約 $34\%$–$35\%$ 飽和 FEC 保護比率。
     \item \textbf{發送排程}：通道每秒可送 113 包。發送端只送最新的區塊，前一個區塊尚未送完時拍到的畫面會被直接捨棄，避免延遲累積。
-    \item \textbf{冗餘包數 $r$ 的選擇與單向頻寬飽和策略}：$r$ 越大，區塊越不容易遺失，但每個區塊佔用的時間越長。雖然第~6.5.3 節分析顯示理論最佳冗餘 $r_{\text{opt}}$ 嚴格取決於即時 PSR，但由於本系統屬於\textbf{單向圖傳鏈路}，TX 端無法即時回知 RX 端實際 PSR 與環境干擾；因此當 \texttt{5 fps GOP=3}（$\text{CRF}=36$，$k \approx 44.8$ 包）之影像壓縮品質已達可接受水準時，實務系統不採用難以即時獲取資訊的 PSR 查表，而是直接將「$113\text{ pps}$ 總通道頻寬扣除 $100\%$ PSR 影像酬載」之剩餘空間全數配置為單一固定比例等級的飽和冗餘（\textbf{$r_{\text{sat}} \approx 24\text{ 包/GOP}$，即約 $34.5\%$ 保護冗餘}，並滿足 $\text{GF}(2^8)$ RS 單碼字上限 $N = k+r \le 255$），確保近場流暢度毫無減損且遠場具備強大抗突發掉包能力。
+    \item \textbf{冗餘包數 $r$ 的選擇與單向頻寬飽和策略}：$r$ 越大，區塊越不容易遺失，但每個區塊佔用的時間越長。雖然第~3.5.3 節分析顯示理論最佳冗餘 $r_{\text{opt}}$ 嚴格取決於即時 PSR，但由於本系統屬於\textbf{單向圖傳鏈路}，TX 端無法即時回知 RX 端實際 PSR 與環境干擾；因此當 \texttt{5 fps GOP=3}（$\text{CRF}=36$，$k \approx 44.8$ 包）之影像壓縮品質已達可接受水準時，實務系統不採用難以即時獲取資訊的 PSR 查表，而是直接將「$113\text{ pps}$ 總通道頻寬扣除 $100\%$ PSR 影像酬載」之剩餘空間全數配置為單一固定比例等級的飽和冗餘（\textbf{$r_{\text{sat}} \approx 24\text{ 包/GOP}$，即約 $34.5\%$ 保護冗餘}，並滿足 $\text{GF}(2^8)$ RS 單碼字上限 $N = k+r \le 255$），確保近場流暢度毫無減損且遠場具備強大抗突發掉包能力。
 \end{itemize}
 
-\section{邊緣端 YOLOv10n 目標偵測與資安加密封裝}
+\subsection{邊緣端 YOLOv10n 目標偵測與資安加密封裝}
 影像壓縮完成後，進入最終的封包組合與傳輸準備階段，此部分兼顧了邊緣 AI 警示系統與傳輸安全性：
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{YOLOv10n 目標偵測}：將輕量化 YOLO 神經網路部署於 TX 傳送端。由於遠距離傳輸會降低輸入解析度以壓低封包大小，接收端畫面可能模糊；因此在發射前先在原畫質端進行偵測，若發現特定目標（如人員），則將 Alert 標籤封裝於 8-byte 的數據標頭中，讓接收端即使在低解析度畫面下仍能第一時間亮起警示。
     \item \textbf{AES-GCM 256-bit AEAD 加密}：傳輸封包採用 AES-GCM（Galois/Counter Mode）進行認證加密。封包結構包含特定 Header、12-byte Nonce、Counter、Payload 與 Auth Tag。GCM 內部的計數器模式（CTR）具備高度平行運算能力，且不依賴前後區塊的鏈式反饋；這代表在長距離無線圖傳中，單一影格資料區塊受損時不會影響後續影格的解密，並可利用 Auth Tag 實現「解密即驗證」，即時剔除遭竄改或破損的數據。
 \end{itemize}
 
-% ==============================================================================
-% 第五章、接收端 (RX)：AI 模型影像重建與人機介面
-% ==============================================================================
-\chapter{接收端 (RX)：AI 模型影像重建與人機介面}
+% ------------------------------------------------------------------------------
+% 2.4 接收端 (RX)：AI 模型影像重建與人機介面
+% ------------------------------------------------------------------------------
+\section{接收端 (RX)：AI 模型影像重建與人機介面}
 
-\section{超解析度重建：Real-ESRGAN}
+\subsection{超解析度重建：Real-ESRGAN}
 在極限頻寬下，傳輸端將原始 $1920\times 1080$ 輸入動態縮放為 $1/4$ 低解析度（\textbf{$480\times 270$}）進行編碼，此低解析度畫面若直接放大輸出，細節將嚴重失真。因此接收端導入 \textbf{Real-ESRGAN}（\texttt{realesr-general-x4v3}）超解析度模型：
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{特徵提取與紋理合成}：模型利用深層卷積與上採樣架構學習自然景物的高頻紋理分佈，針對空拍畫面中的地面植被、建物輪廓與邊緣進行特徵重建，並抑制低碼率編碼所帶來的塊狀偽影（Artifacts）。
     \item \textbf{四倍解析度放大}：模型將 $480\times 270$ 低解析度張量作為輸入，在接收端 GPU 上實現 $4\times$ 即時放大，完整還原為 \textbf{$1920\times 1080$（Full HD）} 高畫質影像。
-    \item \textbf{TensorRT FP16 低延遲推論}：將 ONNX 模型重塑為 $480\times 270$ 靜態輸入並轉為 FP16 精度編譯為 TensorRT 引擎（\texttt{realesr-general-x4v3\_480x270\_fp16.engine}，於 NVIDIA RTX 2060、TensorRT 11.5.0.63 下實測），單幀 $480\times 270 \rightarrow 1920\times 1080$ 推論時間僅約 $16.5$–$17.9\text{ ms}$，遠低於 $5\text{ fps}$ 關鍵幀輸入週期（$200\text{ ms}$），確保畫質大幅重建的同時仍具備充裕即時餘裕。
+    \item \textbf{TensorRT FP16 低延遲推論}：將 ONNX 模型重塑為 $480\times 270$ 靜態輸入並轉為 FP16 精度編譯為 TensorRT 引擎（\texttt{realesr-general-x4v3\_\allowbreak 480x270\_\allowbreak fp16.engine}，於 NVIDIA RTX 2060、TensorRT 11.5.0.63 下實測），單幀 $480\times 270 \rightarrow 1920\times 1080$ 推論時間僅約 $16.5$–$17.9\text{ ms}$，遠低於 $5\text{ fps}$ 關鍵幀輸入週期（$200\text{ ms}$），確保畫質大幅重建的同時仍具備充裕即時餘裕。
 \end{itemize}
 
-\section{光流補幀重建：RIFE}
+\subsection{光流補幀重建：RIFE}
 遠距離弱訊號或受頻寬配置限制時，平衡模式下的傳輸幀率為 $5.00\text{ FPS}$（高畫質模式為 $2.45\text{ FPS}$），若直接顯示將產生明顯的視覺停頓感。因此在時間維度導入 \textbf{RIFE}（Real-Time Intermediate Flow Estimation, \texttt{flownet.onnx}）雙向光流補幀引擎：
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{任意時刻雙向光流估算}：RIFE 採用由粗到細的 5 階金字塔結構 IFNet（包含特徵編碼器 \texttt{cnn0..cnn3} 與多尺度光流區塊 \texttt{block0..block4}），能夠根據時間戳輸入 \texttt{timestep} $t \in (0, 1)$，直接估算中間時刻之雙向光流場（例如 $K=1$ 時取 $t=0.5$ 使幀率 $2\times$；於本系統預設 $5\text{ FPS} \rightarrow 30\text{ FPS}$ 則採 $K=5$、$t \in \{1/6, 2/6, 3/6, 4/6, 5/6\}$ 使幀率 $6\times$）。由於最粗金字塔層降採樣至 $1/16$ 且內部具 $4\times$ 特徵對齊，輸入寬高皆須補齊為 \textbf{64 的倍數}（低解析度 $480\times 270 \rightarrow 512\times 320$、高解析度 $1920\times 1080 \rightarrow 1920\times 1088$）。
@@ -612,7 +667,7 @@
     \item \textbf{金字塔尺度綁定修正（關鍵實作發現）}：在檢視 \texttt{flownet.onnx} 計算圖後發現，模型帶有五個額外 \texttt{int64} 尺度輸入（\texttt{onnx::Cast\_2} 至 \texttt{onnx::Cast\_6}），對應 IFNet 各階金字塔縮放倍率 $[16, 8, 4, 2, 1]$。早期版本程式碼誤傳入全 $1$（$[1,1,1,1,1]$），導致跨尺度光流向量比例失準；修正為正確的 $[16, 8, 4, 2, 1]$ 後，於 \texttt{UAVdataset50} 5 部代表性片段（$480\times 270$）實測單幀內插 PSNR 由 $41.907\text{ dB}$ 提升至 \textbf{$42.178\text{ dB}$}（\textbf{$+0.27\text{ dB}$}），SSIM 由 $0.9689$ 提升至 \textbf{$0.9695$}。
 \end{itemize}
 
-\section{視訊增強管線最佳化與混合模型加速設計}
+\subsection{視訊增強管線最佳化與混合模型加速設計}
 \label{sec:stvsr_opt}
 雖然同時具備 Real-ESRGAN（空間超解析度）與 RIFE（時間插幀）可達成時空視訊超解析度（Space-Time Video Super-Resolution, STVSR），但在有限的地面站 GPU 算力下（RTX 2060 6\,GB），如何決定兩模型的串接順序與運算共享方式，對即時延遲與輸出幀率具有決定性影響。本節系統性探討三種管線架構的演進，其資料流差異如圖~\ref{fig:stvsr_pipelines} 所示。
 
@@ -668,7 +723,7 @@
     \label{fig:stvsr_pipelines}
 \end{figure}
 
-\subsection{執行順序分析：\texorpdfstring{\texttt{SR $\rightarrow$ RIFE} 與 \texttt{RIFE $\rightarrow$ SR}}{SR -> RIFE 與 RIFE -> SR} 之比較}
+\subsubsection*{執行順序分析：\texorpdfstring{\texttt{SR $\rightarrow$ RIFE} 與 \texttt{RIFE $\rightarrow$ SR}}{SR -> RIFE 與 RIFE -> SR} 之比較}
 設輸入低解析度關鍵幀數量為 $N$（$W\times H = 480\times 270$），空間放大倍率 $s = 4$（$1920\times 1080$，像素量為 $16\times$），每對相鄰關鍵幀間插入 $K$ 張中間幀（總輸出幀數為 $(K+1)N - K$，幀率提升 $(K+1)\times$）。兩種串接順序之計算複雜度為：
 \begin{align}
     T_{\text{SR}\rightarrow\text{RIFE}}(N, K) &\approx N\, t_{\text{SR}}(W\times H) + K(N-1)\, t_{\text{RIFE}}(sW\times sH), \\
@@ -682,7 +737,7 @@
 
 此外，針對多幀內插（$K > 1$）之擴展性，由於 \texttt{flownet.onnx} 將特徵編碼器與五階光流金字塔封裝於單一計算圖中且 \texttt{timestep} 維度為 $[1]$，每插入一張中間幀皆須獨立執行一次 RIFE 前向傳播，因此\textbf{僅就 RIFE 而言，插入 $K$ 張中間幀之耗時呈現嚴格線性 $O(K)$ 成長}（於 $512\times 320$ 中 $K=5$ 為 $K=1$ 之 $4.96\times$；$1920\times 1088$ 則達 $5.51\times$）；然而在完整的 \texttt{RIFE $\rightarrow$ SR} 管線中，原始關鍵幀仍只需做一次 SR，使得 $K=2$ 的總運算時間增為 $K=1$ 的 $1.63\times$。
 
-\subsection{混合式模型融合最佳化（\texorpdfstring{Hybrid Keyframe-SR + LR-Flow $\rightarrow$ HR-Warp}{Hybrid Keyframe-SR + LR-Flow -> HR-Warp}）}
+\subsubsection*{混合式模型融合最佳化（\texorpdfstring{Hybrid Keyframe-SR + LR-Flow $\rightarrow$ HR-Warp}{Hybrid Keyframe-SR + LR-Flow -> HR-Warp}）}
 上述 \texttt{RIFE $\rightarrow$ SR} 雖已大幅勝過無法即時的 \texttt{SR $\rightarrow$ RIFE}，但在本系統預設 $5\text{ FPS} \xrightarrow{6\times} 30\text{ FPS}$（$K=5$）高倍數補幀場景下，每組關鍵幀區間仍必須重複執行 $K+1 = 6$ 次 Real-ESRGAN（佔去超過 $86\%$ 的端到端 GPU AI 計算時間，對 Full HD 串流構成沉重負擔）。
 
 為結合兩者優勢（\textbf{關鍵幀只需做一次 SR}，且\textbf{光流只需在低解析度計算}），本研究深入解析 \texttt{models/flownet.onnx} 的計算圖末端結構，發現其最後輸出影像 \texttt{2787} 僅由兩個中間張量——四通道雙向光流場 \texttt{onnx::Slice\_2553}（$\mathbf{F}_{\text{LR}} \in \mathbb{R}^{1\times 4\times H_{\text{pad}}\times W_{\text{pad}}}$）與單通道遮罩對數機率 \texttt{onnx::Sigmoid\_2552}（$L_{\text{LR}} \in \mathbb{R}^{1\times 1\times H_{\text{pad}}\times W_{\text{pad}}}$）——經 \texttt{GridSample}（\texttt{bilinear}, \texttt{border}, \texttt{align\_corners=True}）與線性混合而得。
@@ -704,7 +759,7 @@
 \end{equation}
 成功消除了對插補幀執行 $K$ 次超解析度的龐大開銷，於 $K=5$（$5 \rightarrow 30\text{ fps}$）實測下相較 \texttt{RIFE $\rightarrow$ SR} 取得 \textbf{$2.510\times$ 的加速效果}（相較原始 \texttt{SR $\rightarrow$ RIFE} 更高達 \textbf{$4.396\times$}）。
 
-\section{Qt 接收端介面設計}
+\subsection{Qt 接收端介面設計}
 接收端軟體採用 Qt Framework 進行開發，兼顧跨平台高效能渲染和多執行緒併發處理。
 
 \begin{figure}[H]
@@ -726,11 +781,11 @@
 \end{enumerate}
 
 % ==============================================================================
-% 第六章、系統整合實驗與效能分析
+% 第三章 實驗數據
 % ==============================================================================
-\chapter{系統整合實驗與效能分析}
+\chapter{實驗數據}
 
-本章節將針對「藉由AI模型優化長距離無人機影像之傳輸」系統進行戶外場域的實體通訊、AI 增強管線加速與軟體整合測試，驗證 $923\text{ MHz}$ 射頻硬體鏈路在真實環境中的抗衰減能力及地面端重建效能。
+本章節針對「藉由AI模型優化長距離無人機影像之傳輸」系統進行戶外場域的實體通訊、AI 增強管線加速與系統整合實測，驗證 $923\text{ MHz}$ 射頻硬體鏈路在真實環境中的抗衰減能力、地面端混合 STVSR 重建效能與 Q–F–G–PSR 系統守恆方程式。
 
 \section{實驗環境與測試條件設定}
 \begin{itemize}[leftmargin=1.5em]
@@ -763,7 +818,7 @@
 
 \section{\texorpdfstring{UAVdataset50}{UAVdataset50} GOP 長度權衡、飽和式 FEC 與固定群組設計}
 \label{sec:uav50_gop_fec}
-第~4.1 節指出，H.265 與 AV1 等差分壓縮雖可大幅壓低平均單幀大小，卻也會將解碼依賴放大至整個 GOP 的最小獨立解碼單元（MDU）。為徹底釐清低 GOP 與高 GOP 在真實無線鏈路下的取捨機制，本節以自建多地貌標準測試資料集 \textbf{UAVdataset50（50 部多樣化空拍影片，共 29,999 幀，$480\times 270$，純視訊編碼酬載）} 在 $923\text{ MHz}$ RF 實體頻寬（$113\text{ pkts/s}$、有效負載 $222\text{ B/pkt}$＋每幀 $40\text{ B}$ AES-GCM 標頭）下，完整對比\textbf{兩種操作體制}：\textbf{(1) 傳統無 AI 補幀且無 FEC（$r=0$，$30\text{ fps}$ 訊源）}，以及\textbf{(2) 結合接收端 RIFE $6\times$（TX 降為 $5\text{ fps} \rightarrow 30\text{ fps}$）與 TX 飽和式 RS FEC}，並提出與推導原創之\textbf{「SSIM-to-MSE 感知率失真橋樑」}及重構後無待定環境參數、取對數後四項完全分離之 \textbf{Q–F–G–PSR 系統守恆方程式}，確立全距離固定短群組 \texttt{GOP=3} 之工程決策。
+第~2.3.1 節指出，H.265 與 AV1 等差分壓縮雖可大幅壓低平均單幀大小，卻也會將解碼依賴放大至整個 GOP 的最小獨立解碼單元（MDU）。為徹底釐清低 GOP 與高 GOP 在真實無線鏈路下的取捨機制，本節以自建多地貌標準測試資料集 \textbf{UAVdataset50（50 部多樣化空拍影片，共 29,999 幀，$480\times 270$，純視訊編碼酬載）} 在 $923\text{ MHz}$ RF 實體頻寬（$113\text{ pkts/s}$、有效負載 $222\text{ B/pkt}$＋每幀 $40\text{ B}$ AES-GCM 標頭）下，完整對比\textbf{兩種操作體制}：\textbf{(1) 傳統無 AI 補幀且無 FEC（$r=0$，$30\text{ fps}$ 訊源）}，以及\textbf{(2) 結合接收端 RIFE $6\times$（TX 降為 $5\text{ fps} \rightarrow 30\text{ fps}$）與 TX 飽和式 RS FEC}，並提出與推導原創之\textbf{「SSIM-to-MSE 感知率失真橋樑」}及重構後無待定環境參數、取對數後四項完全分離之 \textbf{Q–F–G–PSR 系統守恆方程式}，確立全距離固定短群組 \texttt{GOP=3} 之工程決策。
 
 由於 \texttt{libx265} 的固定 CRF 會隨 GOP 長度與輸入幀率（\texttt{-r}）改變內部量化權重（例如同為 $\text{CRF}=32$、$30\text{ fps}$ 時，GOP 1 平均 $Y$-SSIM 驟降至 $0.7116$，而 GOP 5–30 為 $0.8206$–$0.8267$），本節對每個（幀率, GOP）組合皆分別校準專屬 CRF 值，確保所有測試皆在等畫質基準（$Y\text{-SSIM} \approx 0.820$–$0.823$）下進行公平比較。
 
@@ -803,7 +858,7 @@
 \end{itemize}
 
 \subsection{體制二：結合 RIFE \texorpdfstring{$6\times$}{6x}（\texorpdfstring{$5\text{ fps}$ TX $\rightarrow$ $30\text{ fps}$}{5 fps TX -> 30 fps}）與 TX 飽和式 RS FEC——策略反轉之驗證}
-第~5.3 節與第~6.4.2 節驗證接收端混合加速管線可將低幀率輸入即時補幀至流暢輸出。若將發送端目標傳輸幀率設定為 \textbf{$5\text{ fps}$}（搭配接收端 RIFE $6\times$ 內插重建為 $30\text{ fps}$，亦即每幀時間間隔 $200\text{ ms}$，或可視需求將省下之頻寬配置於更高空間解析度與封包冗餘），則每秒總通道容量 $113\text{ pkts/s}$ 相當於每個 GOP 週期（$G/5$ 秒）擁有 $N_{\text{budget}} = \lfloor 113 \cdot G / 5 \rfloor$ 個封包時槽可用。以 \texttt{UAVdataset50} 實際 $5\text{ fps}$ 取樣間隔（$-r\;5$）並針對每個 GOP 重新校準 CRF 使 $Y\text{-SSIM} \approx 0.821$ 後，於表~\ref{tab:uav50_5fps_fec} 與圖~\ref{fig:uav50_5fps_fec} 驗證「將所有剩餘未用頻寬填滿 Reed-Solomon FEC 冗餘包（使傳送率飽和至 $113\text{ pkts/s}$）」之成效。其中考量第~\ref{sec:fec_design} 節 \texttt{GF($2^8$)} RS 單一碼字上限 $N \le 255$（\texttt{v4.1} 以 $1\text{ byte}$ 紀錄 \texttt{idx/k/r}），GOP $\le 10$（$N_{\text{budget}} \le 226 \le 255$）皆可置入單一 RS 區塊；惟 GOP 30（$N_{\text{budget}} = 678$ 包、$6.0\text{ s}$ 視窗）必須切分為 3 個子區塊，任一子區塊解碼失敗仍導致後續畫面連動失效。
+第~2.4.3 節與第~3.4.2 節驗證接收端混合加速管線可將低幀率輸入即時補幀至流暢輸出。若將發送端目標傳輸幀率設定為 \textbf{$5\text{ fps}$}（搭配接收端 RIFE $6\times$ 內插重建為 $30\text{ fps}$，亦即每幀時間間隔 $200\text{ ms}$，或可視需求將省下之頻寬配置於更高空間解析度與封包冗餘），則每秒總通道容量 $113\text{ pkts/s}$ 相當於每個 GOP 週期（$G/5$ 秒）擁有 $N_{\text{budget}} = \lfloor 113 \cdot G / 5 \rfloor$ 個封包時槽可用。以 \texttt{UAVdataset50} 實際 $5\text{ fps}$ 取樣間隔（$-r\;5$）並針對每個 GOP 重新校準 CRF 使 $Y\text{-SSIM} \approx 0.821$ 後，於表~\ref{tab:uav50_5fps_fec} 與圖~\ref{fig:uav50_5fps_fec} 驗證「將所有剩餘未用頻寬填滿 Reed-Solomon FEC 冗餘包（使傳送率飽和至 $113\text{ pkts/s}$）」之成效。其中考量第~\ref{sec:fec_design} 節 \texttt{GF($2^8$)} RS 單一碼字上限 $N \le 255$（\texttt{v4.1} 以 $1\text{ byte}$ 紀錄 \texttt{idx/k/r}），GOP $\le 10$（$N_{\text{budget}} \le 226 \le 255$）皆可置入單一 RS 區塊；惟 GOP 30（$N_{\text{budget}} = 678$ 包、$6.0\text{ s}$ 視窗）必須切分為 3 個子區塊，任一子區塊解碼失敗仍導致後續畫面連動失效。
 
 \begin{table}[H]
     \centering
@@ -863,14 +918,20 @@
     \item \textbf{均值與共變異數簡化}：由 $\mu_y = \mu_x + \mathbb{E}[e] \approx \mu_x$，得亮度項 $(2\mu_x \mu_y + C_1)/(\mu_x^2 + \mu_y^2 + C_1) \approx 1$；再展開共變異數 $\sigma_{xy} = \text{Cov}(x, x+e) \approx \sigma_x^2$，以及重建變異數 $\sigma_y^2 = \text{Var}(x+e) \approx \sigma_x^2 + \text{Var}(e) = \sigma_x^2 + \text{MSE}$。
     \item \textbf{對比結構展開與正規化失真比}：略去極小數值穩定常數 $C_2 \ll \sigma_x^2$，代入 $\text{SSIM}$ 並以 $D_0 = 2\sigma_x^2$ 代表訊源二階矩基準能量，即導出 \textbf{SSIM–MSE 通用感知橋樑}：
     \begin{equation}
-        Q \equiv \text{SSIM} \approx \frac{2\sigma_x^2}{\sigma_x^2 + (\sigma_x^2 + \text{MSE})} = \frac{1}{1 + \dfrac{\text{MSE}}{2\sigma_x^2}} = \frac{1}{1 + \dfrac{D(k_I)}{D_0}} \quad \Longleftrightarrow \quad \frac{1 - Q}{Q} = \frac{D(k_I)}{D_0}.
+    \begin{aligned}
+        Q \equiv \text{SSIM} &\approx \frac{2\sigma_x^2}{\sigma_x^2 + (\sigma_x^2 + \text{MSE})} = \frac{1}{1 + \dfrac{\text{MSE}}{2\sigma_x^2}} = \frac{1}{1 + \dfrac{D(k_I)}{D_0}} \\
+        &\Longleftrightarrow \quad \frac{1 - Q}{Q} = \frac{D(k_I)}{D_0}.
+    \end{aligned}
     \end{equation}
     亦即目標結構相似度的勝算比倒數 $(1-Q)/Q$ 與歸一化失真比 $D(k_I)/D_0$ 嚴格等價。
 \end{enumerate}
 
 將冪律失真 $D(k_I) = \kappa\, k_I^{-\alpha}$ 代入該橋樑並令無因次品質尺度常數 $c_{0,I} = \kappa / D_0$，立即獲得嚴格互逆的純編碼畫質項 $Q(k_I)$ 與 $k_I(Q)$：
 \begin{equation}
-    Q(k_I) = \frac{1}{1 + c_{0,I}\, k_I^{-\alpha}}, \qquad k_I(Q) = \left(\frac{c_{0,I}\, Q}{1 - Q}\right)^{1/\alpha} \quad \Longleftrightarrow \quad \ln\!\left(\frac{1}{Q} - 1\right) = \ln c_{0,I} - \alpha \ln k_I.
+\begin{aligned}
+    Q(k_I) &= \frac{1}{1 + c_{0,I}\, k_I^{-\alpha}}, \qquad k_I(Q) = \left(\frac{c_{0,I}\, Q}{1 - Q}\right)^{1/\alpha} \\
+    &\Longleftrightarrow \quad \ln\!\left(\frac{1}{Q} - 1\right) = \ln c_{0,I} - \alpha \ln k_I.
+\end{aligned}
 \end{equation}
 壓縮編碼器所屬之畫質參數（$c_{0,I}, \alpha$）全數集中於 $k_I(Q)$ 內部；兩側取對數後於雙對數平面呈嚴格直線關係（斜率 $-\alpha$），可直接以實驗幾何檢驗該定理。為避免將一般差分群組 $k(Q, G)$ 保留為不透明黑盒函數，接著顯式展開兩個物理維度：
 \begin{itemize}[leftmargin=1.5em]
@@ -937,15 +998,17 @@
     = \frac{C_{\text{pkts}}}{1 + \rho},
 \end{equation}
 \begin{equation}
+\begin{aligned}
     \underbrace{\delta_G \ln F_{\text{eff}}}_{\text{1. 幀率項 }(F)}
     \;+\;
     \underbrace{\ln\!\left(\frac{1 + (G - 1)\,\eta_P}{G}\right)}_{\text{2. 群組架構項 }(G)}
-    \;+\;
-    \underbrace{\frac{1}{\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)}_{\text{3. 畫質編碼項 }(Q)}
-    \;+\;
+    &\;+\;
+    \underbrace{\frac{1}{\alpha}\ln\!\left(\frac{c_{0,I}\, Q}{1 - Q}\right)}_{\text{3. 畫質編碼項 }(Q)} \\
+    &\;+\;
     \underbrace{\delta_G\,\gamma_{\text{ch}}\ln\!\left(\frac{1}{\text{PSR}}\right)}_{\text{4. 純通道衰減項 }(\text{PSR})}
     \;=\;
     \ln\!\left(\frac{C_{\text{pkts}}}{1 + \rho}\right).
+\end{aligned}
     \label{eq:qfpsr_master}
 \end{equation}
 該方程式右端完全保持為純粹的有效通道容量常數 $\ln\big(\frac{C_{\text{pkts}}}{1+\rho}\big)$，不帶任何嵌套函數或輔助參考幀率，並具備極簡特例推論：(1) 當 \textbf{All-Intra（$G=1, \delta_1=1$）} 時第 2 項 $\ln(1)=0$ 消去，退回三項線性守恆律 $\ln F_{\text{eff}} + \frac{1}{\alpha}\ln\frac{c_{0,I}Q}{1-Q} + \gamma_{\text{ch}}\ln\frac{1}{\text{PSR}} = \ln\frac{C_{\text{pkts}}}{1+\rho}$；(2) 令 \textbf{$\text{PSR}=1$}（第 4 項為 $0$）且固定 $G=3$，可直接反解不壅塞無損運作之精準幀率控制律 $F_{\text{tx}}(Q, G) = \big[\frac{C_{\text{pkts}}}{1+\rho}\cdot\frac{G}{1+(G-1)\eta_P}\cdot\big(\frac{1-Q}{c_{0,I} Q}\big)^{1/\alpha}\big]^{1/\delta_G}$；(3) 設定目標幀率維持比例 $\zeta = F_{\text{eff}}/F_{\text{tx}}$，第 2–3 項精確相抵，立刻得到與畫質、編碼模式完全無關之任務臨界通道門檻 $\text{PSR}_{\min}(\zeta) = \zeta^{1/\gamma_{\text{ch}}}$。式~\eqref{eq:qfpsr_master} 將於第~\ref{sec:qfpsr_verify} 節逐項進行獨立參數校準，並以 19 組實測通道序列進行端到端驗證。須注意其適用範圍：$G$ 項僅於 $\text{PSR}=1$ 之封包需求（式~\eqref{eq:kbar_expanded}）驗證；$\text{PSR}<1$ 時本式僅於 \texttt{GOP=3} 驗證。
@@ -1069,6 +1132,7 @@
     \centering
     \caption{三種架構於 \texttt{UAVdataset50}（$480\times 270 \rightarrow 1920\times 1080$）插補幀畫質比較}
     \label{tab:three_way_quality}
+    \resizebox{\textwidth}{!}{%
     \begin{tabular}{@{}llccc@{}}
         \toprule
         測試設定 & 管線架構 & PSNR (dB) & SSIM & 銳利度 ($\text{Var}(\nabla^2 I)$) \\ \midrule
@@ -1084,7 +1148,8 @@
         \multirow{3}{*}{$K=5$（Stride-6, $5\rightarrow 30\text{ fps}$）} & \texttt{SR $\rightarrow$ RIFE} & 24.534 & 0.6399 & 69.1 \\
          & \texttt{RIFE $\rightarrow$ SR} & 24.462 & 0.6424 & \textbf{77.1} \\
          & \textbf{Hybrid} & \textbf{24.576} & \textbf{0.6455} & 46.6 \\ \bottomrule
-    \end{tabular}
+    \end{tabular}%
+    }
 \end{table}
 
 實驗結果顯示，\textbf{Hybrid 混合架構在 $480\times 270 \rightarrow 1920\times 1080$ 下同時取得最高時間保真度與最快推論速度}：在所有測試倍率（$K=1\text{–}5$）中，Hybrid 的 PSNR 與 SSIM 皆雙雙奪冠（$K=5$ 達 $24.576\text{ dB}$／$0.6455$，且因直接融合真實關鍵幀之超解析紋理，可避免對每張合成中間幀單獨執行 Real-ESRGAN 所引發的幀間紋理閃爍）；同時端到端速度較 \texttt{RIFE $\rightarrow$ SR} 快 \textbf{$2.51\times$}、成為唯一兼具寬裕 $2.57\times$ Full HD 即時性的架構。
@@ -1162,7 +1227,7 @@
 表~\ref{tab:ruifang_trace} 與圖~\ref{fig:psr_timeline} 揭示了決定本節實驗設計方法的兩大實測事實：
 \begin{enumerate}[leftmargin=1.5em]
     \item \textbf{距離與 PSR 強烈取決於測試場域與環境雜訊（為何「距離 vs. 最佳 $r$」無法泛化）}：12/06 福隆海岸在 $4.9\text{ km}$ 處平均 RSSI 與瑞芳 $3.9\text{ km}$ 同為 $-74\text{ dBm}$ 左右，PSR 卻仍高達 \textbf{$99.24\%$–$99.32\%$}（對比瑞芳的 $58.01\%$）；甚至同一地點短短數分鐘內，12/06 $8.5\text{ km}$ 實測 PSR 在 $45.43\%$ 至 $85.72\%$ 間劇烈擺盪，$12.3\text{ km}$ 亦在數分鐘內由 $54.78\%$ 跳升至 $94.31\%$。這證明環境底噪與瞬間干擾對通訊表現影響遠大於單純幾何距離，因此\textbf{不同場域所得之距離表現不可混列為單一系統規格，亦無法以「固定距離查 $r$」穩定調校 FEC}。
-    \item \textbf{平均連掉包長度 $L$ 在衰減區呈現收斂規律}：觀察圖~\ref{fig:psr_timeline}(b) 與表~\ref{tab:ruifang_trace} 所有 19 組序列，每筆序列之中位數 burst 長度恆為 \textbf{$1.0$ 包}（逾九成場次超過 $85\%$ 的掉包事件 $\le 4$ 包）；且依通道狀態自然收斂為兩群：\textbf{高成功率平台（$\text{PSR} \ge 98\%, n=9$）均值 $L = 1.37$}（幾近孤立隨機掉包）；而\textbf{明顯衰減區（$\text{PSR} < 98\%, n=10$）之中位數為 $L = 4.31$（均值 $4.63$）}，與瑞芳 $3.9\text{ km}$ 的 $L = 4.21$ 高度一致。據此，第~6.5.3 節不需為 19 條序列逐一繪圖，改以固定典型衰減突發長度 \textbf{$L = 4.31$} 建立通用之 \textbf{$(\text{PSR}, r)$ 最佳化分析曲線}。
+    \item \textbf{平均連掉包長度 $L$ 在衰減區呈現收斂規律}：觀察圖~\ref{fig:psr_timeline}(b) 與表~\ref{tab:ruifang_trace} 所有 19 組序列，每筆序列之中位數 burst 長度恆為 \textbf{$1.0$ 包}（逾九成場次超過 $85\%$ 的掉包事件 $\le 4$ 包）；且依通道狀態自然收斂為兩群：\textbf{高成功率平台（$\text{PSR} \ge 98\%, n=9$）均值 $L = 1.37$}（幾近孤立隨機掉包）；而\textbf{明顯衰減區（$\text{PSR} < 98\%, n=10$）之中位數為 $L = 4.31$（均值 $4.63$）}，與瑞芳 $3.9\text{ km}$ 的 $L = 4.21$ 高度一致。據此，第~3.5.3 節不需為 19 條序列逐一繪圖，改以固定典型衰減突發長度 \textbf{$L = 4.31$} 建立通用之 \textbf{$(\text{PSR}, r)$ 最佳化分析曲線}。
 \end{enumerate}
 
 \subsection{實驗方法與參數設定}
@@ -1180,6 +1245,7 @@
     \small
     \caption{固定 $L=4.31$ 下 \texttt{UAVdataset50}（\texttt{GOP=3, Balanced 5 fps, CRF=36}）不同 PSR 之理論最佳 $r_{\text{opt}}$ 與定值飽和 $r_{\text{sat}} \approx 24$ 對照}
     \label{tab:fec_opt_r}
+    \resizebox{\textwidth}{!}{%
     \begin{tabular}{@{}ccccc@{}}
         \toprule
         PSR (\%) & \shortstack{理論最小充裕\\門檻 $r_{\text{knee}}$} & \shortstack{理論最佳\\$r_{\text{opt}}$} & \shortstack{理論上界 ($r_{\text{opt}}$)\\TX $\rightarrow$ RIFE FPS} & \shortstack{單向實務飽和 ($r_{\text{sat}} \approx 24$, $34.5\%$)\\RIFE FPS（存活率）} \\ \midrule
@@ -1192,13 +1258,14 @@
         65\% & 40 & 40 & $3.62 \rightarrow 21.7$ & 17.1（58.6\%） \\
         55\% & 48 & 56 & $3.03 \rightarrow 18.2$ & 12.5（42.8\%） \\
         50\% & 56 & 56 & $2.74 \rightarrow 16.4$ & 10.6（36.1\%） \\ \bottomrule
-    \end{tabular}
+    \end{tabular}%
+    }
 \end{table}
 
 圖~\ref{fig:fec_fps_r}(a)–(b) 與表~\ref{tab:fec_opt_r} 展示了以 \textbf{固定 $L=4.31$ 與 PSR} 在 \texttt{GOP=3} 架構下所得的清晰理論規律，並揭示單向無線圖傳實務部署時的關鍵工程決策：
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{單調之理論 $(\text{PSR}, r_{\text{opt}})$ 軌跡與對 $L$ 之穩健度}：對 PSR 作圖後，$5\text{ fps GOP=3}$ 之理論最佳 $r_{\text{opt}}$ 隨 PSR 下降呈嚴格單調遞增（$100\%$ 之 $0$ 漸增至 $50\%$ 之 $56$ 包／GOP）；圖~\ref{fig:fec_fps_r}(b) 亦驗證在 $\text{PSR}=85\%$、$L \in [1.0, 8.0]$ 寬廣範圍內，有效幀率曲線皆於 $r \in [20, 35]$ 區間呈平緩高原，單一 $L=4.31$ 對各類突發長度極具代表性。
-    \item \textbf{單向鏈路限制——為何實務選擇填滿剩餘頻寬之單一固定飽和冗餘（$r_{\text{sat}} \approx 24$，$34.5\%$）}：儘管表~\ref{tab:fec_opt_r} 給出了依 PSR 查表之理論最佳值 $r_{\text{opt}}$，然而本無線圖傳屬於\textbf{單向傳輸架構}，TX 端沒有來自 RX 端的即時 PSR 回傳通道，且第~6.5.1 節已證實 TX 無法憑距離反推實際 PSR，故即時查表切換 $r$ 在單向硬體中並不可行。在此限制下，\textbf{當 \texttt{GOP=3, CRF=36} 壓縮品質已達可接受水準時}，最優實務決策便是\textbf{將總頻寬（$113\text{ pps}$）減去 $100\%$ PSR 串流酬載（$74.65\text{ pps}$）後的剩餘空間（$\approx 38.4\text{ pps}$，即每 GOP 區塊配賦 $r_{\text{sat}} \approx 24$ 包、佔比 $34.5\%$）全部固定用於 FEC}。於 $100\%$ PSR 近場中，此單一固定冗餘完全不損及近距流暢度（同為滿幀 \textbf{$29.3\text{ RIFE fps}$}），亦可在無須任何 RX 回傳的條件下於多數衰減區穩定維持高效能。
+    \item \textbf{單向鏈路限制——為何實務選擇填滿剩餘頻寬之單一固定飽和冗餘（$r_{\text{sat}} \approx 24$，$34.5\%$）}：儘管表~\ref{tab:fec_opt_r} 給出了依 PSR 查表之理論最佳值 $r_{\text{opt}}$，然而本無線圖傳屬於\textbf{單向傳輸架構}，TX 端沒有來自 RX 端的即時 PSR 回傳通道，且第~3.5.1 節已證實 TX 無法憑距離反推實際 PSR，故即時查表切換 $r$ 在單向硬體中並不可行。在此限制下，\textbf{當 \texttt{GOP=3, CRF=36} 壓縮品質已達可接受水準時}，最優實務決策便是\textbf{將總頻寬（$113\text{ pps}$）減去 $100\%$ PSR 串流酬載（$74.65\text{ pps}$）後的剩餘空間（$\approx 38.4\text{ pps}$，即每 GOP 區塊配賦 $r_{\text{sat}} \approx 24$ 包、佔比 $34.5\%$）全部固定用於 FEC}。於 $100\%$ PSR 近場中，此單一固定冗餘完全不損及近距流暢度（同為滿幀 \textbf{$29.3\text{ RIFE fps}$}），亦可在無須任何 RX 回傳的條件下於多數衰減區穩定維持高效能。
 \end{itemize}
 
 \begin{figure}[H]
@@ -1209,7 +1276,7 @@
 \end{figure}
 
 \subsection{單一定值飽和 FEC（\texorpdfstring{\texttt{GOP=3}, $r_{\text{sat}} \approx 24$}{GOP=3, r\_sat ≈ 24}）於 19 組實測序列之幀率提升驗證}
-將上述\textbf{無須 RX 回傳的單一定值飽和策略（\texttt{GOP=3}, $\text{CRF}=36$, $5.00\text{ fps}$, $r_{\text{sat}} \approx 24\text{ 包/GOP}$, $34.5\%$ 冗餘）}套用至第~6.5.1 節全數 \textbf{19 組跨場域實錄序列}（圖~\ref{fig:fec_fps_r}(c)–(d) 與表~\ref{tab:real19_eval}），同時於相同 19 組序列上驗證等頻寬「高畫質（$\text{CRF}=34$, $2.45\text{ fps}$）」與「高流暢（$\text{CRF}=38$, $9.80\text{ fps}$）」模式之存活率一致性。
+將上述\textbf{無須 RX 回傳的單一定值飽和策略（\texttt{GOP=3}, $\text{CRF}=36$, $5.00\text{ fps}$, $r_{\text{sat}} \approx 24\text{ 包/GOP}$, $34.5\%$ 冗餘）}套用至第~3.5.1 節全數 \textbf{19 組跨場域實錄序列}（圖~\ref{fig:fec_fps_r}(c)–(d) 與表~\ref{tab:real19_eval}），同時於相同 19 組序列上驗證等頻寬「高畫質（$\text{CRF}=34$, $2.45\text{ fps}$）」與「高流暢（$\text{CRF}=38$, $9.80\text{ fps}$）」模式之存活率一致性。
 
 \begin{table}[H]
     \centering
@@ -1308,18 +1375,118 @@
     \item \textbf{設計律三（極簡任務臨界通道門檻 $\text{PSR}_{\min}(\zeta) = \zeta^{1/1.2351}$）}：相對於 $29.3\text{ RIFE fps}$ 基準，可立即解析求出維持目標流暢度比率 $\zeta$ 之最低通道成功率：\textbf{$95\%$ 維持（$\ge 27.8\text{ fps}$）}需 $\text{PSR}_{\min} = \mathbf{95.93\%}$、\textbf{$90\%$（$\ge 26.4\text{ fps}$）}需 $\mathbf{91.82\%}$、\textbf{$80\%$（$\ge 23.4\text{ fps}$）}需 $\mathbf{83.47\%}$、\textbf{$70\%$（$\ge 20.5\text{ fps}$）}需 $\mathbf{74.92\%}$、\textbf{$50\%$（$\ge 14.7\text{ fps}$）}需 $\mathbf{57.05\%}$。
 \end{itemize}
 
-\subsection{小結}
+% ==============================================================================
+% 第四章 建議與結論
+% ==============================================================================
+\chapter{建議與結論}
+
+\section{研究結論}
+本專題成功設計並實作一套適用於 $923\text{ MHz}$ 極窄頻寬（$113\text{ pkts/s}$）之非對稱軟硬體長距離無人機影像傳輸系統，綜合全篇硬體量測、自建資料集 \texttt{UAVdataset50} 評估與 19 組外場實測結果，歸納出五項核心結論：
 \begin{itemize}[leftmargin=1.5em]
-    \item \textbf{全系統標準化至自建 \texttt{UAVdataset50}（$480\times 270 \rightarrow 1920\times 1080$）}：全報告統一於自建多地貌 50 部空拍影片與 11/29（瑞芳海岸）、12/06（福隆海岸）共 19 組實錄序列完成編碼、GPU 超解析補幀與無線 FEC 驗證。
-    \item \textbf{環境干擾主導 PSR，確立全距離固定 \texttt{GOP=3} 與定值飽和 FEC 策略}：實測證明距離並非決定 PSR 主因，且單向鏈路無法即時獲取 RX PSR；在 \texttt{GOP=3, CRF=36} 平衡基準下配置填滿剩餘通道的固定飽和冗餘（$r_{\text{sat}} \approx 24$ 包／GOP, $34.5\%$），即可在近距離維持無損流暢度並於全數 19 場實測貢獻 $+0.7$ 至 $+18.5\text{ RIFE fps}$ 增益。
-    \item \textbf{等頻寬整數 CRF 三模式自由切換與通道結論完全解耦}：維持約 $66\%$ 視訊酬載與約 $34\%$ 飽和 FEC 佔比下以整數 CRF 控制畫質並對應調整 TX FPS，提供「高畫質（$\text{CRF}=34, 2.45\rightarrow 14.7\text{ fps}$）」、「平衡（$\text{CRF}=36, 5.00\rightarrow 30.0\text{ fps}$）」與「高流暢（$\text{CRF}=38, 9.80\rightarrow 58.8\text{ fps}$）」三種選擇，不同任務偏好下皆維持幾乎相同的封包抗損率。
-    \item \textbf{SSIM–MSE 率失真橋樑與對數可分離 Q–F–G–PSR 系統方程式於 \texttt{GOP=3} 驗證成立}：透過 $(1-Q)/Q = D(k_I)/D_0$、顯式 $G$ 展開項 $[1+(G-1)\eta_P]/G$（$R^2=0.9982$–$0.9993$）、幀率彈性 $\delta_3=0.8520$ 與純通道冪律 $\text{PSR}^{1.2351}$（$R^2=0.9821$），使四項對數獨立分離之 \textbf{Q–F–G–PSR} 主方程式在編碼參數零重擬合、通道指數留一交叉驗證下準確預測 \texttt{GOP=3} 全 57 筆跨模式實測點（$R^2 = 0.9900$，各模式內 $0.794$–$0.974$；含實際排程上限達 $R^2 = 0.9977$；11/29 跨場域盲測 12/06 達 $R^2 = 0.9902$），並僅以獨立校準參數即以 $\text{RMSE}_F = 0.104\text{ fps}$ 重現無損等頻寬三模式控制律。
+    \item \textbf{射頻前端與定向天線實測達成超視距傳輸}：透過第二版 SPF5189Z 功率放大器、接收端 QPL9547 低雜訊放大器（$923\text{ MHz}$ 增益 $S_{21}=16.71\text{ dB}$、$920\text{ MHz}$ 反射係數 $S_{11}=-16.79\text{ dB}$）、$902$–$928\text{ MHz}$ 帶通濾波器與 12 單元定向八木天線，於城市邊緣高雜訊環境仍可延伸通訊距離至 $8.0\text{ km}$ 以上，驗證 Sub-GHz 物理鏈路之長距離繞射與抗干擾能力。
+    \item \textbf{全系統標準化至自建 \texttt{UAVdataset50}（$480\times 270 \rightarrow 1920\times 1080$）}：全報告統一於自建多地貌 50 部空拍影片與 11/29（瑞芳海岸）、12/06（福隆海岸）共 19 組實錄序列完成編碼、GPU 超解析補幀與無線 FEC 驗證，排除單一片段或人為假設造成之評估偏差。
+    \item \textbf{環境干擾主導 PSR，確立全距離固定 \texttt{GOP=3} 與定值飽和 FEC 策略}：實測證明距離並非決定 PSR 之唯一主因，且單向鏈路無法即時獲取 RX PSR；在 \texttt{GOP=3, CRF=36} 平衡基準下配置填滿剩餘通道的固定飽和冗餘（$r_{\text{sat}} \approx 24$ 包／GOP, $34.5\%$），即可在近距離維持無損流暢度（$29.3\text{ RIFE fps}$）並於全數 19 場實測較無 FEC 淨增 $+0.7$ 至 $+18.5\text{ RIFE fps}$。
+    \item \textbf{等頻寬整數 CRF 三模式自由切換與通道結論解耦}：維持約 $66\%$ 視訊酬載與約 $34\%$ 飽和 FEC 佔比下，以整數 CRF 控制畫質並對應調整 TX FPS，提供「高畫質（$\text{CRF}=34, 2.45\rightarrow 14.7\text{ fps}$）」、「平衡（$\text{CRF}=36, 5.00\rightarrow 30.0\text{ fps}$）」與「高流暢（$\text{CRF}=38, 9.80\rightarrow 58.8\text{ fps}$）」三種選擇，不同任務偏好下皆維持高度一致之封包存活率。
+    \item \textbf{混合 STVSR 加速與 Q–F–G–PSR 系統守恆方程式驗證成立}：地面端所提混合管線於 $5 \rightarrow 30\text{ fps}$ Full HD 端到端僅需 $77.92\text{ ms}$（較 \texttt{RIFE $\rightarrow$ SR} 加速 $2.51\times$）並於各倍率取得最佳 PSNR／SSIM；同時原創 SSIM–MSE 率失真橋樑與四項對數可分離 \textbf{Q–F–G–PSR} 主方程式，在編碼參數零重擬合、通道指數留一交叉驗證下準確預測 \texttt{GOP=3} 全 57 筆跨模式實測點（$R^2 = 0.9900$，含實際排程上限達 $R^2 = 0.9977$；11/29 跨場域盲測 12/06 達 $R^2 = 0.9902$），並以 $\text{RMSE}_F = 0.104\text{ fps}$ 重現無損等頻寬三模式控制律。
+\end{itemize}
+
+\section{實務部署與工程建議}
+針對後續實務場域飛行部署與同類 Sub-GHz 窄頻圖傳系統開發，綜合本專題實作經驗提出以下工程建議：
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{射頻電路與 PCB 製程規範}：由第一版 AFT09MS007NT1 失效檢討可知，$923\text{ MHz}$ 射頻走線對寄生電容與元件公差極度敏感，建議一律採用精密貼片（SMD）被動元件、控制 $50\text{ }\Omega$ 微帶線阻抗，並於 LNA 前端固定串接帶通濾波器以防止強頻外干擾導致接收機飽和。
+    \item \textbf{單向窄頻鏈路之編碼與 FEC 參數建議}：在缺乏下行回傳通道的單向部署場景中，切忌採用無保護之長 GOP（如 \texttt{GOP=30}）或依距離查表切換冗餘度；建議直接採用固定短群組 \texttt{GOP=3} 搭配填滿剩餘通道的定值飽和 RS FEC（$34\%$–$35\%$），並依臨界通道門檻律 $\text{PSR}_{\min}(\zeta) = \zeta^{1/1.2351}$ 進行飛航航線規劃（例如欲維持 $80\%$ 以上流暢度，鏈路應確保 $\text{PSR} \ge 83.5\%$）。
+    \item \textbf{依任務型態選用等頻寬三模式與混合 AI 重建}：執行靜態災情勘查或目標細節判讀時建議切換至高畫質模式（$\text{CRF}=34$）；常規巡檢使用平衡模式（$\text{CRF}=36$）；高速機動或大範圍掃描則採用高流暢模式（$\text{CRF}=38$）。地面站建議一律啟用 TensorRT FP16 混合 STVSR 管線並將 RIFE 金字塔尺度參數正確綁定為 $[16, 8, 4, 2, 1]$，以同時確保高畫質與充裕即時餘裕。
+\end{enumerate}
+
+% ==============================================================================
+% 第五章 未來發展方向
+% ==============================================================================
+\chapter{未來發展方向}
+
+基於本專題已建立之軟硬體系統與理論模型，未來可朝下列三個方向持續深化與擴充，以進一步提升超視距無人機影像傳輸之可靠性、傳輸距離與智慧化程度：
+
+\section{雙向回饋鏈路與自適應編碼／FEC 閉迴路控制}
+目前系統受限於單向射頻傳輸架構，發送端無法即時獲知接收端之真實封包成功率（PSR）與平均連掉包長度 $L$，故採定值飽和 FEC 作為無回饋條件下之最優折衷。未來可導入極低頻寬的反向控制通道（僅需每秒回傳數十位元組之滑動視窗 PSR、RSSI 與 $L$ 遙測資訊），將第~3.5.3 節推導之理論最佳冗餘曲線 $r_{\text{opt}}(\text{PSR}, L)$ 與 Q–F–G–PSR 系統守恆方程式部署為即時閉迴路控制器：於高 PSR 環境下自動縮減冗餘以釋放更多畫質位元率，於突發衰減區則動態拉高 $r$ 並切換至高容錯低碼率檔位，突破單向固定飽和策略之效能上界。
+
+\section{射頻硬體單板整合與自動追蹤天線系統}
+在硬體層面，未來可由現行 CC1352R1 開發套件與外接分立射頻模組進一步朝向高整合度單板化演進：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{高整合 Sub-GHz 收發單板（TI CC1354P10）}：整合高輸出功率 Sub-GHz 射頻晶片（如已啟動設計評估之 TI CC1354P10 開發板）、SPF5189Z／QPL9547 放大級與 SAW 帶通濾波器於單一多層阻抗受控 PCB，並加入金屬屏蔽罩以降低接頭插入損耗、機載重量與電源雜訊。
+    \item \textbf{GPS 遙測驅動之雙軸自動追蹤八木天線}：本專題所製 12 單元八木天線具備高指向性增益，實務中需仰賴人工對準無人機方位；未來可於地面站導入雲台伺服機構，結合無人機傳回之 GPS 座標與地面站姿態感測器，實現自動方位／仰角追蹤，確保載具高速跨區飛行時始終位於天線主瓣內。
+\end{itemize}
+
+\section{低位元 AI 邊緣協同與多機中繼網路}
+在軟體與演算法層面，仍有顯著之最佳化與應用延伸空間：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{TensorRT INT8 量化與跨平台輕量邊緣部署}：針對地面站 Real-ESRGAN 與 RIFE 光流引擎導入校準後之 INT8 量化與 CUDA Graph 管線化，進一步將端到端重建延遲壓低並移植至 NVIDIA Jetson Orin Nano 等可攜式低功耗地面終端，免除攜帶獨立顯卡筆電之負擔。
+    \item \textbf{YOLOv10n 導引之 ROI 語意自適應碼率分配}：目前機載端 YOLOv10n 僅於標頭附加目標警示旗標；未來可結合 \texttt{x265} 之量化參數偏移圖（QP-Map），針對偵測到人員、車輛或災害熱點之感興趣區域（ROI）自動降低局部 QP 以保留關鍵辨識細節，同時提高背景區域壓縮比，在不增加總封包速率下顯著提升任務判讀效能。
+    \item \textbf{非視距（NLOS）多無人機空中中繼架構}：面對深山峽谷或高樓完全遮蔽等極端非視距任務，可於既有封包層 RS FEC 與 AES-GCM 加密協定上擴充輕量化多跳（Multi-hop）轉發標頭，透過高空中繼無人機轉發 Sub-GHz 封包，進一步將有效任務半徑拓展至數十公里級超視距作業。
 \end{itemize}
 
 % ==============================================================================
-% 第七章、參考文獻
+% 第六章 時間進度表（甘特圖 Gantt Chart）
 % ==============================================================================
-\chapter{參考文獻}
+\chapter{時間進度表（甘特圖 Gantt Chart）}
+
+\newcommand{\ganttcell}[2]{%
+  \begin{tikzpicture}[baseline=-0.5ex]
+    \useasboundingbox (0,-0.24) rectangle (0.88,0.24);
+    \ifnum#1=1
+      \fill[blue!60!cyan!75, rounded corners=1pt] (0.04,0.03) rectangle (0.84,0.20);
+    \fi
+    \ifnum#2=1
+      \fill[orange!85!red!85, rounded corners=1pt] (0.04,-0.20) rectangle (0.84,-0.03);
+    \fi
+  \end{tikzpicture}%
+}
+
+以不同色筆區分目前實際工作進度與上學期發想計畫書之原先預估進度（圖例：\tikz[baseline=-0.6ex]\fill[blue!60!cyan!75, rounded corners=1pt] (0,0) rectangle (0.45,0.18); 原先預估進度，\tikz[baseline=-0.6ex]\fill[orange!85!red!85, rounded corners=1pt] (0,0) rectangle (0.45,0.18); 實際執行進度）。
+
+\begin{table}[H]
+    \vspace{-4pt}
+    \centering
+    \renewcommand{\arraystretch}{1.08}
+    \setlength{\tabcolsep}{3pt}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{|>{\raggedright\arraybackslash}m{4.4cm}|c|c|c|c|c|c|c|c|>{\raggedright\arraybackslash}m{3.2cm}|}
+        \hline
+        \diagbox[width=4.6cm, height=1.15cm]{工作項目}{月次} & 5月 & 6月 & 7月 & 8月 & 9月 & 10月 & 11月 & 12月 & \multicolumn{1}{c|}{備註} \\
+        \hline
+        主板基本通訊與 AES-GCM 加密 & \ganttcell{1}{1} & \ganttcell{0}{1} & \ganttcell{0}{0} & \ganttcell{0}{0} & \ganttcell{0}{0} & \ganttcell{0}{0} & \ganttcell{0}{0} & \ganttcell{0}{0} & 整合 923MHz 串流與加密 \\
+        \hline
+        影像編碼演進（AVIF 差分 $\rightarrow$ H.265 GOP3） & \ganttcell{1}{1} & \ganttcell{1}{1} & \ganttcell{1}{1} & \ganttcell{0}{1} & \ganttcell{0}{1} & \ganttcell{0}{0} & \ganttcell{0}{0} & \ganttcell{0}{0} & 改採 H.265 等頻寬三模式 \\
+        \hline
+        封包層 RS FEC 與定值飽和策略 & \ganttcell{0}{0} & \ganttcell{0}{0} & \ganttcell{0}{0} & \ganttcell{0}{1} & \ganttcell{0}{1} & \ganttcell{0}{1} & \ganttcell{0}{0} & \ganttcell{0}{0} & 配合 H.265 新增容錯機制 \\
+        \hline
+        TX 端邊緣偵測（YOLOv10n）與延遲調校 & \ganttcell{0}{0} & \ganttcell{0}{0} & \ganttcell{0}{0} & \ganttcell{1}{1} & \ganttcell{1}{1} & \ganttcell{1}{1} & \ganttcell{0}{0} & \ganttcell{0}{0} & 以 YOLOv10n 取代 ROI 方案 \\
+        \hline
+        RX 端混合 STVSR（Real-ESRGAN ＋ RIFE）與 TensorRT & \ganttcell{0}{0} & \ganttcell{1}{1} & \ganttcell{1}{1} & \ganttcell{1}{1} & \ganttcell{0}{1} & \ganttcell{0}{1} & \ganttcell{0}{1} & \ganttcell{0}{0} & 升級混合加速管線（$2.51\times$） \\
+        \hline
+        Qt 地面站監控介面開發與整合 & \ganttcell{1}{1} & \ganttcell{1}{1} & \ganttcell{0}{1} & \ganttcell{0}{1} & \ganttcell{0}{1} & \ganttcell{0}{1} & \ganttcell{0}{0} & \ganttcell{0}{0} & 配合三模式與 TensorRT 迭代 \\
+        \hline
+        RF PA 改版、LNA 與 923MHz BPF 實作 & \ganttcell{1}{1} & \ganttcell{1}{1} & \ganttcell{1}{1} & \ganttcell{1}{1} & \ganttcell{1}{1} & \ganttcell{0}{1} & \ganttcell{0}{1} & \ganttcell{0}{0} & PA 改版 SPF5189Z 並增 LNA/BPF \\
+        \hline
+        12 單元八木天線模擬、製作與匹配 & \ganttcell{1}{1} & \ganttcell{0}{1} & \ganttcell{0}{0} & \ganttcell{0}{0} & \ganttcell{0}{1} & \ganttcell{1}{1} & \ganttcell{1}{1} & \ganttcell{0}{0} & 4nec2 模擬與 VNA 實測校正 \\
+        \hline
+        軟硬體整合、海岸場測與 Q–F–G–PSR 驗證 & \ganttcell{0}{0} & \ganttcell{0}{0} & \ganttcell{0}{0} & \ganttcell{0}{0} & \ganttcell{0}{0} & \ganttcell{0}{0} & \ganttcell{1}{1} & \ganttcell{1}{1} & 11/29、12/06 共 19 組場測 \\
+        \hline\hline
+        \begin{tabular}[c]{@{}l@{}}進度累計百分比\\（預估／實際）\end{tabular} & \begin{tabular}[c]{@{}c@{}}15\%\\10\%\end{tabular} & \begin{tabular}[c]{@{}c@{}}30\%\\20\%\end{tabular} & \begin{tabular}[c]{@{}c@{}}45\%\\35\%\end{tabular} & \begin{tabular}[c]{@{}c@{}}60\%\\50\%\end{tabular} & \begin{tabular}[c]{@{}c@{}}75\%\\65\%\end{tabular} & \begin{tabular}[c]{@{}c@{}}85\%\\80\%\end{tabular} & \begin{tabular}[c]{@{}c@{}}95\%\\92\%\end{tabular} & \begin{tabular}[c]{@{}c@{}}100\%\\100\%\end{tabular} & 如期於 12 月全數完成 \\
+        \hline
+    \end{tabular}%
+    }
+\end{table}
+
+相較於上學期發想計畫書（115 年 4 月）之原始規劃，本學期實際執行之主要架構演進如下：
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt, topsep=2pt, parsep=1pt]
+    \item \textbf{編碼與容錯升級}：原採單幀 AVIF 動態差分；實測 \texttt{UAVdataset50} 後於 8–10 月改採 \texttt{H.265} 固定 \texttt{GOP=3} 等頻寬三模式，並新增封包層 RS 飽和式 FEC（$r_{\text{sat}}\approx 24$）抵抗連續掉包。
+    \item \textbf{射頻改版與濾波強化}：原 7W AFT09MS007NT1 PA 失效檢討後，9–11 月改版為 SPF5189Z PA，並於接收端新增 QPL9547 LNA 與 923 MHz 帶通濾波器（BPF）抑制頻外干擾。
+    \item \textbf{AI 管線深化與實測驗證}：升級 TensorRT FP16 之 Real-ESRGAN $4\times$ 與 RIFE $6\times$，10–11 月提出混合 STVSR 架構（加速 $2.51\times$），並完成 19 組海岸實測與 Q–F–G–PSR 方程式驗證。
+\end{itemize}
+
+% ==============================================================================
+% 第七章 參考資料
+% ==============================================================================
+\chapter{參考資料}
 
 \begin{enumerate}[leftmargin=2em, label={[\arabic*]}]
     \item Wang, X., Xie, L., Dong, C., \& Shan, Y. (2021). Real-ESRGAN: Training real-world blind super-resolution with pure synthetic data. In \textit{Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)} (pp. 1905–1914).
@@ -1339,5 +1506,91 @@
     \item Gilbert, E. N. (1960). Capacity of a burst-noise channel. \textit{Bell System Technical Journal}, 39(5), 1253–1265.
     \item Horé, A., \& Ziou, D. (2010). Image quality metrics: PSNR vs. SSIM. In \textit{Proceedings of the 20th International Conference on Pattern Recognition (ICPR)} (pp. 2366–2369).
 \end{enumerate}
+
+% ==============================================================================
+% 第八章 工作分配
+% ==============================================================================
+\chapter{工作分配}
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{|>{\centering\arraybackslash}m{2.8cm}|m{10.8cm}|}
+        \hline
+        \textbf{組員} & \multicolumn{1}{c|}{\textbf{工作項目}} \\
+        \hline
+        \begin{tabular}[c]{@{}c@{}}陳厚安\\B11230005\end{tabular} &
+        \begin{enumerate}[leftmargin=1.6em, itemsep=1pt, topsep=4pt, parsep=0pt]
+            \item PA、LNA 之 PCB 設計
+            \item AVIF 動態差分編碼設計
+            \item H.265 編碼架設
+            \item Qt 介面設計與架設
+            \item RX 端各模型之 TensorRT 架設
+            \item RX 端各模型之效能評估
+            \item FEC 模擬
+        \end{enumerate} \\
+        \hline
+        \begin{tabular}[c]{@{}c@{}}謝喆宇\\B11230006\end{tabular} &
+        \begin{enumerate}[leftmargin=1.6em, itemsep=1pt, topsep=4pt, parsep=0pt]
+            \item PA 設計
+            \item 效能評估實驗設計
+            \item 雙模式系統效能評估
+            \item 天線設計及製作
+            \item RX 端各模型之部署與優化
+            \item 系統方程式之推導
+            \item 效能評估實驗執行
+        \end{enumerate} \\
+        \hline
+        \begin{tabular}[c]{@{}c@{}}楊建軒\\B11230031\end{tabular} &
+        \begin{enumerate}[leftmargin=1.6em, itemsep=1pt, topsep=4pt, parsep=0pt]
+            \item PA PCB 設計
+            \item LNA、天線阻抗匹配
+            \item 12 單元 Yagi-Uda 天線製作
+            \item 4nec2 天線增益模擬
+            \item TI CC1354P10 開發板設計
+            \item 圖片壓縮方法測試
+            \item 資料彙整與視覺化呈現
+        \end{enumerate} \\
+        \hline
+        \begin{tabular}[c]{@{}c@{}}陳柏鈞\\B11230001\end{tabular} &
+        \begin{enumerate}[leftmargin=1.6em, itemsep=1pt, topsep=4pt, parsep=0pt]
+            \item RX 端 Real-ESRGAN 處理
+            \item 影像傳輸加密
+            \item 傳輸延遲調校與整合
+            \item 效能評估實驗執行
+            \item TX 邊緣化
+        \end{enumerate} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+% ==============================================================================
+% 第九章 經費表
+% ==============================================================================
+\chapter{經費表}
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.55}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{|l|l|c|r|r|}
+        \hline
+        \multicolumn{1}{|c|}{\textbf{採購物}} & \multicolumn{1}{c|}{\textbf{用途}} & \textbf{數量} & \multicolumn{1}{c|}{\textbf{單價（元）}} & \multicolumn{1}{c|}{\textbf{預計費用（元）}} \\
+        \hline
+        915MHz 主板 & 影像傳輸 & 2 & 實驗室資源 & 實驗室資源 \\
+        \hline
+        PCB 板訂製 & RF 訊號放大器 & 1 批 & 1,000 & 1,000 \\
+        \hline
+        LNA PCB 訂製 & 低雜訊放大器（LNA） & 1 批 & 1,000 & 1,000 \\
+        \hline
+        電子元件採購 & RF 訊號放大器、天線實作 & 1 批 & 3,000 & 3,000 \\
+        \hline
+        NanoVNA & 阻抗匹配 & 1 & 3,000 & 3,000 \\
+        \hline
+        \multicolumn{4}{|r|}{\textbf{總計}} & \textbf{8,000} \\
+        \hline
+    \end{tabular}%
+    }
+\end{table}
 
 \end{document}
