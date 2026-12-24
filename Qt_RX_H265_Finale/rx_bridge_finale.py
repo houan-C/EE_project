@@ -10,7 +10,7 @@ rx_bridge_finale.py  —  Qt 介面 (RX_FINALE) 與 FINALE 接收核心之間的
     python rx_bridge_finale.py udp:5500      模擬器   (FINALE/sim_tx.py)
 
 stdin（Qt → bridge，一行一個指令）：
-    SR_ON / SR_OFF / RIFE_ON / RIFE_OFF / VIEW <寬> <高> / QUIT
+    SR_ON / SR_OFF / RIFE_ON / RIFE_OFF / DUAL_ON / DUAL_OFF / VIEW <寬> <高> / QUIT
 
 stdout（bridge → Qt，二進位）：
     b'FNLX' + type(1B) + length(4B little-endian) + payload
@@ -72,6 +72,7 @@ def find_finale_root():
 try:
     sys.path.insert(0, find_finale_root())
     import cv2
+    import numpy as np
     from FINALE.core.protocol import (
         BlockAssembler, Crypto, DEFAULT_MODE_ID, MODE_BY_ID,
         REC_FMT, REC_HDR_LEN, REC_MAGIC, T_I, _newer)
@@ -266,6 +267,12 @@ class StvsrHost:
             self.state = "unavailable"
 
     def process_keyframe(self, prev, bgr, sr_on, rife_on):
+        """每張輸出都附上同一時刻的原始畫面：[((輸出, 原始), 是否中間幀), ...]"""
+        before = prev["bgr_lr"] if prev else bgr              # 中間幀的時刻，畫面上最新的原始幀還是前一張
+        out, state = self._enhance(prev, bgr, sr_on, rife_on)
+        return [((img, before if mid else bgr), mid) for img, mid in out], state
+
+    def _enhance(self, prev, bgr, sr_on, rife_on):
         ai = self._ai
         if ai is not None and (sr_on or rife_on):
             try:
@@ -292,12 +299,19 @@ class QtRxEngine(RxEngine):
         self._next_t = 0.0
         self._depth = collections.deque()                     # (時間, 取走一張後佇列還剩幾張)
         self._rate_key = None
+        self.undecoded = 0                                    # 已解密、但 H.265 解不出畫面的張數
         self._gops = collections.deque(maxlen=4)              # (I 幀到達時間, 在它之前的累計張數)，算實收幀率用
 
     def _decode_block(self, recs, now):
         if recs[0][0] == T_I:
             self._gops.append((time.perf_counter(), self._frames_ok))
+        want = self._frames_ok + len(recs)
         super()._decode_block(recs, now)
+        if self._frames_ok < want:
+            self.undecoded += want - self._frames_ok
+            if self.undecoded <= 30:
+                print(f"[RX] {want - self._frames_ok}/{len(recs)} frame(s) not decoded, "
+                      f"seq {[r[2] for r in recs]} type {[r[0] for r in recs]}", file=sys.stderr, flush=True)
 
     def rx_fps(self):
         """實際收到的影像幀率。畫面是一個 GOP 一批到的，所以用最近幾個 GOP 的間隔算才不會亂跳。"""
@@ -312,7 +326,7 @@ class QtRxEngine(RxEngine):
         return (g[-1][1] - g[0][1]) / max(span, 1e-3)
 
     def next_frame(self):
-        """到了該顯示下一張的時間就回傳畫面，否則回傳 None。"""
+        """到了該顯示下一張的時間就回傳 (輸出, 原始)，否則回傳 None。"""
         now = time.perf_counter()
         if now < self._next_t:
             return None
@@ -354,6 +368,85 @@ class QtRxEngine(RxEngine):
 
 
 # ==============================================================================
+#  畫面輸出：單畫面，或「左＝原始、右＝AI 優化」雙畫面
+# ==============================================================================
+class BarFinder:
+    """找出影像左右的黑邊（手機鏡頭的正方形畫面塞在 16:9 裡）。
+
+    黑邊永遠是黑的，所以取最近 HISTORY 張裡「最窄」的結果；只是剛好拍到暗處不會被誤裁。
+    """
+    HISTORY = 30
+    DARK = 24            # 亮度低於這個值算黑（H.265 壓縮後黑邊不一定剛好是 0）
+    MIN_FRAC = 0.05      # 單邊至少佔 5% 寬才算黑邊
+    TRIM = 2             # 多裁 2 px，去掉黑邊交界的亮線
+
+    def __init__(self):
+        self._seen = collections.deque(maxlen=self.HISTORY)
+        self._last = None
+        self.span = None
+
+    def update(self, lr):
+        """回傳有內容的欄位範圍 (x0, x1)，座標是原始 480 寬。"""
+        w = lr.shape[1]
+        if lr is self._last:
+            return self.span
+        self._last = lr
+        lit = np.flatnonzero(np.percentile(lr.max(axis=2), 98, axis=0) >= self.DARK)
+        if len(lit):                                          # 整張全黑時沒有參考價值，跳過
+            self._seen.append((int(lit[0]), int(w - 1 - lit[-1])))
+        left = min((a for a, _ in self._seen), default=0)
+        right = min((b for _, b in self._seen), default=0)
+        if min(left, right) < self.MIN_FRAC * w or abs(left - right) > 0.05 * w:
+            span = (0, w)                                     # 沒有黑邊，或左右不對稱（不是黑邊）
+        else:
+            span = (left + self.TRIM, w - right - self.TRIM)
+        # 壓縮雜訊會讓邊界差 1～2 px，差這麼少就不動，免得畫面一直微微縮放
+        if self.span is None or max(abs(a - b) for a, b in zip(span, self.span)) > 3:
+            self.span = span
+        return self.span
+
+
+class Renderer:
+    GAP = 12
+
+    def __init__(self):
+        self._bars = BarFinder()
+        self._key = None
+        self._left = None
+
+    def single(self, pair, vw, vh):
+        frame = pair[0]
+        h, w = frame.shape[:2]
+        scale = min(vw / w, vh / h)
+        if 0.05 < scale < 1.0:            # 先縮到影像區大小再壓縮：比 Qt 縮圖清楚，也省傳輸量
+            frame = cv2.resize(frame, (round(w * scale), round(h * scale)), interpolation=cv2.INTER_AREA)
+        return frame
+
+    def dual(self, pair, vw, vh):
+        out, raw = pair
+        x0, x1 = self._bars.update(raw)
+        half = (vw - self.GAP) // 2
+        scale = min(half / (x1 - x0), vh / raw.shape[0])
+        pw, ph = max(1, round((x1 - x0) * scale)), max(1, round(raw.shape[0] * scale))
+
+        key = (id(raw), x0, x1, pw, ph)
+        if key != self._key:                                  # 原始畫面沒換就不用重算
+            # 和兩個模型都關掉時一樣，用一般的雙線性放大
+            self._left = cv2.resize(raw[:, x0:x1], (pw, ph), interpolation=cv2.INTER_LINEAR)
+            self._key, self._raw = key, raw
+        k = out.shape[1] / raw.shape[1]
+        crop = out[:, round(x0 * k):round(x1 * k)]
+        right = cv2.resize(crop, (pw, ph), interpolation=cv2.INTER_AREA if pw < crop.shape[1] else cv2.INTER_LINEAR)
+
+        canvas = np.zeros((ph, 2 * half + self.GAP, 3), np.uint8)
+        a = (half - pw) // 2                                  # 各自置中在自己那一半，和上方標題對齊
+        b = half + self.GAP + a
+        canvas[:, a:a + pw] = self._left
+        canvas[:, b:b + pw] = right
+        return canvas
+
+
+# ==============================================================================
 #  主程式
 # ==============================================================================
 def main():
@@ -363,10 +456,11 @@ def main():
     ap.add_argument("--view", default="1280x720", help="Qt 影像區大小")
     ap.add_argument("--sr", type=int, default=1)
     ap.add_argument("--rife", type=int, default=1)
+    ap.add_argument("--dual", type=int, default=0, help="1 = 左原始、右 AI 的雙畫面")
     ap.add_argument("--no-ai", action="store_true")
     args = ap.parse_args()
 
-    want = {"sr": bool(args.sr), "rife": bool(args.rife)}
+    want = {"sr": bool(args.sr), "rife": bool(args.rife), "dual": bool(args.dual)}
     view = [int(v) for v in args.view.lower().split("x")]
     host = StvsrHost()
     rx = QtRxEngine(host)
@@ -374,8 +468,8 @@ def main():
     rx.start(link)
 
     def apply_ai():
-        rx.set_sr_enabled(want["sr"])
-        rx.set_rife_enabled(want["rife"])
+        rx.set_sr_enabled(want["sr"] or want["dual"])         # 雙畫面時右邊固定兩個模型都開
+        rx.set_rife_enabled(want["rife"] or want["dual"])
 
     def quit_now():
         link.close()
@@ -391,6 +485,9 @@ def main():
                 apply_ai()
             elif cmd[0] in ("RIFE_ON", "RIFE_OFF"):
                 want["rife"] = cmd[0] == "RIFE_ON"
+                apply_ai()
+            elif cmd[0] in ("DUAL_ON", "DUAL_OFF"):
+                want["dual"] = cmd[0] == "DUAL_ON"
                 apply_ai()
             elif cmd[0] == "VIEW" and len(cmd) == 3:
                 view[:] = [int(cmd[1]), int(cmd[2])]
@@ -428,7 +525,7 @@ def main():
                 "mode_tx_fps": m.tx_fps, "mode_out_fps": m.rife_fps,
                 "fec_saved": s["blocks_fec"], "blocks_ok": s["blocks_ok"],
                 "blocks_lost": s["blocks_lost"], "auth_fail": s["auth_fail"],
-                "decode_err": s["decode_errors"], "bad_crc": s["bad_crc"], "resyncs": s["resyncs"],
+                "undecoded": rx.undecoded, "bad_crc": s["bad_crc"], "resyncs": s["resyncs"],
                 "tx_restarts": rx._blocks.tx_restarts, "queue": s["disp_q"],
                 "yolo": s["yolo_alert"],
                 "ai": host.state, "ai_msg": host.status_msg,
@@ -440,15 +537,19 @@ def main():
     for fn in (status_loop, ai_then_stdin):
         threading.Thread(target=fn, daemon=True).start()
 
+    render = Renderer()
+    pair, shown = None, None
     while True:
-        frame = rx.next_frame()
-        if frame is None:
+        new = rx.next_frame()
+        layout = (want["dual"], *view)
+        if new is not None:
+            pair = new
+        elif pair is None or layout == shown:
             time.sleep(0.002)
             continue
-        h, w = frame.shape[:2]
-        scale = min(view[0] / w, view[1] / h)
-        if 0.05 < scale < 1.0:            # 先縮到影像區大小再壓縮：比 Qt 縮圖清楚，也省傳輸量
-            frame = cv2.resize(frame, (round(w * scale), round(h * scale)), interpolation=cv2.INTER_AREA)
+        # 有新畫面，或沒有新畫面但切換了雙畫面／視窗大小（訊號中斷時也要能切換）
+        shown = layout
+        frame = (render.dual if layout[0] else render.single)(pair, *layout[1:])
         ok, jpg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY])
         if ok:
             send(MSG_FRAME, jpg.tobytes())

@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QDebug>
+#include <QEvent>
 #include <QFileInfo>
 #include <QFrame>
 #include <QGridLayout>
@@ -109,6 +110,12 @@ const QString MAIN_QSS =
         "QPushButton#ToggleSR:hover { background-color: #56D364; }"
         "QPushButton#ToggleRIFE { background-color: %9; color: #0D1117; }"
         "QPushButton#ToggleRIFE:hover { background-color: #5CE8F0; }"
+
+        /* 雙畫面 ON — blue；雙畫面時兩個模型鎖定為開 */
+        "QPushButton#ToggleDual { background-color: %5; color: #0D1117; }"
+        "QPushButton#ToggleDual:hover { background-color: #79C0FF; }"
+        "QPushButton#ToggleSR:disabled { background-color: #1F5C2B; color: %2; }"
+        "QPushButton#ToggleRIFE:disabled { background-color: #1D666B; color: %2; }"
 
         /* Toggle OFF / 未載入 — dim */
         "QPushButton#ToggleOff {"
@@ -301,6 +308,21 @@ void MainWindow::setupUi() {
     leftSide->setSpacing(9);
     leftSide->addWidget(m_feedLabel);
 
+    // 雙畫面時的左右標題（各佔一半，對齊下方兩個畫面）
+    m_dualHeader = new QWidget();
+    auto dualLayout = new QHBoxLayout(m_dualHeader);
+    dualLayout->setContentsMargins(5, 0, 5, 0);
+    dualLayout->setSpacing(12);
+    m_rawLabel = new QLabel();
+    m_aiSideLabel = new QLabel();
+    for (QLabel *l : {m_rawLabel, m_aiSideLabel}) {
+        l->setAlignment(Qt::AlignCenter);
+        l->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+        dualLayout->addWidget(l, 1);
+    }
+    m_dualHeader->hide();
+    leftSide->addWidget(m_dualHeader);
+
     auto videoContainer = new QFrame();
     videoContainer->setObjectName("Video");
     videoContainer->setMinimumSize(720, 405); // 16:9
@@ -313,6 +335,7 @@ void MainWindow::setupUi() {
     m_videoLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
     m_videoLabel->setStyleSheet(
         QString("color: %1; font-size: 13px;").arg(Styles::TEXT_DIM));
+    m_videoLabel->installEventFilter(this); // 影像區大小改變時通知 bridge
     videoLayout->addWidget(m_videoLabel);
     leftSide->addWidget(videoContainer, 1);
     content->addLayout(leftSide, 1);
@@ -398,6 +421,11 @@ void MainWindow::setupUi() {
     m_rifeBtn->setFixedHeight(38);
     connect(m_rifeBtn, &QPushButton::clicked, this, &MainWindow::toggleRIFE);
     ctrlLayout->addWidget(m_rifeBtn);
+
+    m_dualBtn = new QPushButton();
+    m_dualBtn->setFixedHeight(38);
+    connect(m_dualBtn, &QPushButton::clicked, this, &MainWindow::toggleDual);
+    ctrlLayout->addWidget(m_dualBtn);
 
     // YOLO alert box
     m_yoloBox = new QFrame();
@@ -492,7 +520,8 @@ void MainWindow::startMission() {
     m_bridge->start(python, {script, m_activePort,
                              "--view", QString("%1x%2").arg(view.width()).arg(view.height()),
                              "--sr", m_srEnabled ? "1" : "0",
-                             "--rife", m_rifeEnabled ? "1" : "0"});
+                             "--rife", m_rifeEnabled ? "1" : "0",
+                             "--dual", m_dualView ? "1" : "0"});
     updateUI();
 }
 
@@ -542,6 +571,14 @@ void MainWindow::toggleRIFE() {
     updateAiButtons();
 }
 
+// 左＝RX 原始畫面，右＝兩個模型都開。關掉後回到原本的 SR / RIFE 設定。
+void MainWindow::toggleDual() {
+    m_dualView = !m_dualView;
+    sendCommand(m_dualView ? "DUAL_ON" : "DUAL_OFF");
+    m_dualHeader->setVisible(m_dualView);
+    updateUI();
+}
+
 void MainWindow::toggleLanguage() {
     m_isEnglish = !m_isEnglish;
     updateUI();
@@ -558,15 +595,12 @@ void MainWindow::sendViewSize() {
     sendCommand("VIEW " + QByteArray::number(v.width()) + ' ' + QByteArray::number(v.height()));
 }
 
-void MainWindow::resizeEvent(QResizeEvent *event) {
-    QMainWindow::resizeEvent(event);
-    sendViewSize();
-    showFrame();
-}
-
-void MainWindow::showEvent(QShowEvent *event) {
-    QMainWindow::showEvent(event);
-    sendViewSize();
+bool MainWindow::eventFilter(QObject *obj, QEvent *event) {
+    if (obj == m_videoLabel && event->type() == QEvent::Resize) {
+        sendViewSize();
+        showFrame();
+    }
+    return QMainWindow::eventFilter(obj, event);
 }
 
 void MainWindow::showFrame() {
@@ -739,7 +773,10 @@ void MainWindow::updateTelemetry() {
     m_fpsCard->set(live ? QString::number(num("out_fps"), 'f', 1) : "-",
                    live ? QString("FPS (RX %1)").arg(num("rx_fps"), 0, 'f', 1) : "FPS");
     m_rssiCard->set(receiving && !s.value("rssi").isNull() ? cnt("rssi") : "-", "dBm");
-    m_successCard->set(live ? cnt("frames") : "-", "FRM");
+    const bool undecoded = live && s.value("undecoded").toInteger() > 0;
+    m_successCard->set(live ? cnt("frames") : "-",
+                       undecoded ? tr2("FRM (%1 bad)", "張（%1 解不出）").arg(cnt("undecoded"))
+                                 : tr2("FRM", "張"));
     m_rateCard->set(live ? QString::number(num("psr"), 'f', 1) : "-", "%");
 
     if (hasMode) {
@@ -769,6 +806,24 @@ void MainWindow::updateTelemetry() {
         m_queueRow->set("-", "");
     }
 
+    // ── 雙畫面標題 ───────────────────────────────────────────────────────────
+    const bool aiReady = live && s.value("sr_ok").toBool() && s.value("rife_ok").toBool();
+    const QString aiState = s.value("ai").toString();
+    QString raw = tr2("RAW  (no AI)", "原始畫面（未經 AI）");
+    QString opt = tr2("AI ENHANCED  (RealESRGAN + RIFE)", "AI 優化（RealESRGAN + RIFE）");
+    if (live && !aiReady)
+        opt = aiState == "loading" ? tr2("AI MODELS LOADING...", "AI 模型載入中…")
+                                   : tr2("⚠ AI NOT LOADED — same as raw", "⚠ AI 未載入，目前與左邊相同");
+    else if (receiving) {
+        raw += QString("  ·  %1 fps").arg(num("rx_fps"), 0, 'f', 1);
+        opt += QString("  ·  %1 fps").arg(num("out_fps"), 0, 'f', 1);
+    }
+    const QString side = "color: %1; font-size: 13px; font-weight: 700;";
+    m_rawLabel->setText(raw);
+    m_rawLabel->setStyleSheet(side.arg(Styles::TEXT_MAIN));
+    m_aiSideLabel->setText(opt);
+    m_aiSideLabel->setStyleSheet(side.arg(live && !aiReady ? Styles::AMBER : Styles::CYAN));
+
     // ── YOLO 警示 ────────────────────────────────────────────────────────────
     const bool alert = receiving && s.value("yolo").toBool();
     m_yoloVal->setText(alert       ? tr2("⚠ PERSON DETECTED", "⚠ 偵測到人員")
@@ -792,12 +847,15 @@ void MainWindow::updateAiButtons() {
     const auto apply = [&](QPushButton *btn, const QString &name, bool enabled, const char *okKey,
                            const char *msKey, const QString &onRole, const QString &tip) {
         const bool missing = running && !loading && !m_status.value(QLatin1String(okKey)).toBool();
-        QString tag = enabled ? tr2("[ ON ]", "[ 啟用 ]") : tr2("[ OFF ]", "[ 停用 ]");
+        QString tag = m_dualView ? tr2("[ LOCKED ]", "[ 鎖定啟用 ]")
+                      : enabled  ? tr2("[ ON ]", "[ 啟用 ]")
+                                 : tr2("[ OFF ]", "[ 停用 ]");
         if (loading && enabled)
             tag = tr2("[ LOADING ]", "[ 載入中 ]");
         else if (missing)
             tag = tr2("[ N/A ]", "[ 未載入 ]");
         btn->setText(name + "  " + tag);
+        btn->setEnabled(!m_dualView);
         setRole(btn, enabled && !missing && !loading ? onRole : QString("ToggleOff"));
 
         QString t = tip;
@@ -807,8 +865,18 @@ void MainWindow::updateAiButtons() {
             t += QString("\n%1 ms / keyframe").arg(m_status.value(QLatin1String(msKey)).toDouble(), 0, 'f', 1);
         btn->setToolTip(t);
     };
-    apply(m_srBtn, "◆  REALESRGAN", m_srEnabled, "sr_ok", "sr_ms", "ToggleSR",
+    const bool sr   = m_srEnabled || m_dualView;
+    const bool rife = m_rifeEnabled || m_dualView;
+    apply(m_srBtn, "◆  REALESRGAN", sr, "sr_ok", "sr_ms", "ToggleSR",
           tr2("RealESRGAN super-resolution, 480×270 → 1920×1080", "RealESRGAN 超解析度，480×270 → 1920×1080"));
-    apply(m_rifeBtn, tr2("◈  RIFE INTERPOLATION", "◈  RIFE 補幀"), m_rifeEnabled, "rife_ok", "rife_ms",
+    apply(m_rifeBtn, tr2("◈  RIFE INTERPOLATION", "◈  RIFE 補幀"), rife, "rife_ok", "rife_ms",
           "ToggleRIFE", tr2("RIFE frame interpolation ×6", "RIFE 補幀 6 倍"));
+
+    m_dualBtn->setText(tr2("◧  DUAL VIEW", "◧  雙畫面比較") + "  " +
+                       (m_dualView ? tr2("[ ON ]", "[ 啟用 ]") : tr2("[ OFF ]", "[ 停用 ]")));
+    setRole(m_dualBtn, m_dualView ? "ToggleDual" : "ToggleOff");
+    m_dualBtn->setEnabled(!loading); // AI 載入期間 bridge 還不會讀指令，等載入完再讓人切換
+    m_dualBtn->setToolTip(tr2("Left: raw received picture. Right: both AI models on.\n"
+                              "Both sides show the same moment.",
+                              "左：RX 收到的原始畫面　右：兩個 AI 模型都開\n兩邊顯示的是同一時刻"));
 }

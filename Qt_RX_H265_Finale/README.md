@@ -22,6 +22,8 @@ Python 需要的套件：`av opencv-python cryptography pyserial numpy`，AI 另
 - 選 RX 板的 COM 埠 → 開始連線。使用 CP210x 晶片的 RX 板會自動選好；插拔後按 ⟳ 重新掃描。
 - 沒有硬體時選 `SIM  UDP 5500`，另外執行 `python FINALE\sim_tx.py`。不能和 `FINALE/sim_rx.py` 同時開，兩個會搶同一個埠。
 - 模式（高畫質／平衡／高流暢）由 TX 決定，RX 會自動跟著切換。
+- **雙畫面比較**：左邊是 RX 收到的原始畫面，右邊是 RealESRGAN + RIFE 都開的結果，兩邊是同一時刻。打開時兩個模型鎖定為開，關掉後恢復原本的設定。影像左右的黑邊會自動裁掉。AI 載入完成前不能切換，但可以在開始連線前先打開。
+- 「正確幀數」後面若出現「N 解不出」，代表有 N 張已收到、但 H.265 解不出畫面；細節在 Qt Creator 的「應用程式輸出」。
 
 ## 換電腦或搬資料夾
 

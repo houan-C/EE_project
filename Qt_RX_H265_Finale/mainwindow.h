@@ -22,8 +22,7 @@ public:
   ~MainWindow();
 
 protected:
-  void resizeEvent(QResizeEvent *event) override;
-  void showEvent(QShowEvent *event) override;
+  bool eventFilter(QObject *obj, QEvent *event) override;
 
 private slots:
   void toggleMission();
@@ -32,6 +31,7 @@ private slots:
   void refreshPorts();
   void toggleSR();
   void toggleRIFE();
+  void toggleDual();
   void toggleLanguage();
 
 private:
@@ -62,11 +62,15 @@ private:
   QPixmap m_frame;
 
   QLabel *m_videoLabel;
+  QWidget *m_dualHeader;
+  QLabel *m_rawLabel;
+  QLabel *m_aiSideLabel;
   QComboBox *m_portCombo;
   QPushButton *m_refreshBtn;
   QPushButton *m_startBtn;
   QPushButton *m_srBtn;
   QPushButton *m_rifeBtn;
+  QPushButton *m_dualBtn;
   QPushButton *m_langBtn;
   QLabel *m_statusLabel;
 
@@ -91,5 +95,6 @@ private:
   bool m_isEnglish   = true;
   bool m_srEnabled   = true;
   bool m_rifeEnabled = true;
+  bool m_dualView    = false;
 };
 #endif // MAINWINDOW_H
